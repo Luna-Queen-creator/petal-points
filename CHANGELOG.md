@@ -2,7 +2,9 @@
 
 ## Next update (on the `next-update` branch, not live yet)
 
-- Open: Android's button bar at the bottom (back, home, recent apps) stays light when the app is in dark mode. The status bar at the top already follows the app. Chrome colours the bottom bar from one fixed colour in the app's manifest, so it can't switch between light and dark by itself. To decide: make it the dark plum (matches dark mode) or the hot pink (looks the same in both).
+- Changed: Android's button bar at the bottom (back, home, recent apps) is now dark plum, so it matches dark mode. Chrome takes that colour from the app's manifest, which only holds one colour, so it stays dark plum in light mode too.
+- New: groups for missions and treats. Pick a group (or make a new one) when you create or edit a mission or treat. Groups are listed first as folders you can open and close, and everything without a group comes after them. In editor mode, the pencil on a group renames it, changes its icon or deletes it (its missions or treats stay, just without a group).
+- New: optional streak bonus for missions, for anytime, scheduled and fail-able missions alike. Doing a mission again within a set number of days of the last time raises its reward one step (strength 1 to 10, the same curve as everywhere else: 1.5× at 3), up to a top step you choose. If you don't do it for a set number of days, the bonus stays, steps down, or resets. Doing it more than once on the same day keeps the same step. The penalty for a missed mission still uses its normal points.
 
 ## 13 December 2026, second update
 

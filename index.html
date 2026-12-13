@@ -270,6 +270,18 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 .empty h2{font-size:28px}
 .empty p{color:var(--mute);max-width:36ch}
 .empty .rowf{justify-content:center}
+.grps{display:grid;gap:10px;margin-bottom:4px}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.grp-top{display:flex;align-items:center;gap:6px;padding-right:10px}
+.grp-h{flex:1;display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:12px;align-items:center;background:none;border:0;padding:10px 6px 10px 10px;text-align:left;color:inherit}
+.grp-h .emo{width:50px;height:50px;font-size:25px;border-radius:16px}
+.grp-h b{display:block;font-size:17px;font-weight:800;line-height:1.25}
+.grp-h small{display:block;color:var(--mute);font-size:13px;font-weight:600}
+.grp-h>svg.i{color:var(--mute);transition:transform .2s}
+.grp.open .grp-h>svg.i{transform:rotate(90deg)}
+.grp-body{padding:0 10px 10px}
+.grp-body .m,.grp-body .tr{background:var(--bg)}
+.m .stk{color:var(--hi)}
 .petal{position:fixed;width:11px;height:15px;border-radius:80% 0 80% 0;pointer-events:none;z-index:95}
 </style>
 <section class="tab" id="v-missions" hidden>
@@ -485,9 +497,9 @@ const penalty = m => Math.max(1, Math.floor(m.pts * mult(m.imp))); // whole poin
 const curveHtml = sel => Array.from({length: 10}, (_, i) => `<i class="${i + 1 === sel ? 'on' : ''}" style="height:${Math.round(mult(i + 1) / 5 * 100)}%"></i>`).join('');
 
 /* ---------- state ---------- */
-const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], set: {theme: 'auto', pin: '', week: 1}});
-const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, made: Date.now()});
-const defReward = () => ({id: uid(), name: '', emoji: '🍫', cost: 50, note: '', lim: {t: 'none', n: 1, per: 'week'}, rep: {on: false, imp: 3, mode: 'step', k: 1, per: 'day'}, rs: null, log: [], total: 0, made: Date.now()});
+const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], groups: [], set: {theme: 'auto', pin: '', week: 1}});
+const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, grp: null, st: {on: false, imp: 3, w: 1, b: 1, brk: 'reset', k: 1, cap: 5}, sk: null, made: Date.now()});
+const defReward = () => ({id: uid(), name: '', emoji: '🍫', cost: 50, note: '', lim: {t: 'none', n: 1, per: 'week'}, rep: {on: false, imp: 3, mode: 'step', k: 1, per: 'day'}, rs: null, grp: null, log: [], total: 0, made: Date.now()});
 function normMission(x) {
   x = x || {};
   const m = Object.assign(defMission(), x);
@@ -498,6 +510,12 @@ function normMission(x) {
   if (!Array.isArray(m.log)) m.log = [];
   if (!m.occ || typeof m.occ !== 'object') m.occ = {};
   m.pts = intIn(m.pts, 1, 1e6, 10); m.imp = intIn(m.imp, 1, 10, 5);
+  m.st = Object.assign(defMission().st, x.st);
+  m.st.imp = intIn(m.st.imp, 1, 10, 3); m.st.w = intIn(m.st.w, 1, 365, 1); m.st.b = Math.max(m.st.w, intIn(m.st.b, 1, 365, 1));
+  m.st.k = intIn(m.st.k, 1, 30, 1); m.st.cap = intIn(m.st.cap, 1, 30, 5);
+  if (!['stay', 'decay', 'reset'].includes(m.st.brk)) m.st.brk = 'reset';
+  if (!m.sk || typeof m.sk !== 'object') m.sk = null;
+  if (typeof m.grp !== 'string') m.grp = null;
   return m;
 }
 function normReward(x) {
@@ -509,6 +527,7 @@ function normReward(x) {
   if (!['reset', 'step'].includes(r.rep.mode)) r.rep.mode = 'step';
   if (!['day', 'week', 'month'].includes(r.rep.per)) r.rep.per = 'day';
   if (!r.rs || typeof r.rs !== 'object') r.rs = null;
+  if (typeof r.grp !== 'string') r.grp = null;
   if (!Array.isArray(r.log)) r.log = [];
   r.cost = intIn(r.cost, 1, 1e7, 50);
   return r;
@@ -520,6 +539,8 @@ function normState(o) {
   s.set = Object.assign(blank().set, o.set);
   s.missions = (o.missions || []).map(normMission);
   s.rewards = (o.rewards || []).map(normReward);
+  s.groups = (Array.isArray(o.groups) ? o.groups : []).filter(g => g && g.id && (g.kind === 'm' || g.kind === 't'))
+    .map(g => ({id: String(g.id), name: String(g.name || 'Group'), emoji: String(g.emoji || '📁'), kind: g.kind, made: +g.made || 0}));
   s.pts = Math.floor(+s.pts || 0); s.cents = Math.round(+s.cents || 0); s.u = +s.u || 0;
   return s;
 }
@@ -622,6 +643,25 @@ function periodEnd(per, now) {
   if (per === 'day') d.setDate(d.getDate() + 1); else if (per === 'week') d.setDate(d.getDate() + 7); else d.setMonth(d.getMonth() + 1);
   return d.getTime();
 }
+/* Streak bonus for missions. Doing it again within W days of the last time raises the reward one step
+   (each step multiplies the normal points by the strength's multiplier, rounded down), up to the top step.
+   Not doing it for B days or more: the bonus stays, drops k steps for every B days, or resets.
+   More than once on the same day keeps the same step. */
+function streakLevel(m, now) {
+  const st = m.st, s = m.sk;
+  if (!st || !st.on || !s) return 0;
+  const dd = Math.round((dayStart(now) - dayStart(s.at)) / DAY);
+  if (dd <= 0) return s.lvl;
+  let l = s.lvl;
+  const spans = Math.floor((dd - 1) / st.b);
+  if (spans >= 1) l = st.brk === 'reset' ? 0 : st.brk === 'decay' ? Math.max(0, l - st.k * spans) : l;
+  if (dd <= st.w) l = Math.min(st.cap, l + 1);
+  return l;
+}
+const streakPts = (m, lvl) => Math.min(1e9, Math.floor(m.pts * Math.pow(mult(m.st.imp), lvl)));
+const rewardNow = (m, now) => m.st && m.st.on ? streakPts(m, streakLevel(m, now)) : m.pts;
+const totalMult = (m, lvl) => nf1.format(Math.floor(Math.pow(mult(m.st.imp), lvl) * 10) / 10) + '×';
+
 /* Repeat penalty for treats. Redeeming again in the same day (or week, month) costs one step more than
    the last price paid; each step multiplies the normal price by the strength's multiplier, rounded down.
    Later the penalty eases off: back to normal ("reset") or k steps down from the last price paid per new period ("step"). */
@@ -983,7 +1023,7 @@ function renderNext(now) {
   }
   items.sort((a, b) => a.t - b.t);
   const anyN = S.missions.filter(m => !m.paused && m.mode === 'any' && limInfo(m.lim, m.log, m.total, now).left > 0).length;
-  let h = items.slice(0, 4).map(x => `<button class="row-i" type="button" data-open="${esc(x.m.id)}"><span class="emo">${esc(x.m.emoji)}</span><span><b>${esc(x.m.name)}</b><small class="${x.hot ? 'hot' : ''}">${esc(x.txt)}</small></span><span class="amt" style="color:var(--hi)">+${num(x.m.pts)}</span></button>`).join('');
+  let h = items.slice(0, 4).map(x => `<button class="row-i" type="button" data-open="${esc(x.m.id)}"><span class="emo">${esc(x.m.emoji)}</span><span><b>${esc(x.m.name)}</b><small class="${x.hot ? 'hot' : ''}">${esc(x.txt)}</small></span><span class="amt" style="color:var(--hi)">+${num(rewardNow(x.m, now))}</span></button>`).join('');
   if (anyN) h += `<button class="row-i" type="button" data-go="missions"><span class="emo">${ic('sparkle')}</span><span><b>${anyN} anytime mission${anyN > 1 ? 's' : ''}</b><small>Ready whenever you are</small></span><span class="amt" style="color:var(--mute)">${ic('chev')}</span></button>`;
   $('#next').innerHTML = h || `<p class="emptyline">${S.missions.length ? 'Nothing due in the next two days.' : 'No missions yet.'}</p>`;
 }
@@ -1006,7 +1046,7 @@ function renderWeek(now) {
 }
 function actRow(e) {
   const t = fTime(e.t);
-  const sub = {done: `Mission done at ${t}`, fail: `Ran out of time${e.x ? ` (${e.x})` : ''} at ${t}`, redeem: `Treat redeemed${e.x ? ` (${e.x})` : ''} at ${t}`, exchange: `${num(e.p)} points to ${eur(e.c)} at ${t}`, expense: `Expense at ${t}`, adjust: `${e.x || 'Changed in editor mode'} at ${t}`}[e.k] || t;
+  const sub = {done: `Mission done${e.x ? ` (${e.x})` : ''} at ${t}`, fail: `Ran out of time${e.x ? ` (${e.x})` : ''} at ${t}`, redeem: `Treat redeemed${e.x ? ` (${e.x})` : ''} at ${t}`, exchange: `${num(e.p)} points to ${eur(e.c)} at ${t}`, expense: `Expense at ${t}`, adjust: `${e.x || 'Changed in editor mode'} at ${t}`}[e.k] || t;
   const icon = e.e ? esc(e.e) : ic(e.k === 'exchange' ? 'swap' : e.k === 'expense' ? 'receipt' : 'pencil');
   const amts = [];
   if (e.p) amts.push(`<span class="${e.p > 0 ? 'plus' : 'minus'}">${sgn(e.p)} pts</span>`);
@@ -1051,8 +1091,54 @@ function mRow(m, now) {
     if (a.left > 0) { can = true; st = m.lim.t === 'per' ? `${a.left} of ${m.lim.n} left ${perWord[m.lim.per]}` : m.lim.t === 'none' && a.used ? `Done ${a.used}× today` : ''; }
     else { cls = 'done'; st = m.lim.t === 'once' ? 'Completed' : `Done ${perWord[m.lim.per]}, back ${esc(when(a.resets, now))}`; }
   }
+  const sl = m.st && m.st.on ? streakLevel(m, now) : 0;
+  if (sl) st += `${st ? '<br>' : ''}<span class="stk">Streak step ${sl}, ${esc(totalMult(m, sl))}</span>`;
   return swWrap('m', m, `<article class="m sw-row ${cls}"><button class="open" type="button" data-open="${esc(m.id)}"><span class="emo">${esc(m.emoji)}</span><span><b class="mt">${esc(m.name)}</b><span class="meta">${esc(meta)}</span>${st ? `<span class="st">${st}</span>` : ''}</span></button>
-  <div class="side"><span class="pts">+${num(m.pts)}</span><button class="do" type="button" data-do="${esc(m.id)}" aria-label="Complete ${esc(m.name)}"${can ? '' : ' disabled'}>${ic('check')}</button></div></article>`);
+  <div class="side"><span class="pts">+${num(rewardNow(m, now))}</span><button class="do" type="button" data-do="${esc(m.id)}" aria-label="Complete ${esc(m.name)}"${can ? '' : ' disabled'}>${ic('check')}</button></div></article>`);
+}
+/* groups: folders for missions and treats, listed first */
+const groupOptions = (k, sel, extra = []) => optsHtml([['', 'No group'], ...S.groups.filter(g => g.kind === k).concat(extra).map(g => [g.id, `${g.emoji} ${g.name}`]), ['__new', '+ New group…']], sel || '');
+function bindGroupSelect(root, F, kind) {
+  const sel = $('#f-grp', root), pending = [];
+  let last = F.grp || '';
+  sel.addEventListener('change', async () => {
+    if (sel.value !== '__new') { last = sel.value; F.grp = sel.value || null; return; }
+    const name = await inputDialog({title: 'New group', text: 'What should the group be called?', type: 'text', mode: 'text', max: 40, ok: 'Create'});
+    if (!name) { sel.value = last; return; }
+    const g = {id: uid(), name, emoji: '📁', kind, made: Date.now()};
+    pending.push(g); sel.innerHTML = groupOptions(kind, g.id, pending); last = g.id; F.grp = g.id;
+  });
+  return () => { const g = pending.find(x => x.id === F.grp); if (g && !S.groups.some(x => x.id === g.id)) S.groups.push(g); };
+}
+function groupBlock(g, items, summary, rows) {
+  const open = !!(UI.gOpen && UI.gOpen[g.id]);
+  return `<section class="grp${open ? ' open' : ''}"><div class="grp-top"><button class="grp-h" type="button" data-gt="${esc(g.id)}" aria-expanded="${open}"><span class="emo">${esc(g.emoji)}</span><span><b>${esc(g.name)}</b><small>${summary}</small></span>${ic('chev')}</button>${UI.editor ? `<button class="ibtn" type="button" data-ge="${esc(g.id)}" aria-label="Edit group ${esc(g.name)}">${ic('pencil')}</button>` : ''}</div>${open ? `<div class="grp-body">${items.length ? rows(items) : '<p class="emptyline">Nothing in this group yet. Edit a mission or treat to move it here.</p>'}</div>` : ''}</section>`;
+}
+function toggleGroup(id) { UI.gOpen = UI.gOpen || {}; if (UI.gOpen[id]) delete UI.gOpen[id]; else UI.gOpen[id] = 1; saveUI(); render(); }
+function openGroup(id) {
+  const g = S.groups.find(x => x.id === id); if (!g || !UI.editor) return;
+  const F = {emoji: g.emoji}, isM = g.kind === 'm';
+  const items = (isM ? S.missions : S.rewards).filter(x => x.grp === id);
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Edit group</h2>
+  <div class="namerow"><button class="emo-btn" type="button" id="f-emo" aria-label="Choose an icon">${esc(g.emoji)}</button><input class="in" id="f-name" maxlength="40" value="${esc(g.name)}" aria-label="Group name"></div>
+  <div id="f-emos" hidden></div>
+  <p class="hint" style="margin-top:14px">${items.length ? `In this group: ${items.map(x => esc(x.name)).join(', ')}.` : 'This group is empty.'} To move ${isM ? 'a mission' : 'a treat'} in or out, edit it and change its group.</p>
+  <p class="err" id="f-err" role="alert"></p>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="f-save">Save</button></div>
+  <button class="btn line wide dtext" type="button" id="f-del" style="margin-top:10px">${ic('trash')} Delete group</button>`, root => {
+    bindEmoji(root, F, ['📁', '⭐', '🌸', '🎮', '🎬', '📺', '☕', '🍫', '🏃', '💪', '🧘', '📚', '🧹', '🏠', '💼', '🎓', '❤️', '🎯']);
+    $('#f-save', root).onclick = () => {
+      const n = $('#f-name', root).value.trim(); if (!n) { $('#f-err', root).textContent = 'Give the group a name.'; return; }
+      const cur = S.groups.find(x => x.id === id); if (!cur) { closeSheet(); return; }
+      cur.name = n; cur.emoji = F.emoji; commit(); closeSheet(); toast('Group saved');
+    };
+    $('#f-del', root).onclick = async () => {
+      if (!(await ask({title: `Delete the group “${g.name}”?`, text: `Its ${isM ? 'missions' : 'treats'} stay, just without a group.`, ok: 'Delete group', danger: true}))) return;
+      S.groups = S.groups.filter(x => x.id !== id);
+      for (const x of S.missions.concat(S.rewards)) if (x.grp === id) x.grp = null;
+      commit(); closeSheet(); toast('Group deleted');
+    };
+  });
 }
 /* swipe left to delete (editor mode) */
 let openSwipe = null, swallowAt = 0;
@@ -1126,37 +1212,52 @@ function emptyHtml(kind) {
   <div class="rowf">${UI.editor ? `<button class="btn" type="button" data-act="${isM ? 'new-m' : 'new-t'}">${ic('plus')} ${isM ? 'Create a mission' : 'Create a treat'}</button><button class="btn ghost" type="button" data-act="${isM ? 'ex-m' : 'ex-t'}">Add examples</button>` : `<button class="btn" type="button" data-act="editor-on">${ic('pencil')} Turn on editor mode</button>`}</div>
   ${UI.editor ? '' : `<p class="hint">${isM ? 'Missions' : 'Treats'} are created in editor mode.</p>`}</div>`;
 }
-function renderMissions() {
-  const now = Date.now(), el = $('#m-list');
-  if (!S.missions.length) { el.innerHTML = emptyHtml('m'); $('#m-sub').textContent = 'Do them to earn points.'; return; }
-  const g = {due: [], any: [], soon: [], done: [], fin: [], paused: []};
-  for (const m of S.missions) {
-    if (m.paused) { g.paused.push([m, m.made]); continue; }
-    if (m.mode === 'sched') {
-      const i = schedInfo(m, now), c = i.cur;
-      if (c && c.open && !m.occ[c.s]) g.due.push([m, c.e]);
-      else if (c && c.open) g.done.push([m, i.next ? i.next.s : 9e15]);
-      else if (i.next) g.soon.push([m, i.next.s]);
-      else g.fin.push([m, -(c ? c.e : 0)]);
-    } else if (limInfo(m.lim, m.log, m.total, now).left > 0) g.any.push([m, m.made]);
-    else (m.lim.t === 'once' ? g.fin : g.done).push([m, m.made]);
+function missionSec(m, now) {
+  if (m.paused) return ['paused', m.made];
+  if (m.mode === 'sched') {
+    const i = schedInfo(m, now), c = i.cur;
+    if (c && c.open && !m.occ[c.s]) return ['due', c.e];
+    if (c && c.open) return ['done', i.next ? i.next.s : 9e15];
+    if (i.next) return ['soon', i.next.s];
+    return ['fin', -(c ? c.e : 0)];
   }
+  if (limInfo(m.lim, m.log, m.total, now).left > 0) return ['any', m.made];
+  return [m.lim.t === 'once' ? 'fin' : 'done', m.made];
+}
+const SEC_ORDER = {due: 0, any: 1, soon: 2, done: 3, fin: 4, paused: 5};
+function renderMissions() {
+  const now = Date.now(), el = $('#m-list'), gs = S.groups.filter(x => x.kind === 'm');
+  if (!S.missions.length && !gs.length) { el.innerHTML = emptyHtml('m'); $('#m-sub').textContent = 'Do them to earn points.'; return; }
+  const sec = new Map(S.missions.map(m => [m.id, missionSec(m, now)]));
+  const grouped = m => gs.some(x => x.id === m.grp);
+  const groupsHtml = gs.map(gr => {
+    const items = S.missions.filter(m => m.grp === gr.id).sort((a, b) => { const A = sec.get(a.id), B = sec.get(b.id); return SEC_ORDER[A[0]] - SEC_ORDER[B[0]] || A[1] - B[1]; });
+    const due = items.filter(m => sec.get(m.id)[0] === 'due').length, ready = items.filter(m => sec.get(m.id)[0] === 'any').length;
+    const summary = `${items.length} mission${items.length === 1 ? '' : 's'}${due ? `, <span class="due">${due} due now</span>` : ''}${ready ? `, ${ready} ready` : ''}`;
+    return groupBlock(gr, items, summary, list => `<div class="mlist">${list.map(m => mRow(m, now)).join('')}</div>`);
+  }).join('');
+  const g = {due: [], any: [], soon: [], done: [], fin: [], paused: []};
+  for (const m of S.missions) if (!grouped(m)) { const [k, key] = sec.get(m.id); g[k].push([m, key]); }
   for (const k in g) g[k].sort((a, b) => a[1] - b[1]);
   const block = (title, arr) => arr.length ? `<div class="sec"><h2>${title}</h2><span>${arr.length}</span></div><div class="mlist">${arr.map(([m]) => mRow(m, now)).join('')}</div>` : '';
-  el.innerHTML = block('Due now', g.due) + block('Anytime', g.any) + block('Coming up', g.soon) + block('Done for now', g.done) + block('Completed', g.fin) + block('Paused', g.paused);
+  el.innerHTML = (gs.length ? `<div class="grps">${groupsHtml}</div>` : '') + block('Due now', g.due) + block('Anytime', g.any) + block('Coming up', g.soon) + block('Done for now', g.done) + block('Completed', g.fin) + block('Paused', g.paused);
+  const all = [...sec.values()].map(x => x[0]), cnt = k => all.filter(x => x === k).length;
   const parts = [];
-  if (g.due.length) parts.push(`${g.due.length} due now`);
-  if (g.any.length) parts.push(`${g.any.length} to do anytime`);
-  if (g.soon.length) parts.push(`${g.soon.length} coming up`);
+  if (cnt('due')) parts.push(`${cnt('due')} due now`);
+  if (cnt('any')) parts.push(`${cnt('any')} to do anytime`);
+  if (cnt('soon')) parts.push(`${cnt('soon')} coming up`);
   $('#m-sub').textContent = parts.length ? cap1(parts.join(', ')) + '.' : 'All done for now.';
 }
 function renderTreats() {
   const now = Date.now(), el = $('#t-list');
   $('#t-sub').textContent = `You have ${numS(S.pts)} points to spend.`;
-  if (!S.rewards.length) { el.innerHTML = emptyHtml('t'); return; }
+  const gs = S.groups.filter(x => x.kind === 't');
+  if (!S.rewards.length && !gs.length) { el.innerHTML = emptyHtml('t'); return; }
+  const info = new Map(S.rewards.map(r => [r.id, limInfo(r.lim, r.log, r.total, now)]));
+  const sortT = list => list.slice().sort((x, y) => (info.get(y.id).left > 0) - (info.get(x.id).left > 0) || priceNow(x, now) - priceNow(y, now));
+  const grouped = r => gs.some(x => x.id === r.grp);
   const avail = [], used = [];
-  for (const r of S.rewards) { const a = limInfo(r.lim, r.log, r.total, now); (a.left > 0 ? avail : used).push([r, a]); }
-  avail.sort((x, y) => priceNow(x[0], now) - priceNow(y[0], now));
+  for (const r of sortT(S.rewards.filter(r => !grouped(r)))) (info.get(r.id).left > 0 ? avail : used).push([r, info.get(r.id)]);
   const tile = ([r, a]) => {
     const price = priceNow(r, now), ok = a.left > 0, afford = S.pts >= price, pct = Math.max(0, Math.min(100, Math.floor(S.pts / price * 100)));
     let meta = r.lim.t === 'once' ? 'Once only' : r.lim.t === 'per' ? `${a.left} of ${r.lim.n} left ${perWord[r.lim.per]}` : 'Any time';
@@ -1165,7 +1266,15 @@ function renderTreats() {
       ${ok && !afford ? `<div class="bar"><i style="width:${pct}%"></i></div><span class="meta">${num(price - S.pts)} more to go</span>` : ''}
       <button class="btn sm" type="button" data-redeem="${esc(r.id)}"${ok && afford ? '' : ' disabled'}>Redeem</button></article>`);
   };
-  el.innerHTML = `<div class="tgrid">${avail.map(tile).join('')}</div>` + (used.length ? `<div class="sec"><h2>Used up for now</h2><span>${used.length}</span></div><div class="tgrid">${used.map(tile).join('')}</div>` : '');
+  const groupsHtml = gs.map(gr => {
+    const items = sortT(S.rewards.filter(r => r.grp === gr.id)), open = items.filter(r => info.get(r.id).left > 0);
+    const min = open.length ? Math.min(...open.map(r => priceNow(r, now))) : null;
+    const summary = `${items.length} treat${items.length === 1 ? '' : 's'}${min != null ? `, from ${num(min)} pts` : ''}`;
+    return groupBlock(gr, items, summary, list => `<div class="tgrid">${list.map(r => tile([r, info.get(r.id)])).join('')}</div>`);
+  }).join('');
+  el.innerHTML = (gs.length ? `<div class="grps">${groupsHtml}</div>` : '')
+    + (avail.length ? `${gs.length ? '<div class="sec"><h2>Other treats</h2></div>' : ''}<div class="tgrid">${avail.map(tile).join('')}</div>` : '')
+    + (used.length ? `<div class="sec"><h2>Used up for now</h2><span>${used.length}</span></div><div class="tgrid">${used.map(tile).join('')}</div>` : '');
 }
 function renderExchange() {
   $('#rate-eq').innerHTML = `${esc(num(S.rate.pts))} <span>points =</span> ${esc(eur(S.rate.cents))}`;
@@ -1195,12 +1304,14 @@ function doMission(id, btn) {
     occ = i.cur.s;
   } else if (limInfo(m.lim, m.log, m.total, now).left <= 0) return toast('Limit reached for now');
   const rect = btn && btn.getBoundingClientRect();
+  const lvl = m.st && m.st.on ? streakLevel(m, now) : 0, reward = rewardNow(m, now), sx = lvl ? `streak ${totalMult(m, lvl)}` : '';
   snap();
   if (occ != null) m.occ[occ] = 'd'; else m.log.push(now);
-  m.total = (m.total || 0) + 1; S.pts += m.pts;
-  addLog({k: 'done', n: m.name, e: m.emoji, p: m.pts, ref: m.id});
+  m.total = (m.total || 0) + 1; S.pts += reward;
+  if (m.st && m.st.on) m.sk = {lvl, at: now};
+  addLog({k: 'done', n: m.name, e: m.emoji, p: reward, x: sx, ref: m.id});
   commit(); burst(rect);
-  toast(`+${num(m.pts)} points for ${m.name}`, {undo: true});
+  toast(`+${num(reward)} points for ${m.name}${sx ? ` (${sx})` : ''}`, {undo: true});
 }
 async function doRedeem(id, btn) {
   if (!ready) return loading();
@@ -1370,7 +1481,10 @@ function openMission(id) {
     if (a.left > 0) { can = true; status = m.lim.t === 'per' ? `${a.left} of ${m.lim.n} left ${perWord[m.lim.per]}.` : m.lim.t === 'once' ? 'Counts once. Ready when you are.' : 'Ready whenever you are.'; }
     else status = m.lim.t === 'once' ? 'Completed.' : `Limit reached. It resets ${when(a.resets, now)}.`;
   }
-  const facts = [['Earns', `+${num(m.pts)} points`]];
+  const rw = rewardNow(m, now), sl = m.st.on ? streakLevel(m, now) : 0;
+  const facts = [['Earns', `+${num(rw)} points${rw > m.pts ? ` (normally ${num(m.pts)})` : ''}`]];
+  if (m.st.on) facts.push(['Streak bonus', `step ${sl} of ${m.st.cap}, ${totalMult(m, sl)}`], ['Streak grows', `if done again within ${m.st.w} day${m.st.w === 1 ? '' : 's'}`],
+    [`Not done for ${m.st.b} day${m.st.b === 1 ? '' : 's'}`, m.st.brk === 'reset' ? 'Bonus resets' : m.st.brk === 'decay' ? `Bonus drops ${m.st.k} step${m.st.k === 1 ? '' : 's'}` : 'Bonus stays']);
   if (m.mode === 'sched') {
     facts.push(['Schedule', scheduleText(m)], ['Time to finish', cap1(winText(m))], ['Reminder', remText(m.rem)]);
     if (m.warn) facts.push(['Last call', warnText(m.warn)]);
@@ -1383,7 +1497,7 @@ function openMission(id) {
   <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd${k === 'If missed' && m.fail ? ' class="minus"' : ''}>${esc(v)}</dd></div>`).join('')}</dl>
   ${m.note ? `<p class="note">${esc(m.note)}</p>` : ''}
   ${m.mode === 'sched' && !m.paused ? calBox(m) : ''}
-  ${can ? `<button class="btn wide" type="button" id="d-do" style="margin-top:18px">${ic('check')} Complete for +${num(m.pts)} points</button>` : ''}
+  ${can ? `<button class="btn wide" type="button" id="d-do" style="margin-top:18px">${ic('check')} Complete for +${num(rw)} points</button>` : ''}
   ${UI.editor ? `<div class="sh-actions"><button class="btn ghost" type="button" id="d-edit">${ic('pencil')} Edit</button><button class="btn ghost" type="button" id="d-pause">${ic(m.paused ? 'play' : 'pause')} ${m.paused ? 'Resume' : 'Pause'}</button></div>` : ''}
   <div class="sh-actions"><button class="btn line" type="button" data-close>Close</button></div>`, root => {
     const doB = $('#d-do', root); if (doB) doB.onclick = () => { const rect = doB.getBoundingClientRect(); closeSheet(); doMission(id, {getBoundingClientRect: () => rect}); };
@@ -1404,6 +1518,7 @@ function editMission(id) {
   <div class="namerow"><button class="emo-btn" type="button" id="f-emo" aria-label="Choose an icon">${esc(F.emoji)}</button><input class="in" id="f-name" maxlength="60" placeholder="e.g. Morning workout" value="${esc(F.name)}" aria-label="Mission name"></div>
   <div id="f-emos" hidden></div>
   <div class="f"><span class="lab">Points it earns</span>${stepper('f-pts', F.pts, 5)}</div>
+  <div class="f"><label for="f-grp">Group</label><select class="in" id="f-grp">${groupOptions('m', F.grp)}</select></div>
   <div class="f"><span class="lab">When can it be done?</span>${segHtml('f-mode', [['any', 'Anytime'], ['sched', 'On a schedule']], F.mode)}<p class="hint" id="f-mode-h"></p></div>
   <div id="g-any">
     <div class="f"><span class="lab">How often does it count?</span>${segHtml('f-limt', [['none', 'No limit'], ['once', 'Once ever'], ['per', 'Limited']], F.lim.t)}
@@ -1427,6 +1542,21 @@ function editMission(id) {
       </div>
     </div>
   </div>
+  <div class="f failbox">
+    <label class="sw"><span class="grow">Streak bonus<small class="hint">Keep doing it and it pays more each time.</small></span><input type="checkbox" id="f-st"${F.st.on ? ' checked' : ''}><i></i></label>
+    <div id="g-st">
+      <div class="rowf" style="margin-top:8px"><span class="lab grow">Strength</span><b id="f-stv" style="font-family:var(--disp);font-size:22px">${F.st.imp}</b></div>
+      <input type="range" id="f-stimp" min="1" max="10" step="1" value="${F.st.imp}" aria-label="Streak bonus strength from 1 to 10">
+      <div class="curve" id="f-stcurve"></div>
+      <div class="curve-l">${Array.from({length: 10}, (_, i) => `<span>${i + 1}</span>`).join('')}</div>
+      <div class="f"><label for="f-stw">It grows if you do it again within</label><div class="rowf"><input class="in" id="f-stw" type="number" inputmode="numeric" min="1" max="365" value="${esc(F.st.w)}" style="flex:0 0 84px"><span class="hint" id="f-stwl"></span></div></div>
+      <div class="f"><label for="f-stcap">It stops growing at step</label><input class="in" id="f-stcap" type="number" inputmode="numeric" min="1" max="30" value="${esc(F.st.cap)}" style="max-width:110px"></div>
+      <div class="f"><label for="f-stb">If you don’t do it for</label><div class="rowf"><input class="in" id="f-stb" type="number" inputmode="numeric" min="1" max="365" value="${esc(F.st.b)}" style="flex:0 0 84px"><span class="hint" id="f-stbl"></span></div>
+        ${segHtml('f-stbrk', [['stay', 'It stays'], ['decay', 'Steps down'], ['reset', 'Resets']], F.st.brk)}
+        <div class="rowf" id="g-stk" style="margin-top:10px"><input class="in" id="f-stk" type="number" inputmode="numeric" min="1" max="30" value="${esc(F.st.k)}" style="flex:0 0 84px" aria-label="Steps down"><span class="hint" id="f-stkl"></span></div></div>
+      <p class="pen" id="f-stex"></p>
+    </div>
+  </div>
   <div class="f"><label for="f-note">Note <span class="hint">(optional)</span></label><textarea class="in" id="f-note" maxlength="300" placeholder="What counts as done?">${esc(F.note)}</textarea></div>
   ${src ? `<div class="setrow"><span><b>Paused</b><small class="hint">A paused mission can’t be done or missed.</small></span><label class="sw"><input type="checkbox" id="f-paused"${F.paused ? ' checked' : ''} aria-label="Paused"><i></i></label></div>` : ''}
   <p class="err" id="f-err" role="alert"></p>
@@ -1447,6 +1577,8 @@ function editMission(id) {
       F.fail = $('#f-fail', root).checked; F.imp = intIn($('#f-imp', root).value, 1, 10, 5);
       F.note = $('#f-note', root).value.trim();
       const p = $('#f-paused', root); if (p) F.paused = p.checked;
+      F.st = {on: $('#f-st', root).checked, imp: intIn($('#f-stimp', root).value, 1, 10, 3), w: intIn($('#f-stw', root).value, 1, 365, 1), b: intIn($('#f-stb', root).value, 1, 365, 1),
+        brk: segVal(root, 'f-stbrk') || 'reset', k: intIn($('#f-stk', root).value, 1, 30, 1), cap: intIn($('#f-stcap', root).value, 1, 30, 5)};
     };
     const winHint = () => {
       if (F.sch.rep === 'weekly' && !F.sch.days.length) return 'Pick at least one day.';
@@ -1473,8 +1605,21 @@ function editMission(id) {
       $('#f-curve', root).innerHTML = curveHtml(F.imp);
       $('#f-pen', root).innerHTML = `Missing it costs <span class="minus">−${esc(num(Math.max(1, Math.floor(F.pts * mult(F.imp)))))} points</span>, that’s ${esc(multTxt(F.imp))} its ${esc(num(F.pts))} points.`;
       $('#f-win-h', root).textContent = F.mode === 'sched' ? winHint() : '';
+      const typedB = F.st.b; F.st.b = Math.max(F.st.b, F.st.w);
+      const pl = n => n === 1 ? '' : 's';
+      $('#g-st', root).hidden = !F.st.on;
+      $('#f-stv', root).textContent = F.st.imp;
+      $('#f-stcurve', root).innerHTML = curveHtml(F.st.imp);
+      $('#f-stwl', root).textContent = `day${pl(F.st.w)} of the last time`;
+      $('#f-stbl', root).textContent = `day${pl(typedB)}, the bonus:`;
+      $('#g-stk', root).hidden = F.st.brk !== 'decay';
+      $('#f-stkl', root).textContent = `step${pl(F.st.k)} down for every ${F.st.b} day${pl(F.st.b)} without it`;
+      const T = {pts: F.pts, st: F.st}, seq = [0, 1, 2, 3].map(l => num(streakPts(T, Math.min(l, F.st.cap))));
+      $('#f-stex', root).textContent = `Done on time again and again: ${seq.join(', ')}… up to ${num(streakPts(T, F.st.cap))} points at step ${F.st.cap} (${totalMult(T, F.st.cap)}).`
+        + (typedB < F.st.w ? ` The pause can’t be shorter than the ${F.st.w}-day window, so it counts as ${F.st.w} days.` : '');
     };
     bindEmoji(root, F, EMO_M); bindSteppers(root, upd); bindSegs(root, upd);
+    const keepGroup = bindGroupSelect(root, F, 'm');
     root.addEventListener('click', e => { const d = e.target.closest('#f-days button'); if (d) { d.setAttribute('aria-pressed', String(d.getAttribute('aria-pressed') !== 'true')); upd(); } });
     root.addEventListener('input', upd); root.addEventListener('change', upd);
     upd();
@@ -1487,7 +1632,8 @@ function editMission(id) {
       if (src && !m) { closeSheet(); return toast('This mission was deleted on another device'); }
       const oldSig = m ? JSON.stringify([m.mode, m.sch, m.fail]) : null, wasPaused = m && m.paused, oldCal = m ? schedSig(m) : null;
       if (!m) { m = normMission({}); S.missions.push(m); }
-      Object.assign(m, {name: F.name, emoji: F.emoji, pts: F.pts, mode: F.mode, lim: F.lim, sch: F.sch, rem: F.rem, warn: F.warn, fail: F.fail, imp: F.imp, note: F.note, paused: !!F.paused});
+      keepGroup();
+      Object.assign(m, {name: F.name, emoji: F.emoji, pts: F.pts, mode: F.mode, lim: F.lim, sch: F.sch, rem: F.rem, warn: F.warn, fail: F.fail, imp: F.imp, note: F.note, paused: !!F.paused, st: F.st, grp: F.grp || null});
       if (!src || JSON.stringify([m.mode, m.sch, m.fail]) !== oldSig || (wasPaused && !m.paused)) m.from = now;
       commit(); closeSheet(); toast(src ? 'Mission saved' : 'Mission created');
       if (src && m.cal && schedSig(m) !== oldCal) setTimeout(() => toast('Update its Google Calendar event too?', {action: 'Open', fn: () => openMission(m.id), ms: 8000}), 400);
@@ -1530,6 +1676,7 @@ function editTreat(id) {
   <div class="namerow"><button class="emo-btn" type="button" id="f-emo" aria-label="Choose an icon">${esc(F.emoji)}</button><input class="in" id="f-name" maxlength="60" placeholder="e.g. Bubble tea" value="${esc(F.name)}" aria-label="Treat name"></div>
   <div id="f-emos" hidden></div>
   <div class="f"><span class="lab">Cost in points</span>${stepper('f-cost', F.cost, 10)}</div>
+  <div class="f"><label for="f-grp">Group</label><select class="in" id="f-grp">${groupOptions('t', F.grp)}</select></div>
   <div class="f"><span class="lab">How often can you redeem it?</span>${segHtml('f-limt', [['none', 'No limit'], ['once', 'Once ever'], ['per', 'Limited']], F.lim.t)}
     <div class="rowf" id="g-per"><input class="in" id="f-limn" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.lim.n)}" aria-label="How many times"><span class="hint">times a</span><select class="in" id="f-limp" aria-label="Period">${optsHtml([['day', 'day'], ['week', 'week'], ['month', 'month']], F.lim.per)}</select></div></div>
   <div class="f failbox">
@@ -1563,6 +1710,7 @@ function editTreat(id) {
       $('#f-repex', root).textContent = `Redeem it 3 times in a row: ${num(p[0])}, ${num(p[1])}, then ${num(p[2])} points (${multTxt(F.rep.imp)} each time). The next ${F.rep.per} it costs ${num(priceAt(R, F.rep.mode === 'reset' ? 0 : Math.max(0, 2 - F.rep.k)))}.`;
     };
     bindEmoji(root, F, EMO_T); bindSteppers(root, upd); bindSegs(root, upd);
+    const keepGroup = bindGroupSelect(root, F, 't');
     root.addEventListener('input', upd); root.addEventListener('change', upd); upd();
     $('#f-save', root).onclick = () => {
       upd();
@@ -1570,7 +1718,8 @@ function editTreat(id) {
       let r = src ? S.rewards.find(x => x.id === src.id) : null;
       if (src && !r) { closeSheet(); return toast('This treat was deleted on another device'); }
       if (!r) { r = normReward({}); S.rewards.push(r); }
-      Object.assign(r, {name: F.name, emoji: F.emoji, cost: F.cost, lim: F.lim, rep: F.rep, note: F.note});
+      keepGroup();
+      Object.assign(r, {name: F.name, emoji: F.emoji, cost: F.cost, lim: F.lim, rep: F.rep, note: F.note, grp: F.grp || null});
       commit(); closeSheet(); toast(src ? 'Treat saved' : 'Treat created');
     };
     const del = $('#f-del', root);
@@ -1939,8 +2088,13 @@ document.addEventListener('click', e => {
   else if (k === 'ex-m') addExamples('m');
   else if (k === 'ex-t') addExamples('t');
 });
+function groupClick(e) {
+  const t = e.target.closest('[data-gt]'); if (t) { toggleGroup(t.dataset.gt); return true; }
+  const g = e.target.closest('[data-ge]'); if (g) { openGroup(g.dataset.ge); return true; }
+  return false;
+}
 $('#m-list').addEventListener('click', e => {
-  if (swipeClick(e)) return;
+  if (swipeClick(e) || groupClick(e)) return;
   const d = e.target.closest('[data-do]'); if (d) return doMission(d.dataset.do, d);
   const o = e.target.closest('[data-open]'); if (o) openMission(o.dataset.open);
 });
@@ -1948,7 +2102,7 @@ bindSwipe($('#m-list'));
 bindSwipe($('#t-list'));
 $('#next').addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openMission(o.dataset.open); });
 $('#t-list').addEventListener('click', e => {
-  if (swipeClick(e)) return;
+  if (swipeClick(e) || groupClick(e)) return;
   const r = e.target.closest('[data-redeem]'); if (r) return doRedeem(r.dataset.redeem, r);
   const o = e.target.closest('[data-topen]'); if (o) openTreat(o.dataset.topen);
 });
@@ -1999,7 +2153,7 @@ function start(hot) {
   connect();
   setInterval(tick, 20000);
 }
-if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween};
+if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, rewardNow, streakPts};
 const H = window.claude && window.claude.hot;
 if (H && typeof H.ready === 'function') H.ready(start); else start((H && H.data) || {});
 }
