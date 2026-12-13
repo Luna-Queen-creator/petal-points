@@ -4,6 +4,11 @@
 
 Nothing yet.
 
+## 13 December 2026, second update
+
+- New: optional repeat penalty for treats. Each time you redeem a treat again, its price goes up by a multiplier you choose (strength 1 to 10, the same curve as missed missions: 1.5× at 3, 2.5× at 6, 5× at 10). You choose how it goes away: all at once, or step by step (a set number of steps each new day, week or month, counted from the last price you paid). Example at strength 3: 250, 375, 562 points; with one step per day, it costs 375 the next day.
+- Changed: points are always whole numbers. Anything that would have decimals, like a penalty or a raised price, is rounded down.
+
 ## 13 December 2026
 
 - Fixed: after swiping a mission or treat to the left, a quick tap on Delete was ignored, so it took two taps to get the confirmation.

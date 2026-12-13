@@ -286,6 +286,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 .tr .cost{font-family:var(--disp);font-weight:600;font-size:24px;color:var(--hi);line-height:1.2}
 .tr .cost small{font-size:15px}
 .tr .meta{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.tr .meta.up{color:var(--bad)}
 .bar{height:8px;border-radius:9px;background:var(--soft);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--pink2);border-radius:9px}
 .tr .btn{margin-top:auto}
@@ -402,7 +403,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const intIn = (v, a, b, d) => { const n = Math.round(+v); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
+const intIn = (v, a, b, d) => { const n = Math.floor(+v); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 const LS = 'petal-points:v1', LS_SENT = 'petal-points:sent', LS_UI = 'petal-points:ui';
 const BUILD = 'local'; // the installable phone app is built with 'local': data stays on the phone only
@@ -480,13 +481,13 @@ function dur(ms) {
 /* ---------- penalty curve: exponential through 3 → 1.5×, 6 → 2.5×, 10 → 5× ---------- */
 const mult = imp => 1.5 * Math.pow(10 / 3, (imp - 3) / 7);
 const multTxt = imp => nf1.format(Math.round(mult(imp) * 10) / 10) + '×';
-const penalty = m => Math.max(1, Math.round(m.pts * mult(m.imp)));
+const penalty = m => Math.max(1, Math.floor(m.pts * mult(m.imp))); // whole points, rounded down
 const curveHtml = sel => Array.from({length: 10}, (_, i) => `<i class="${i + 1 === sel ? 'on' : ''}" style="height:${Math.round(mult(i + 1) / 5 * 100)}%"></i>`).join('');
 
 /* ---------- state ---------- */
 const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], set: {theme: 'auto', pin: '', week: 1}});
 const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, made: Date.now()});
-const defReward = () => ({id: uid(), name: '', emoji: '🍫', cost: 50, note: '', lim: {t: 'none', n: 1, per: 'week'}, log: [], total: 0, made: Date.now()});
+const defReward = () => ({id: uid(), name: '', emoji: '🍫', cost: 50, note: '', lim: {t: 'none', n: 1, per: 'week'}, rep: {on: false, imp: 3, mode: 'step', k: 1, per: 'day'}, rs: null, log: [], total: 0, made: Date.now()});
 function normMission(x) {
   x = x || {};
   const m = Object.assign(defMission(), x);
@@ -503,6 +504,11 @@ function normReward(x) {
   x = x || {};
   const r = Object.assign(defReward(), x);
   r.lim = Object.assign(defReward().lim, x.lim);
+  r.rep = Object.assign(defReward().rep, x.rep);
+  r.rep.imp = intIn(r.rep.imp, 1, 10, 3); r.rep.k = intIn(r.rep.k, 1, 99, 1);
+  if (!['reset', 'step'].includes(r.rep.mode)) r.rep.mode = 'step';
+  if (!['day', 'week', 'month'].includes(r.rep.per)) r.rep.per = 'day';
+  if (!r.rs || typeof r.rs !== 'object') r.rs = null;
   if (!Array.isArray(r.log)) r.log = [];
   r.cost = intIn(r.cost, 1, 1e7, 50);
   return r;
@@ -514,7 +520,7 @@ function normState(o) {
   s.set = Object.assign(blank().set, o.set);
   s.missions = (o.missions || []).map(normMission);
   s.rewards = (o.rewards || []).map(normReward);
-  s.pts = Math.round(+s.pts || 0); s.cents = Math.round(+s.cents || 0); s.u = +s.u || 0;
+  s.pts = Math.floor(+s.pts || 0); s.cents = Math.round(+s.cents || 0); s.u = +s.u || 0;
   return s;
 }
 function normLogs(o) {
@@ -616,6 +622,24 @@ function periodEnd(per, now) {
   if (per === 'day') d.setDate(d.getDate() + 1); else if (per === 'week') d.setDate(d.getDate() + 7); else d.setMonth(d.getMonth() + 1);
   return d.getTime();
 }
+/* Repeat penalty for treats. Redeeming again in the same day (or week, month) costs one step more than
+   the last price paid; each step multiplies the normal price by the strength's multiplier, rounded down.
+   Later the penalty eases off: back to normal ("reset") or k steps down from the last price paid per new period ("step"). */
+function periodsBetween(per, a, b) {
+  if (b <= a) return 0;
+  if (per === 'month') { const A = new Date(a), B = new Date(b); return (B.getFullYear() - A.getFullYear()) * 12 + B.getMonth() - A.getMonth(); }
+  return Math.round((periodStart(per, b) - periodStart(per, a)) / (per === 'week' ? 7 * DAY : DAY));
+}
+function repLevel(r, now) {
+  const p = r.rep, s = r.rs;
+  if (!p || !p.on || !s) return 0;
+  const n = periodsBetween(p.per, s.at, now);
+  if (n <= 0) return Math.min(60, s.lvl + 1);
+  return p.mode === 'reset' ? 0 : Math.max(0, s.lvl - p.k * n);
+}
+const priceAt = (r, lvl) => Math.min(1e12, Math.floor(r.cost * Math.pow(mult(r.rep.imp), lvl)));
+const priceNow = (r, now) => r.rep && r.rep.on ? priceAt(r, repLevel(r, now)) : r.cost;
+const repText = p => p.mode === 'reset' ? `Back to normal each new ${p.per}` : `${p.k} step${p.k === 1 ? '' : 's'} down each new ${p.per}`;
 function limInfo(lim, log, total, now) {
   if (lim.t === 'once') return {left: total > 0 ? 0 : 1, used: total > 0 ? 1 : 0};
   if (lim.t === 'per') { const ps = periodStart(lim.per, now), used = log.filter(t => t >= ps).length; return {used, left: Math.max(0, lim.n - used), resets: periodEnd(lim.per, now)}; }
@@ -982,7 +1006,7 @@ function renderWeek(now) {
 }
 function actRow(e) {
   const t = fTime(e.t);
-  const sub = {done: `Mission done at ${t}`, fail: `Ran out of time${e.x ? ` (${e.x})` : ''} at ${t}`, redeem: `Treat redeemed at ${t}`, exchange: `${num(e.p)} points to ${eur(e.c)} at ${t}`, expense: `Expense at ${t}`, adjust: `${e.x || 'Changed in editor mode'} at ${t}`}[e.k] || t;
+  const sub = {done: `Mission done at ${t}`, fail: `Ran out of time${e.x ? ` (${e.x})` : ''} at ${t}`, redeem: `Treat redeemed${e.x ? ` (${e.x})` : ''} at ${t}`, exchange: `${num(e.p)} points to ${eur(e.c)} at ${t}`, expense: `Expense at ${t}`, adjust: `${e.x || 'Changed in editor mode'} at ${t}`}[e.k] || t;
   const icon = e.e ? esc(e.e) : ic(e.k === 'exchange' ? 'swap' : e.k === 'expense' ? 'receipt' : 'pencil');
   const amts = [];
   if (e.p) amts.push(`<span class="${e.p > 0 ? 'plus' : 'minus'}">${sgn(e.p)} pts</span>`);
@@ -1132,13 +1156,13 @@ function renderTreats() {
   if (!S.rewards.length) { el.innerHTML = emptyHtml('t'); return; }
   const avail = [], used = [];
   for (const r of S.rewards) { const a = limInfo(r.lim, r.log, r.total, now); (a.left > 0 ? avail : used).push([r, a]); }
-  avail.sort((x, y) => x[0].cost - y[0].cost);
+  avail.sort((x, y) => priceNow(x[0], now) - priceNow(y[0], now));
   const tile = ([r, a]) => {
-    const ok = a.left > 0, afford = S.pts >= r.cost, pct = Math.max(0, Math.min(100, Math.round(S.pts / r.cost * 100)));
+    const price = priceNow(r, now), ok = a.left > 0, afford = S.pts >= price, pct = Math.max(0, Math.min(100, Math.floor(S.pts / price * 100)));
     let meta = r.lim.t === 'once' ? 'Once only' : r.lim.t === 'per' ? `${a.left} of ${r.lim.n} left ${perWord[r.lim.per]}` : 'Any time';
     if (!ok) meta = r.lim.t === 'once' ? 'Redeemed' : `Back ${when(a.resets, now)}`;
-    return swWrap('t', r, `<article class="tr sw-row ${ok ? '' : 'used'}"><button class="open" type="button" data-topen="${esc(r.id)}"><span class="big">${esc(r.emoji)}</span><b class="tt">${esc(r.name)}</b><span class="cost">${num(r.cost)} <small>pts</small></span><span class="meta">${esc(meta)}</span></button>
-      ${ok && !afford ? `<div class="bar"><i style="width:${pct}%"></i></div><span class="meta">${num(r.cost - S.pts)} more to go</span>` : ''}
+    return swWrap('t', r, `<article class="tr sw-row ${ok ? '' : 'used'}"><button class="open" type="button" data-topen="${esc(r.id)}"><span class="big">${esc(r.emoji)}</span><b class="tt">${esc(r.name)}</b><span class="cost">${num(price)} <small>pts</small></span>${price > r.cost ? `<span class="meta up">Normally ${num(r.cost)}</span>` : ''}<span class="meta">${esc(meta)}</span></button>
+      ${ok && !afford ? `<div class="bar"><i style="width:${pct}%"></i></div><span class="meta">${num(price - S.pts)} more to go</span>` : ''}
       <button class="btn sm" type="button" data-redeem="${esc(r.id)}"${ok && afford ? '' : ' disabled'}>Redeem</button></article>`);
   };
   el.innerHTML = `<div class="tgrid">${avail.map(tile).join('')}</div>` + (used.length ? `<div class="sec"><h2>Used up for now</h2><span>${used.length}</span></div><div class="tgrid">${used.map(tile).join('')}</div>` : '');
@@ -1181,16 +1205,21 @@ function doMission(id, btn) {
 async function doRedeem(id, btn) {
   if (!ready) return loading();
   const r = S.rewards.find(x => x.id === id); if (!r) return;
-  if (limInfo(r.lim, r.log, r.total, Date.now()).left <= 0) return toast('Used up for now');
-  if (S.pts < r.cost) return toast(`You need ${num(r.cost - S.pts)} more points`);
+  const t0 = Date.now(), price = priceNow(r, t0);
+  if (limInfo(r.lim, r.log, r.total, t0).left <= 0) return toast('Used up for now');
+  if (S.pts < price) return toast(`You need ${num(price - S.pts)} more points`);
   const rect = btn && btn.getBoundingClientRect();
-  const ok = await ask({title: `Redeem ${r.emoji} ${r.name}?`, text: `It costs <b>${esc(num(r.cost))} points</b>. You’ll have ${esc(numS(S.pts - r.cost))} left.`, ok: 'Redeem'});
+  const nextTxt = r.rep && r.rep.on ? ` Another one right after would cost ${esc(num(priceAt(r, repLevel(r, t0) + 1)))}.` : '';
+  const ok = await ask({title: `Redeem ${r.emoji} ${r.name}?`, text: `It costs <b>${esc(num(price))} points</b>${price > r.cost ? ` (normally ${esc(num(r.cost))})` : ''}. You’ll have ${esc(numS(S.pts - price))} left.${nextTxt}`, ok: 'Redeem'});
   if (!ok) return;
-  const cur = S.rewards.find(x => x.id === id);
-  if (!cur || S.pts < cur.cost || limInfo(cur.lim, cur.log, cur.total, Date.now()).left <= 0) return toast('That can’t be redeemed right now');
+  const cur = S.rewards.find(x => x.id === id), now = Date.now();
+  if (!cur || limInfo(cur.lim, cur.log, cur.total, now).left <= 0) return toast('That can’t be redeemed right now');
+  const lvl = repLevel(cur, now), cost = priceNow(cur, now);
+  if (S.pts < cost) return toast('That can’t be redeemed right now');
   snap();
-  S.pts -= cur.cost; cur.log.push(Date.now()); cur.total = (cur.total || 0) + 1;
-  addLog({k: 'redeem', n: cur.name, e: cur.emoji, p: -cur.cost, ref: cur.id});
+  S.pts -= cost; cur.log.push(now); cur.total = (cur.total || 0) + 1;
+  if (cur.rep && cur.rep.on) cur.rs = {lvl, at: now};
+  addLog({k: 'redeem', n: cur.name, e: cur.emoji, p: -cost, x: lvl ? `${lvl} step${lvl === 1 ? '' : 's'} up` : '', ref: cur.id});
   commit(); burst(rect);
   toast(`${cur.name} redeemed. Enjoy!`, {undo: true});
 }
@@ -1442,7 +1471,7 @@ function editMission(id) {
       $('#g-fail', root).hidden = !F.fail;
       $('#f-impv', root).textContent = F.imp;
       $('#f-curve', root).innerHTML = curveHtml(F.imp);
-      $('#f-pen', root).innerHTML = `Missing it costs <span class="minus">−${esc(num(Math.round(F.pts * mult(F.imp))))} points</span>, that’s ${esc(multTxt(F.imp))} its ${esc(num(F.pts))} points.`;
+      $('#f-pen', root).innerHTML = `Missing it costs <span class="minus">−${esc(num(Math.max(1, Math.floor(F.pts * mult(F.imp)))))} points</span>, that’s ${esc(multTxt(F.imp))} its ${esc(num(F.pts))} points.`;
       $('#f-win-h', root).textContent = F.mode === 'sched' ? winHint() : '';
     };
     bindEmoji(root, F, EMO_M); bindSteppers(root, upd); bindSegs(root, upd);
@@ -1476,15 +1505,17 @@ function editMission(id) {
 /* ---------- sheets: treats ---------- */
 function openTreat(id) {
   const r = S.rewards.find(x => x.id === id); if (!r) return;
-  const a = limInfo(r.lim, r.log, r.total, Date.now()), ok = a.left > 0, afford = S.pts >= r.cost;
-  const status = !ok ? (r.lim.t === 'once' ? 'Already redeemed.' : `Used up. It’s back ${when(a.resets)}.`) : afford ? 'You can redeem it now.' : `You need ${num(r.cost - S.pts)} more points.`;
-  const facts = [['Costs', `${num(r.cost)} points`], ['Can be redeemed', r.lim.t === 'once' ? 'Once only' : r.lim.t === 'per' ? `Up to ${r.lim.n}× a ${r.lim.per}` : 'Any time'], ['Redeemed so far', `${r.total || 0}×`]];
+  const now = Date.now(), a = limInfo(r.lim, r.log, r.total, now), price = priceNow(r, now), lvl = repLevel(r, now), ok = a.left > 0, afford = S.pts >= price;
+  const status = !ok ? (r.lim.t === 'once' ? 'Already redeemed.' : `Used up. It’s back ${when(a.resets)}.`) : afford ? 'You can redeem it now.' : `You need ${num(price - S.pts)} more points.`;
+  const facts = [[r.rep.on ? 'Costs now' : 'Costs', `${num(price)} points`]];
+  if (r.rep.on) facts.push(['Normal price', `${num(r.cost)} points`], ['Repeat penalty', `${multTxt(r.rep.imp)} each time (strength ${r.rep.imp})`], ['Penalty goes away', repText(r.rep)], ['Next prices', [0, 1, 2].map(i => num(priceAt(r, lvl + i))).join(' → ')]);
+  facts.push(['Can be redeemed', r.lim.t === 'once' ? 'Once only' : r.lim.t === 'per' ? `Up to ${r.lim.n}× a ${r.lim.per}` : 'Any time'], ['Redeemed so far', `${r.total || 0}×`]);
   openSheet(`<div class="grab"></div>
   <div class="dh"><span class="emo">${esc(r.emoji)}</span><h2>${esc(r.name)}</h2></div>
   <p class="status">${esc(status)}</p>
   <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
   ${r.note ? `<p class="note">${esc(r.note)}</p>` : ''}
-  ${ok && afford ? `<button class="btn wide" type="button" id="d-red" style="margin-top:18px">Redeem for ${num(r.cost)} points</button>` : ''}
+  ${ok && afford ? `<button class="btn wide" type="button" id="d-red" style="margin-top:18px">Redeem for ${num(price)} points</button>` : ''}
   <div class="sh-actions">${UI.editor ? `<button class="btn ghost" type="button" id="d-edit">${ic('pencil')} Edit</button>` : ''}<button class="btn line" type="button" data-close>Close</button></div>`, root => {
     const red = $('#d-red', root); if (red) red.onclick = () => { const rect = red.getBoundingClientRect(); closeSheet(); doRedeem(id, {getBoundingClientRect: () => rect}); };
     const ed = $('#d-edit', root); if (ed) ed.onclick = () => editTreat(id);
@@ -1501,6 +1532,18 @@ function editTreat(id) {
   <div class="f"><span class="lab">Cost in points</span>${stepper('f-cost', F.cost, 10)}</div>
   <div class="f"><span class="lab">How often can you redeem it?</span>${segHtml('f-limt', [['none', 'No limit'], ['once', 'Once ever'], ['per', 'Limited']], F.lim.t)}
     <div class="rowf" id="g-per"><input class="in" id="f-limn" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.lim.n)}" aria-label="How many times"><span class="hint">times a</span><select class="in" id="f-limp" aria-label="Period">${optsHtml([['day', 'day'], ['week', 'week'], ['month', 'month']], F.lim.per)}</select></div></div>
+  <div class="f failbox">
+    <label class="sw"><span class="grow">Repeat penalty<small class="hint">Redeem it again and the price goes up. It eases off over time.</small></span><input type="checkbox" id="f-rep"${F.rep.on ? ' checked' : ''}><i></i></label>
+    <div id="g-rep">
+      <div class="rowf" style="margin-top:8px"><span class="lab grow">Strength</span><b id="f-repv" style="font-family:var(--disp);font-size:22px">${F.rep.imp}</b></div>
+      <input type="range" id="f-repimp" min="1" max="10" step="1" value="${F.rep.imp}" aria-label="Repeat penalty strength from 1 to 10">
+      <div class="curve" id="f-repcurve"></div>
+      <div class="curve-l">${Array.from({length: 10}, (_, i) => `<span>${i + 1}</span>`).join('')}</div>
+      <div class="f"><span class="lab">How the penalty goes away</span>${segHtml('f-repmode', [['reset', 'All at once'], ['step', 'Step by step']], F.rep.mode)}</div>
+      <div class="rowf" style="margin-top:10px"><input class="in" id="f-repk" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.rep.k)}" aria-label="Steps down" style="flex:0 0 84px"><span class="hint" id="f-repw"></span><select class="in" id="f-repper" aria-label="Period">${optsHtml([['day', 'day'], ['week', 'week'], ['month', 'month']], F.rep.per)}</select></div>
+      <p class="pen" id="f-repex"></p>
+    </div>
+  </div>
   <div class="f"><label for="f-note">Note <span class="hint">(optional)</span></label><textarea class="in" id="f-note" maxlength="300" placeholder="Any rules for this treat?">${esc(F.note)}</textarea></div>
   <p class="err" id="f-err" role="alert"></p>
   <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="f-save">${src ? 'Save changes' : 'Create treat'}</button></div>
@@ -1510,6 +1553,14 @@ function editTreat(id) {
       F.lim = {t: segVal(root, 'f-limt'), n: intIn($('#f-limn', root).value, 1, 99, 1), per: $('#f-limp', root).value};
       F.note = $('#f-note', root).value.trim();
       $('#g-per', root).hidden = F.lim.t !== 'per';
+      F.rep = {on: $('#f-rep', root).checked, imp: intIn($('#f-repimp', root).value, 1, 10, 3), mode: segVal(root, 'f-repmode') || 'step', k: intIn($('#f-repk', root).value, 1, 99, 1), per: $('#f-repper', root).value};
+      $('#g-rep', root).hidden = !F.rep.on;
+      $('#f-repv', root).textContent = F.rep.imp;
+      $('#f-repcurve', root).innerHTML = curveHtml(F.rep.imp);
+      $('#f-repk', root).hidden = F.rep.mode !== 'step';
+      $('#f-repw', root).textContent = F.rep.mode === 'step' ? `step${F.rep.k === 1 ? '' : 's'} down each new` : 'Back to normal each new';
+      const R = {cost: F.cost, rep: F.rep}, p = [0, 1, 2].map(l => priceAt(R, l));
+      $('#f-repex', root).textContent = `Redeem it 3 times in a row: ${num(p[0])}, ${num(p[1])}, then ${num(p[2])} points (${multTxt(F.rep.imp)} each time). The next ${F.rep.per} it costs ${num(priceAt(R, F.rep.mode === 'reset' ? 0 : Math.max(0, 2 - F.rep.k)))}.`;
     };
     bindEmoji(root, F, EMO_T); bindSteppers(root, upd); bindSegs(root, upd);
     root.addEventListener('input', upd); root.addEventListener('change', upd); upd();
@@ -1519,7 +1570,7 @@ function editTreat(id) {
       let r = src ? S.rewards.find(x => x.id === src.id) : null;
       if (src && !r) { closeSheet(); return toast('This treat was deleted on another device'); }
       if (!r) { r = normReward({}); S.rewards.push(r); }
-      Object.assign(r, {name: F.name, emoji: F.emoji, cost: F.cost, lim: F.lim, note: F.note});
+      Object.assign(r, {name: F.name, emoji: F.emoji, cost: F.cost, lim: F.lim, rep: F.rep, note: F.note});
       commit(); closeSheet(); toast(src ? 'Treat saved' : 'Treat created');
     };
     const del = $('#f-del', root);
@@ -1569,7 +1620,7 @@ function openAdjust(kind) {
   <p class="hint" id="a-diff" style="margin-top:12px"></p>
   <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="a-save">Save</button></div>`, root => {
     const v = $('#a-v', root), diff = $('#a-diff', root);
-    const val = () => isP ? (v.value.trim() === '' ? NaN : Math.round(+v.value)) : parseMoney(v.value);
+    const val = () => isP ? (v.value.trim() === '' ? NaN : Math.floor(+v.value)) : parseMoney(v.value);
     const upd = () => { const n = val(); diff.textContent = Number.isFinite(n) ? (isP ? `That’s ${sgn(n - S.pts)} points.` : `That’s ${sgnEur(n - S.cents)}.`) : 'Enter a number.'; };
     root.addEventListener('input', upd); upd();
     $('#a-save', root).onclick = () => {
@@ -1948,7 +1999,7 @@ function start(hot) {
   connect();
   setInterval(tick, 20000);
 }
-if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples};
+if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween};
 const H = window.claude && window.claude.hot;
 if (H && typeof H.ready === 'function') H.ready(start); else start((H && H.data) || {});
 }
