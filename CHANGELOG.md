@@ -2,6 +2,10 @@
 
 ## Next update (on the `next-update` branch, not live yet)
 
+Nothing yet.
+
+## 13 December 2026, fourth update
+
 - New: streaks can count in days, weeks or months. In weeks, doing it more than once in the same week (Monday to Sunday) counts once, and any day of the next week keeps it going. Months work the same way with calendar months.
 - New: you choose how often the streak steps up: after every 1, 2, 3 … days (or weeks, months) in a row. Example with 3: 10, 10, 10, 15, 15, 15, 22 points. Existing streaks keep working as before (every day in a row, one step up).
 - New: the mission editor sums up the streak settings in one or two plain sentences, and warns when the mission's schedule can never keep the streak going (for example a weekly mission with a daily streak).
