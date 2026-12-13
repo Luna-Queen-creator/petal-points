@@ -2,7 +2,7 @@
 
 ## Next update (on the `next-update` branch, not live yet)
 
-Nothing yet.
+- Open: Android's button bar at the bottom (back, home, recent apps) stays light when the app is in dark mode. The status bar at the top already follows the app. Chrome colours the bottom bar from one fixed colour in the app's manifest, so it can't switch between light and dark by itself. To decide: make it the dark plum (matches dark mode) or the hot pink (looks the same in both).
 
 ## 13 December 2026, second update
 
