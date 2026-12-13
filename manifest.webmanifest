@@ -5,14 +5,10 @@
   "description": "Earn points with missions, spend them on treats and exchange them for euros.",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
-  "display_override": [
-    "fullscreen",
-    "standalone"
-  ],
+  "display": "standalone",
   "orientation": "portrait",
   "background_color": "#FFF0F5",
-  "theme_color": "#E3156C",
+  "theme_color": "#FFF0F5",
   "icons": [
     {
       "src": "icon-192.png",

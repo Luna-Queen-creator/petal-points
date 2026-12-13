@@ -6,7 +6,7 @@
 <title>Petal Points</title>
 <meta name="claude:search" content="Petal Points is a pink points app for rewarding yourself. Complete missions to earn points, redeem points for treats, exchange points for euros and log what you spend. It has a hub with a ticket-style points balance, a weekly chart and activity, scheduled missions with deadlines, reminders and importance-based penalties, a treat shop and an exchange, in light and dark pink themes. Similar to a chore chart, habit tracker or token-economy reward app.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#E3156C">
+<meta name="theme-color" content="#FFF0F5">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -810,21 +810,25 @@ function openSheet(html, bind, onClose) {
   onSheetClose = onClose || null;
   $$('[data-close]', el).forEach(b => b.addEventListener('click', closeSheet));
   if (bind) bind(el);
+  syncNav();
 }
-function closeSheet() {
+function hideSheet() {
   const w = $('#sheet'); if (w.hidden) return;
   w.hidden = true; $('#sheet .sheet').innerHTML = ''; document.body.classList.remove('lock');
   const f = onSheetClose; onSheetClose = null; if (f) f();
 }
+function closeSheet() { hideSheet(); syncNav(); }
 function ask({title, text = '', ok = 'OK', cancel = 'Cancel', danger = false}) {
   return new Promise(res => {
     const d = $('#dlg');
     d.innerHTML = `<div class="scrim"></div><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${esc(title)}</h3>${text ? `<p>${text}</p>` : ''}<div class="sh-actions"><button class="btn ghost" type="button" data-r="0">${esc(cancel)}</button><button class="btn ${danger ? 'danger' : ''}" type="button" data-r="1">${esc(ok)}</button></div></div>`;
     d.hidden = false;
-    const done = v => { d.hidden = true; d.innerHTML = ''; res(v); };
+    const done = v => { dlgCancel = null; d.hidden = true; d.innerHTML = ''; res(v); syncNav(); };
+    dlgCancel = () => done(false);
     $('.scrim', d).onclick = () => done(false);
     $$('[data-r]', d).forEach(b => { b.onclick = () => done(b.dataset.r === '1'); });
     $('[data-r="1"]', d).focus();
+    syncNav();
   });
 }
 function inputDialog({title, text = '', type = 'password', mode = 'numeric', max = 8, ok = 'OK', extra = ''}) {
@@ -833,7 +837,9 @@ function inputDialog({title, text = '', type = 'password', mode = 'numeric', max
     d.innerHTML = `<div class="scrim"></div><div class="box" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}<input class="in ${type === 'password' ? 'pin' : ''}" id="dlg-in" type="${type}" inputmode="${mode}" autocomplete="off" maxlength="${max}" aria-label="${esc(title)}">${extra}<div class="sh-actions"><button class="btn ghost" type="button" data-r="0">Cancel</button><button class="btn" type="button" data-r="1">${esc(ok)}</button></div></div>`;
     d.hidden = false;
     const inp = $('#dlg-in', d);
-    const done = v => { d.hidden = true; d.innerHTML = ''; res(v); };
+    const done = v => { dlgCancel = null; d.hidden = true; d.innerHTML = ''; res(v); syncNav(); };
+    dlgCancel = () => done(null);
+    syncNav();
     $('.scrim', d).onclick = () => done(null);
     $('[data-r="0"]', d).onclick = () => done(null);
     $('[data-r="1"]', d).onclick = () => done(inp.value.trim());
@@ -894,6 +900,9 @@ function bindSegs(root, after) {
 function applyTheme() {
   const t = S.set.theme, st = document.documentElement.style;
   st.colorScheme = t === 'light' ? 'light' : t === 'dark' ? 'dark' : '';
+  // The phone's status bar takes the app's background colour, so it blends in.
+  const dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const meta = $('meta[name="theme-color"]'); if (meta) meta.content = dark ? '#1D0914' : '#FFF0F5';
 }
 function render() {
   applyTheme();
@@ -1821,18 +1830,51 @@ document.addEventListener('click', e => {
   fsTried = true; enterFs(true);
 }, true);
 
-/* ---------- navigation and events ---------- */
-function go(t, setHash = true) {
+/* ---------- navigation and the Android back button ----------
+   Back closes an open dialog or panel first, then returns to the Hub, then leaves the app. */
+let ovEntry = false, ignorePop = 0, navT = 0, dlgCancel = null;
+const overlayOpen = () => !$('#sheet').hidden || !$('#dlg').hidden;
+function syncNav() {
+  // Runs after the current code settles, so closing one panel and opening the next counts as one step.
+  clearTimeout(navT);
+  navT = setTimeout(() => {
+    const open = overlayOpen();
+    if (open && !ovEntry) { history.pushState({pp: 'ov', tab}, ''); ovEntry = true; }
+    else if (!open && ovEntry) { ovEntry = false; ignorePop++; history.back(); }
+  }, 0);
+}
+window.addEventListener('popstate', e => {
+  if (ignorePop > 0) { ignorePop--; return; }
+  if (ovEntry || overlayOpen()) {
+    ovEntry = false;
+    if (!$('#dlg').hidden) { if (dlgCancel) dlgCancel(); } else hideSheet();
+    syncNav();
+    return;
+  }
+  const st = e.state || {};
+  showTab(TABS.includes(st.tab) ? st.tab : 'hub');
+});
+function showTab(t) {
   if (!TABS.includes(t)) t = 'hub';
   const changed = t !== tab; tab = t;
   TABS.forEach(x => { $('#v-' + x).hidden = x !== t; });
   $$('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === t ? 'page' : 'false'));
-  if (setHash && location.hash.slice(1) !== t) { try { location.hash = t; } catch (e) { /* hash not allowed */ } }
   render();
   if (changed) window.scrollTo(0, 0);
 }
+function go(t) {
+  if (!TABS.includes(t)) t = 'hub';
+  if (t === tab) return showTab(t);
+  const st = history.state || {};
+  if (t === 'hub') {
+    if (st.pp === 'tab' && st.up) { history.back(); return; } // the Hub is the step underneath
+    history.replaceState({pp: 'tab', tab: 'hub'}, '', '#hub');
+  } else if (tab === 'hub') history.pushState({pp: 'tab', tab: t, up: true}, '', '#' + t);
+  else history.replaceState({pp: 'tab', tab: t, up: !!st.up}, '', '#' + t);
+  showTab(t);
+}
 $$('.tabs button').forEach(b => b.addEventListener('click', () => go(b.dataset.tab)));
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.includes(h) && h !== tab) go(h, false); });
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { /* older browsers */ }
 document.addEventListener('click', e => {
   if (!e.target.closest('.swipe')) closeSwipes();
   const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
@@ -1891,8 +1933,13 @@ function start(hot) {
   loadLocal();
   if (hot && hot.S && (+hot.S.u || 0) > S.u) { S = normState(hot.S); L = normLogs(hot.L); }
   try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({S, L})); } catch (e) { /* not offered here */ }
-  const h = location.hash.slice(1);
-  go(TABS.includes(h) ? h : 'hub', false);
+  const st0 = history.state, h = location.hash.slice(1);
+  if (st0 && st0.pp === 'tab' && TABS.includes(st0.tab)) showTab(st0.tab);
+  else if (st0 && st0.pp === 'ov') { const t0 = TABS.includes(st0.tab) ? st0.tab : 'hub'; history.replaceState({pp: 'tab', tab: t0, up: t0 !== 'hub'}, '', '#' + t0); showTab(t0); }
+  else {
+    history.replaceState({pp: 'tab', tab: 'hub'}, '', '#hub');
+    if (TABS.includes(h) && h !== 'hub') { history.pushState({pp: 'tab', tab: h, up: true}, '', '#' + h); showTab(h); } else showTab('hub');
+  }
   fsIcon();
   if (LOCAL) {
     keepStorage();

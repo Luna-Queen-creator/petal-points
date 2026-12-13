@@ -1,5 +1,5 @@
 // Petal Points: keeps the app itself available offline. Your data never passes through here.
-const CACHE = 'petal-points-v1', FONTS = 'petal-points-fonts';
+const CACHE = 'petal-points-v2', FONTS = 'petal-points-fonts';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
@@ -16,7 +16,9 @@ self.addEventListener('fetch', e => {
         .catch(() => caches.match('./index.html')));
       return;
     }
-    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; })));
+    // Newest file when online (so updates arrive), saved copy when offline.
+    e.respondWith(fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; })
+      .catch(() => caches.match(req)));
     return;
   }
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
