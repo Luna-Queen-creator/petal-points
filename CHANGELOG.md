@@ -2,6 +2,7 @@
 
 ## Next update (on the `next-update` branch, not live yet)
 
+- Fixed: after a quick swipe, tapping Delete sometimes still needed a second tap. Delete now reacts as soon as your finger lifts, and the confirmation ignores that same tap, so it can't confirm by accident.
 - Changed: Android's button bar at the bottom (back, home, recent apps) is now dark plum, so it matches dark mode. Chrome takes that colour from the app's manifest, which only holds one colour, so it stays dark plum in light mode too.
 - New: groups for missions and treats. Pick a group (or make a new one) when you create or edit a mission or treat. Groups are listed first as folders you can open and close, and everything without a group comes after them. In editor mode, the pencil on a group renames it, changes its icon or deletes it (its missions or treats stay, just without a group).
 - New: optional streak bonus for missions, for anytime, scheduled and fail-able missions alike. Doing a mission again within a set number of days of the last time raises its reward one step (strength 1 to 10, the same curve as everywhere else: 1.5× at 3), up to a top step you choose. If you don't do it for a set number of days, the bonus stays, steps down, or resets. Doing it more than once on the same day keeps the same step. The penalty for a missed mission still uses its normal points.

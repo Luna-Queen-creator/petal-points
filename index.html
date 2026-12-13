@@ -889,8 +889,10 @@ function ask({title, text = '', ok = 'OK', cancel = 'Cancel', danger = false}) {
     d.hidden = false;
     const done = v => { dlgCancel = null; d.hidden = true; d.innerHTML = ''; res(v); syncNav(); };
     dlgCancel = () => done(false);
-    $('.scrim', d).onclick = () => done(false);
-    $$('[data-r]', d).forEach(b => { b.onclick = () => done(b.dataset.r === '1'); });
+    // Taps in the first moment belong to whatever opened the dialog, so they can't answer it by accident.
+    const t0 = Date.now(), tap = fn => () => { if (Date.now() - t0 > 450) fn(); };
+    $('.scrim', d).onclick = tap(() => done(false));
+    $$('[data-r]', d).forEach(b => { b.onclick = tap(() => done(b.dataset.r === '1')); });
     $('[data-r="1"]', d).focus();
     syncNav();
   });
@@ -904,10 +906,11 @@ function inputDialog({title, text = '', type = 'password', mode = 'numeric', max
     const done = v => { dlgCancel = null; d.hidden = true; d.innerHTML = ''; res(v); syncNav(); };
     dlgCancel = () => done(null);
     syncNav();
-    $('.scrim', d).onclick = () => done(null);
-    $('[data-r="0"]', d).onclick = () => done(null);
-    $('[data-r="1"]', d).onclick = () => done(inp.value.trim());
-    const forgot = $('#dlg-forgot', d); if (forgot) forgot.onclick = () => done('\u0000forgot');
+    const t0 = Date.now(), tap = fn => () => { if (Date.now() - t0 > 450) fn(); };
+    $('.scrim', d).onclick = tap(() => done(null));
+    $('[data-r="0"]', d).onclick = tap(() => done(null));
+    $('[data-r="1"]', d).onclick = tap(() => done(inp.value.trim()));
+    const forgot = $('#dlg-forgot', d); if (forgot) forgot.onclick = tap(() => done('\u0000forgot'));
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(inp.value.trim()); });
     setTimeout(() => inp.focus(), 60);
   });
@@ -1141,7 +1144,7 @@ function openGroup(id) {
   });
 }
 /* swipe left to delete (editor mode) */
-let openSwipe = null, swallowAt = 0;
+let openSwipe = null, swallowAt = 0, delFiredAt = 0;
 function swWrap(k, item, html) {
   if (!UI.editor) return html;
   const key = k + ':' + item.id, open = openSwipe === key;
@@ -1155,8 +1158,16 @@ function setSwipe(sw, open) {
 }
 function closeSwipes(except) { $$('.swipe.open').forEach(s => { if (s !== except) setSwipe(s, false); }); }
 function bindSwipe(list) {
-  let g = null;
+  let g = null, dd = null;
+  // Delete reacts to the finger lifting, not to "click": right after a quick swipe, Chrome can swallow the click of the next tap.
+  list.addEventListener('pointerup', e => {
+    if (!dd || e.pointerId !== dd.id) return;
+    const d = e.target.closest('.sw-del'), down = dd; dd = null;
+    if (d && d === down.d && Math.abs(e.clientX - down.x) < 14 && Math.abs(e.clientY - down.y) < 14) { delFiredAt = Date.now(); askDelete(d.dataset.del); }
+  });
   list.addEventListener('pointerdown', e => {
+    const dl = e.target.closest('.sw-del');
+    dd = dl ? {d: dl, x: e.clientX, y: e.clientY, id: e.pointerId} : null;
     swallowAt = 0; // a new touch is never the leftover click of a swipe, so its tap always counts
     if (!UI.editor || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const sw = e.target.closest('.swipe');
@@ -1189,7 +1200,7 @@ function bindSwipe(list) {
 }
 function swipeClick(e) {
   if (Date.now() - swallowAt < 400) return true;
-  const del = e.target.closest('[data-del]'); if (del) { askDelete(del.dataset.del); return true; }
+  const del = e.target.closest('[data-del]'); if (del) { if (Date.now() - delFiredAt > 700) askDelete(del.dataset.del); return true; }
   const sw = e.target.closest('.swipe.open'); if (sw) { setSwipe(sw, false); return true; }
   return false;
 }
