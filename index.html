@@ -882,15 +882,15 @@ function hideSheet() {
   const f = onSheetClose; onSheetClose = null; if (f) f();
 }
 function closeSheet() { hideSheet(); syncNav(); }
-function ask({title, text = '', ok = 'OK', cancel = 'Cancel', danger = false}) {
+function ask({title, text = '', ok = 'OK', cancel = 'Cancel', danger = false, guard = 0}) {
   return new Promise(res => {
     const d = $('#dlg');
     d.innerHTML = `<div class="scrim"></div><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${esc(title)}</h3>${text ? `<p>${text}</p>` : ''}<div class="sh-actions"><button class="btn ghost" type="button" data-r="0">${esc(cancel)}</button><button class="btn ${danger ? 'danger' : ''}" type="button" data-r="1">${esc(ok)}</button></div></div>`;
     d.hidden = false;
     const done = v => { dlgCancel = null; d.hidden = true; d.innerHTML = ''; res(v); syncNav(); };
     dlgCancel = () => done(false);
-    // Taps in the first moment belong to whatever opened the dialog, so they can't answer it by accident.
-    const t0 = Date.now(), tap = fn => () => { if (Date.now() - t0 > 450) fn(); };
+    // When the finger that opened the dialog is still lifting, its tap can't answer the dialog by accident.
+    const t0 = Date.now(), tap = fn => () => { if (Date.now() - t0 > guard) fn(); };
     $('.scrim', d).onclick = tap(() => done(false));
     $$('[data-r]', d).forEach(b => { b.onclick = tap(() => done(b.dataset.r === '1')); });
     $('[data-r="1"]', d).focus();
@@ -906,11 +906,10 @@ function inputDialog({title, text = '', type = 'password', mode = 'numeric', max
     const done = v => { dlgCancel = null; d.hidden = true; d.innerHTML = ''; res(v); syncNav(); };
     dlgCancel = () => done(null);
     syncNav();
-    const t0 = Date.now(), tap = fn => () => { if (Date.now() - t0 > 450) fn(); };
-    $('.scrim', d).onclick = tap(() => done(null));
-    $('[data-r="0"]', d).onclick = tap(() => done(null));
-    $('[data-r="1"]', d).onclick = tap(() => done(inp.value.trim()));
-    const forgot = $('#dlg-forgot', d); if (forgot) forgot.onclick = tap(() => done('\u0000forgot'));
+    $('.scrim', d).onclick = () => done(null);
+    $('[data-r="0"]', d).onclick = () => done(null);
+    $('[data-r="1"]', d).onclick = () => done(inp.value.trim());
+    const forgot = $('#dlg-forgot', d); if (forgot) forgot.onclick = () => done('\u0000forgot');
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(inp.value.trim()); });
     setTimeout(() => inp.focus(), 60);
   });
@@ -1163,7 +1162,7 @@ function bindSwipe(list) {
   list.addEventListener('pointerup', e => {
     if (!dd || e.pointerId !== dd.id) return;
     const d = e.target.closest('.sw-del'), down = dd; dd = null;
-    if (d && d === down.d && Math.abs(e.clientX - down.x) < 14 && Math.abs(e.clientY - down.y) < 14) { delFiredAt = Date.now(); askDelete(d.dataset.del); }
+    if (d && d === down.d && Math.abs(e.clientX - down.x) < 14 && Math.abs(e.clientY - down.y) < 14) { delFiredAt = Date.now(); askDelete(d.dataset.del, true); }
   });
   list.addEventListener('pointerdown', e => {
     const dl = e.target.closest('.sw-del');
@@ -1204,10 +1203,10 @@ function swipeClick(e) {
   const sw = e.target.closest('.swipe.open'); if (sw) { setSwipe(sw, false); return true; }
   return false;
 }
-async function askDelete(key) {
+async function askDelete(key, fromLift) {
   const isM = key.startsWith('m:'), id = key.slice(2);
   const item = (isM ? S.missions : S.rewards).find(x => x.id === id); if (!item) return;
-  const ok = await ask({title: `Delete “${item.name}”?`, text: isM ? 'Its past points stay in your activity.' : 'Past redemptions stay in your activity.', ok: 'Delete', danger: true});
+  const ok = await ask({title: `Delete “${item.name}”?`, text: isM ? 'Its past points stay in your activity.' : 'Past redemptions stay in your activity.', ok: 'Delete', danger: true, guard: fromLift ? 400 : 0});
   if (!ok) { closeSwipes(); return; }
   snap();
   if (isM) S.missions = S.missions.filter(x => x.id !== id); else S.rewards = S.rewards.filter(x => x.id !== id);
