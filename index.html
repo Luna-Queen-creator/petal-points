@@ -1038,6 +1038,7 @@ function closeSwipes(except) { $$('.swipe.open').forEach(s => { if (s !== except
 function bindSwipe(list) {
   let g = null;
   list.addEventListener('pointerdown', e => {
+    swallowAt = 0; // a new touch is never the leftover click of a swipe, so its tap always counts
     if (!UI.editor || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const sw = e.target.closest('.swipe');
     if (!sw || e.target.closest('.sw-del')) return;
