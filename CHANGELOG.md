@@ -2,7 +2,11 @@
 
 ## Next update (on the `next-update` branch, not live yet)
 
-Nothing yet.
+- New: streaks can count in days, weeks or months. In weeks, doing it more than once in the same week (Monday to Sunday) counts once, and any day of the next week keeps it going. Months work the same way with calendar months.
+- New: you choose how often the streak steps up: after every 1, 2, 3 … days (or weeks, months) in a row. Example with 3: 10, 10, 10, 15, 15, 15, 22 points. Existing streaks keep working as before (every day in a row, one step up).
+- New: the mission editor sums up the streak settings in one or two plain sentences, and warns when the mission's schedule can never keep the streak going (for example a weekly mission with a daily streak).
+- New: a mission's details show how many days (weeks, months) in a row you're at and when the next step up comes if you keep it going. The mission list shows the run too.
+- New: in editor mode, missions marked done and treats you redeemed can be undone. Use the undo button next to them in Activity on the Hub, or "Undo the last time" in the mission's or treat's details. The points go back, a daily or weekly limit opens up again, and for the most recent one the streak or the repeat price goes back to what it was. If a scheduled mission's time is already over, undoing it counts it as missed (the confirmation says so first).
 
 ## 13 December 2026, third update
 

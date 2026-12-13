@@ -146,6 +146,7 @@ select.in{appearance:none;-webkit-appearance:none;padding-right:38px;background:
 .curve-l{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;font-size:13px;color:var(--mute);text-align:center;margin-top:4px;font-weight:600}
 input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0}
 .pen{margin-top:10px;font-weight:700}
+.stwarn{margin-top:8px;color:var(--warn);font-weight:700}.stwarn:empty{display:none}
 .failbox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 14px 14px}
 </style>
 </head>
@@ -196,6 +197,9 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 .amt{font-family:var(--disp);font-weight:600;font-size:17px;text-align:right;white-space:nowrap;line-height:1.3}
 .plus{color:var(--good)}.minus{color:var(--bad)}.hot{color:var(--bad)!important}.due{color:var(--warn)}
 .dayh{font-size:13px;font-weight:700;color:var(--mute);padding:14px 0 0}
+.row-i.can-undo{grid-template-columns:42px minmax(0,1fr) auto 40px}
+.undo-b{width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);color:var(--hi);display:grid;place-items:center}
+.undo-b svg.i{width:19px;height:19px}
 .figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
 .figs b{display:block;font-family:var(--disp);font-weight:600;font-size:21px;line-height:1.15;font-variant-numeric:tabular-nums}
 .figs small{display:block;color:var(--mute);font-size:13px;line-height:1.25}
@@ -441,7 +445,8 @@ const ICONS = {
   shield: '<path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
   share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
-  shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'
+  shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 const FLOWER = `<svg class="art" viewBox="0 0 32 32" aria-hidden="true"><g fill="#FFC2DA" transform="rotate(36 16 16)"><ellipse cx="16" cy="8.5" rx="5" ry="7.4"/><ellipse cx="16" cy="8.5" rx="5" ry="7.4" transform="rotate(72 16 16)"/><ellipse cx="16" cy="8.5" rx="5" ry="7.4" transform="rotate(144 16 16)"/><ellipse cx="16" cy="8.5" rx="5" ry="7.4" transform="rotate(216 16 16)"/><ellipse cx="16" cy="8.5" rx="5" ry="7.4" transform="rotate(288 16 16)"/></g><g fill="#FF5C9D"><ellipse cx="16" cy="9.5" rx="4.2" ry="6.4"/><ellipse cx="16" cy="9.5" rx="4.2" ry="6.4" transform="rotate(72 16 16)"/><ellipse cx="16" cy="9.5" rx="4.2" ry="6.4" transform="rotate(144 16 16)"/><ellipse cx="16" cy="9.5" rx="4.2" ry="6.4" transform="rotate(216 16 16)"/><ellipse cx="16" cy="9.5" rx="4.2" ry="6.4" transform="rotate(288 16 16)"/></g><circle cx="16" cy="16" r="3.8" fill="#FFE1ED"/><circle cx="16" cy="16" r="1.6" fill="#E3156C"/></svg>`;
@@ -498,7 +503,7 @@ const curveHtml = sel => Array.from({length: 10}, (_, i) => `<i class="${i + 1 =
 
 /* ---------- state ---------- */
 const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], groups: [], set: {theme: 'auto', pin: '', week: 1}});
-const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, grp: null, st: {on: false, imp: 3, w: 1, b: 1, brk: 'reset', k: 1, cap: 5}, sk: null, made: Date.now()});
+const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, grp: null, st: {on: false, imp: 3, u: 'day', g: 1, w: 1, b: 1, brk: 'reset', k: 1, cap: 5}, sk: null, made: Date.now()});
 const defReward = () => ({id: uid(), name: '', emoji: '🍫', cost: 50, note: '', lim: {t: 'none', n: 1, per: 'week'}, rep: {on: false, imp: 3, mode: 'step', k: 1, per: 'day'}, rs: null, grp: null, log: [], total: 0, made: Date.now()});
 function normMission(x) {
   x = x || {};
@@ -512,7 +517,8 @@ function normMission(x) {
   m.pts = intIn(m.pts, 1, 1e6, 10); m.imp = intIn(m.imp, 1, 10, 5);
   m.st = Object.assign(defMission().st, x.st);
   m.st.imp = intIn(m.st.imp, 1, 10, 3); m.st.w = intIn(m.st.w, 1, 365, 1); m.st.b = Math.max(m.st.w, intIn(m.st.b, 1, 365, 1));
-  m.st.k = intIn(m.st.k, 1, 30, 1); m.st.cap = intIn(m.st.cap, 1, 30, 5);
+  m.st.k = intIn(m.st.k, 1, 30, 1); m.st.cap = intIn(m.st.cap, 1, 30, 5); m.st.g = intIn(m.st.g, 1, 99, 1);
+  if (!['day', 'week', 'month'].includes(m.st.u)) m.st.u = 'day';
   if (!['stay', 'decay', 'reset'].includes(m.st.brk)) m.st.brk = 'reset';
   if (!m.sk || typeof m.sk !== 'object') m.sk = null;
   if (typeof m.grp !== 'string') m.grp = null;
@@ -643,20 +649,56 @@ function periodEnd(per, now) {
   if (per === 'day') d.setDate(d.getDate() + 1); else if (per === 'week') d.setDate(d.getDate() + 7); else d.setMonth(d.getMonth() + 1);
   return d.getTime();
 }
-/* Streak bonus for missions. Doing it again within W days of the last time raises the reward one step
-   (each step multiplies the normal points by the strength's multiplier, rounded down), up to the top step.
-   Not doing it for B days or more: the bonus stays, drops k steps for every B days, or resets.
-   More than once on the same day keeps the same step. */
-function streakLevel(m, now) {
+/* Streak bonus for missions, counted in calendar days, weeks or months (st.u).
+   Doing it again within W periods of the last time keeps it in a row; the run length is sk.r.
+   Every g periods in a row raise the reward one step (each step multiplies the normal points by the
+   strength's multiplier, rounded down), up to the top step. The first time only starts the run.
+   Skipping B whole periods: the bonus stays, drops k steps for every B periods, or resets.
+   More than once in the same period keeps the same step. */
+const UNITW = {day: ['day', 'days'], week: ['week', 'weeks'], month: ['month', 'months']};
+const uw = (u, n) => (UNITW[u] || UNITW.day)[n === 1 ? 0 : 1];
+function streakNext(m, now) {
   const st = m.st, s = m.sk;
-  if (!st || !st.on || !s) return 0;
-  const dd = Math.round((dayStart(now) - dayStart(s.at)) / DAY);
-  if (dd <= 0) return s.lvl;
-  let l = s.lvl;
-  const spans = Math.floor((dd - 1) / st.b);
+  if (!st || !st.on || !s) return {lvl: 0, r: 1};
+  const p = periodsBetween(st.u, s.at, now), r0 = Math.max(1, s.r || 1);
+  if (p <= 0) return {lvl: s.lvl, r: r0};
+  let l = s.lvl, r = 1;
+  const spans = Math.floor((p - 1) / st.b);
   if (spans >= 1) l = st.brk === 'reset' ? 0 : st.brk === 'decay' ? Math.max(0, l - st.k * spans) : l;
-  if (dd <= st.w) l = Math.min(st.cap, l + 1);
-  return l;
+  if (p <= st.w) { r = r0 + 1; if ((r - 1) % st.g === 0) l = Math.min(st.cap, l + 1); }
+  return {lvl: l, r};
+}
+const streakLevel = (m, now) => streakNext(m, now).lvl;
+/* How many days (weeks, months) in a row right now; 0 once the run is over. */
+const streakRun = (m, now) => m.sk && periodsBetween(m.st.u, m.sk.at, now) <= m.st.w ? Math.max(1, m.sk.r || 1) : 0;
+/* When it would first pay more than it does now, if it's done every day (week, month) from now on. */
+function streakNextUp(m, now) {
+  const st = m.st, base = streakLevel(m, now);
+  if (!st.on || base >= st.cap) return null;
+  let sk = m.sk ? Object.assign({}, m.sk) : null, t = now;
+  for (let i = 0; i < 120; i++) {
+    const nx = streakNext({st, sk}, t);
+    if (nx.lvl > base) return t;
+    sk = {lvl: nx.lvl, r: nx.r, at: t}; t = periodEnd(st.u, t);
+  }
+  return null;
+}
+function periodWord(u, t, now) {
+  const n = periodsBetween(u, now, t);
+  if (u === 'week') return n === 0 ? 'this week' : n === 1 ? 'next week' : `the week of ${fDate(t)}`;
+  if (u === 'month') return n === 0 ? 'this month' : n === 1 ? 'next month' : new Date(t).toLocaleDateString(undefined, {month: 'long'});
+  return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 7 ? new Date(t).toLocaleDateString(undefined, {weekday: 'long'}) : fDate(t);
+}
+/* The streak settings in one or two plain sentences, for the editor. */
+function streakSummary(pts, st) {
+  const T = {pts, st}, U = st.u, g = st.g, W = st.w, B = Math.max(st.b, W), cap = st.cap, P = l => num(streakPts(T, Math.min(cap, l)));
+  const pays = g <= 3 ? Array.from({length: Math.min(7, 2 * g + 2)}, (_, i) => P(Math.floor(i / g))).join(', ')
+    : `${P(0)} for the first ${g} ${uw(U, g)}, then ${P(1)} for the next ${g}, then ${P(2)}`;
+  const rhythm = W === 1 ? (U === 'day' ? 'Do it every day' : `Do it at least once a ${U}`) : `Do it at least once every ${W} ${uw(U, W)}`;
+  let s = `${rhythm} and it pays ${pays}… up to ${P(cap)} points at step ${cap} (${totalMult(T, cap)}).`;
+  if (st.brk === 'stay') return s + ' Skipping never lowers it, the run just starts again.';
+  if (B > W) s += ` Skip ${B - 1 === W ? W : `${W} to ${B - 1}`} ${uw(U, B - 1)} and it only pauses.`;
+  return s + (st.brk === 'reset' ? ` Skip ${B} ${uw(U, B)} and it starts over.` : ` For every ${B} ${uw(U, B)} you skip, it drops ${st.k} step${st.k === 1 ? '' : 's'}.`);
 }
 const streakPts = (m, lvl) => Math.min(1e9, Math.floor(m.pts * Math.pow(mult(m.st.imp), lvl)));
 const rewardNow = (m, now) => m.st && m.st.on ? streakPts(m, streakLevel(m, now)) : m.pts;
@@ -842,14 +884,89 @@ function syncText() {
 
 /* ---------- undo ---------- */
 let undoSnap = null;
-function snap() { const k = monthKey(Date.now()); undoSnap = {S: JSON.stringify(S), k, L: L[k] ? JSON.stringify(L[k]) : null}; return undoSnap; }
+// Keeps a copy of everything plus this month's activity (and any other months named) for the toast's Undo.
+function snap(...more) {
+  const ks = [...new Set([monthKey(Date.now()), ...more])];
+  undoSnap = {S: JSON.stringify(S), L: ks.map(k => [k, L[k] ? JSON.stringify(L[k]) : null])};
+  return undoSnap;
+}
 function undo(token) {
   if (!undoSnap || (token && token !== undoSnap)) return;
   const u = undoSnap; undoSnap = null;
   S = normState(JSON.parse(u.S));
-  L[u.k] = u.L ? JSON.parse(u.L) : {u: 0, e: []};
-  L[u.k].u = Date.now(); dirty.add('log-' + u.k);
+  for (const [k, v] of u.L) { L[k] = v ? JSON.parse(v) : {u: 0, e: []}; L[k].u = Date.now(); dirty.add('log-' + k); }
   commit(); toast('Undone');
+}
+
+/* Editor mode: take back a mission that was marked done, or a treat that was redeemed, from the activity.
+   The points go back, the limit and schedule round open up again, and for the most recent one of that
+   mission or treat the streak or repeat price goes back to how it was before. */
+const canUndo = e => !!e && (e.k === 'done' || e.k === 'redeem');
+function findEntry(id) { for (const k in L) { const i = L[k].e.findIndex(x => x.id === id); if (i >= 0) return {k, i, e: L[k].e[i]}; } return null; }
+const lastEntry = (k, ref) => allLogs().find(x => x.k === k && x.ref === ref) || null;
+// The schedule round a completion filled. Entries from before this update don't name it, so look it up.
+function occOf(m, e) {
+  if ('o' in e) return e.o;
+  if (m.mode !== 'sched') return null;
+  const s = prevStart(m, e.t);
+  return s != null && m.occ[s] === 'd' ? s : null;
+}
+// Points a mission would lose right away because its time ran out while it was marked done.
+function missAfterUndo(e, now) {
+  const m = e.k === 'done' && S.missions.find(x => x.id === e.ref);
+  if (!m || m.mode !== 'sched' || !m.fail || m.paused) return 0;
+  const o = occOf(m, e);
+  if (o == null || m.occ[o] !== 'd') return 0;
+  return occsEnding(m, Math.max(m.from || 0, now - 45 * DAY), now).some(([s]) => s === o) ? penalty(m) : 0;
+}
+function dropStamp(log, t) {
+  let bi = -1, bd = 5000;
+  log.forEach((x, i) => { const d = Math.abs(x - t); if (d <= bd) { bd = d; bi = i; } });
+  if (bi >= 0) log.splice(bi, 1);
+}
+function undoEntry(id) {
+  const f = findEntry(id); if (!f || !canUndo(f.e)) return null;
+  const e = f.e, latest = !allLogs().some(x => x !== e && x.k === e.k && x.ref === e.ref && x.t > e.t);
+  S.pts -= e.p;
+  if (e.k === 'done') {
+    const m = S.missions.find(x => x.id === e.ref);
+    if (m) {
+      const o = occOf(m, e);
+      if (o != null) { if (m.occ[o] === 'd') delete m.occ[o]; } else dropStamp(m.log, e.t);
+      m.total = Math.max(0, (m.total || 0) - 1);
+      if (latest && 'sk0' in e) m.sk = e.sk0;
+    }
+  } else {
+    const r = S.rewards.find(x => x.id === e.ref);
+    if (r) {
+      dropStamp(r.log, e.t);
+      r.total = Math.max(0, (r.total || 0) - 1);
+      if (latest && 'rs0' in e) r.rs = e.rs0;
+    }
+  }
+  L[f.k].e.splice(f.i, 1); L[f.k].u = Date.now(); dirty.add('log-' + f.k);
+  return e;
+}
+async function askUndo(id) {
+  if (!ready) { loading(); return false; }
+  if (!UI.editor) { toast('Turn on editor mode to undo things'); return false; }
+  const f = findEntry(id);
+  if (!f || !canUndo(f.e)) { toast('That one can’t be undone anymore'); return false; }
+  const e = f.e, isM = e.k === 'done', now = Date.now(), d = dayLabel(e.t);
+  const on = `${d === 'Today' || d === 'Yesterday' ? d.toLowerCase() : 'on ' + d} at ${fTime(e.t)}`;
+  const miss = missAfterUndo(e, now);
+  const text = isM ? `Done ${esc(on)}. This takes back the <b>${esc(num(e.p))} points</b> it gave you.`
+      + (miss ? ` Its time is already over, so it then counts as missed: <b class="minus">−${esc(num(miss))} points</b>.` : '')
+    : `Redeemed ${esc(on)}. You get the <b>${esc(num(-e.p))} points</b> back.`;
+  if (!(await ask({title: `Undo ${e.e ? e.e + ' ' : ''}${e.n}?`, text, ok: 'Undo', cancel: 'Keep it'}))) return false;
+  const cur = findEntry(id); if (!cur) return false;
+  const m = isM && S.missions.find(x => x.id === e.ref), o = m ? occOf(m, e) : null;
+  snap(monthKey(e.t), ...(o != null ? [monthKey(endOf(m, o))] : []));
+  undoEntry(id);
+  const pen = processFails(now).filter(x => x.m.id === e.ref).reduce((a, x) => a + x.pen, 0);
+  commit();
+  toast(isM ? (pen ? `Undone. It counts as missed: −${num(pen)} points` : `Undone. ${num(e.p)} points taken back`) : `Undone. ${num(-e.p)} points are back`, {undo: true});
+  return true;
 }
 
 /* ---------- toasts, sheets, dialogs ---------- */
@@ -1053,7 +1170,8 @@ function actRow(e) {
   const amts = [];
   if (e.p) amts.push(`<span class="${e.p > 0 ? 'plus' : 'minus'}">${sgn(e.p)} pts</span>`);
   if (e.c) amts.push(`<span class="${e.c > 0 ? 'plus' : 'minus'}">${esc(sgnEur(e.c))}</span>`);
-  return `<div class="row-i"><span class="emo">${icon}</span><span><b>${esc(e.n)}</b><small>${esc(sub)}</small></span><span class="amt">${amts.join('<br>')}</span></div>`;
+  const un = UI.editor && canUndo(e);
+  return `<div class="row-i${un ? ' can-undo' : ''}"><span class="emo">${icon}</span><span><b>${esc(e.n)}</b><small>${esc(sub)}</small></span><span class="amt">${amts.join('<br>')}</span>${un ? `<button class="undo-b" type="button" data-undo="${esc(e.id)}" aria-label="Undo ${esc(e.n)}">${ic('undo')}</button>` : ''}</div>`;
 }
 function dayLabel(ts) { const dd = Math.round((dayStart(Date.now()) - dayStart(ts)) / DAY); return dd === 0 ? 'Today' : dd === 1 ? 'Yesterday' : fLong(ts); }
 function renderActivity() {
@@ -1093,8 +1211,9 @@ function mRow(m, now) {
     if (a.left > 0) { can = true; st = m.lim.t === 'per' ? `${a.left} of ${m.lim.n} left ${perWord[m.lim.per]}` : m.lim.t === 'none' && a.used ? `Done ${a.used}× today` : ''; }
     else { cls = 'done'; st = m.lim.t === 'once' ? 'Completed' : `Done ${perWord[m.lim.per]}, back ${esc(when(a.resets, now))}`; }
   }
-  const sl = m.st && m.st.on ? streakLevel(m, now) : 0;
-  if (sl) st += `${st ? '<br>' : ''}<span class="stk">Streak step ${sl}, ${esc(totalMult(m, sl))}</span>`;
+  const sl = m.st && m.st.on ? streakLevel(m, now) : 0, run = m.st && m.st.on ? streakRun(m, now) : 0;
+  const runTxt = run > 1 ? `${run} ${uw(m.st.u, run)} in a row` : '';
+  if (sl || runTxt) st += `${st ? '<br>' : ''}<span class="stk">${sl ? `${runTxt ? runTxt + ', s' : 'Streak s'}tep ${sl} (${esc(totalMult(m, sl))})` : runTxt}</span>`;
   return swWrap('m', m, `<article class="m sw-row ${cls}"><button class="open" type="button" data-open="${esc(m.id)}"><span class="emo">${esc(m.emoji)}</span><span><b class="mt">${esc(m.name)}</b><span class="meta">${esc(meta)}</span>${st ? `<span class="st">${st}</span>` : ''}</span></button>
   <div class="side"><span class="pts">+${num(rewardNow(m, now))}</span><button class="do" type="button" data-do="${esc(m.id)}" aria-label="Complete ${esc(m.name)}"${can ? '' : ' disabled'}>${ic('check')}</button></div></article>`);
 }
@@ -1314,12 +1433,15 @@ function doMission(id, btn) {
     occ = i.cur.s;
   } else if (limInfo(m.lim, m.log, m.total, now).left <= 0) return toast('Limit reached for now');
   const rect = btn && btn.getBoundingClientRect();
-  const lvl = m.st && m.st.on ? streakLevel(m, now) : 0, reward = rewardNow(m, now), sx = lvl ? `streak ${totalMult(m, lvl)}` : '';
+  const on = !!(m.st && m.st.on), nx = on ? streakNext(m, now) : {lvl: 0, r: 1}, lvl = nx.lvl;
+  const reward = on ? streakPts(m, lvl) : m.pts, sx = lvl ? `streak ${totalMult(m, lvl)}` : '';
   snap();
-  if (occ != null) m.occ[occ] = 'd'; else m.log.push(now);
+  // What undo needs later: the schedule round it filled and the streak as it was before.
+  const en = {t: now, k: 'done', n: m.name, e: m.emoji, p: reward, x: sx, ref: m.id};
+  if (occ != null) { m.occ[occ] = 'd'; en.o = occ; } else { m.log.push(now); en.o = null; }
+  if (on) { en.sk0 = m.sk ? Object.assign({}, m.sk) : null; m.sk = {lvl, r: nx.r, at: now}; }
   m.total = (m.total || 0) + 1; S.pts += reward;
-  if (m.st && m.st.on) m.sk = {lvl, at: now};
-  addLog({k: 'done', n: m.name, e: m.emoji, p: reward, x: sx, ref: m.id});
+  addLog(en);
   commit(); burst(rect);
   toast(`+${num(reward)} points for ${m.name}${sx ? ` (${sx})` : ''}`, {undo: true});
 }
@@ -1338,9 +1460,10 @@ async function doRedeem(id, btn) {
   const lvl = repLevel(cur, now), cost = priceNow(cur, now);
   if (S.pts < cost) return toast('That can’t be redeemed right now');
   snap();
+  const en = {t: now, k: 'redeem', n: cur.name, e: cur.emoji, p: -cost, x: lvl ? `${lvl} step${lvl === 1 ? '' : 's'} up` : '', ref: cur.id};
   S.pts -= cost; cur.log.push(now); cur.total = (cur.total || 0) + 1;
-  if (cur.rep && cur.rep.on) cur.rs = {lvl, at: now};
-  addLog({k: 'redeem', n: cur.name, e: cur.emoji, p: -cost, x: lvl ? `${lvl} step${lvl === 1 ? '' : 's'} up` : '', ref: cur.id});
+  if (cur.rep && cur.rep.on) { en.rs0 = cur.rs ? Object.assign({}, cur.rs) : null; cur.rs = {lvl, at: now}; }
+  addLog(en);
   commit(); burst(rect);
   toast(`${cur.name} redeemed. Enjoy!`, {undo: true});
 }
@@ -1493,14 +1616,20 @@ function openMission(id) {
   }
   const rw = rewardNow(m, now), sl = m.st.on ? streakLevel(m, now) : 0;
   const facts = [['Earns', `+${num(rw)} points${rw > m.pts ? ` (normally ${num(m.pts)})` : ''}`]];
-  if (m.st.on) facts.push(['Streak bonus', `step ${sl} of ${m.st.cap}, ${totalMult(m, sl)}`], ['Streak grows', `if done again within ${m.st.w} day${m.st.w === 1 ? '' : 's'}`],
-    [`Not done for ${m.st.b} day${m.st.b === 1 ? '' : 's'}`, m.st.brk === 'reset' ? 'Bonus resets' : m.st.brk === 'decay' ? `Bonus drops ${m.st.k} step${m.st.k === 1 ? '' : 's'}` : 'Bonus stays']);
+  if (m.st.on) {
+    const st = m.st, U = st.u, run = streakRun(m, now), up = streakNextUp(m, now);
+    facts.push(['Streak bonus', `step ${sl} of ${st.cap}, ${totalMult(m, sl)}`], ['In a row now', `${run} ${uw(U, run)}`],
+      ['Next step up', sl >= st.cap ? 'Top step reached' : up != null ? `${periodWord(U, up, now)}, if you keep it going` : 'Not in sight'],
+      ['Steps up', `after every ${st.g} ${uw(U, st.g)} in a row`], ['Counts as in a row', st.w === 1 ? `if done again by the end of the next ${U}` : `if done again within ${st.w} ${uw(U, st.w)}`],
+      [`Not done for ${st.b} ${uw(U, st.b)}`, st.brk === 'reset' ? 'Bonus resets' : st.brk === 'decay' ? `Bonus drops ${st.k} step${st.k === 1 ? '' : 's'}` : 'Bonus stays']);
+  }
   if (m.mode === 'sched') {
     facts.push(['Schedule', scheduleText(m)], ['Time to finish', cap1(winText(m))], ['Reminder', remText(m.rem)]);
     if (m.warn) facts.push(['Last call', warnText(m.warn)]);
     facts.push(['If missed', m.fail ? `−${num(penalty(m))} points (importance ${m.imp}, ${multTxt(m.imp)})` : 'Nothing happens']);
   } else facts.push(['Counts', limText(m.lim)]);
   facts.push(['Done so far', `${m.total || 0}×` + (m.fails ? `, missed ${m.fails}×` : '')]);
+  const lastDone = UI.editor ? lastEntry('done', m.id) : null;
   openSheet(`<div class="grab"></div>
   <div class="dh"><span class="emo">${esc(m.emoji)}</span><h2>${esc(m.name)}</h2></div>
   <p class="status">${esc(status)}</p>
@@ -1509,8 +1638,10 @@ function openMission(id) {
   ${m.mode === 'sched' && !m.paused ? calBox(m) : ''}
   ${can ? `<button class="btn wide" type="button" id="d-do" style="margin-top:18px">${ic('check')} Complete for +${num(rw)} points</button>` : ''}
   ${UI.editor ? `<div class="sh-actions"><button class="btn ghost" type="button" id="d-edit">${ic('pencil')} Edit</button><button class="btn ghost" type="button" id="d-pause">${ic(m.paused ? 'play' : 'pause')} ${m.paused ? 'Resume' : 'Pause'}</button></div>` : ''}
+  ${lastDone ? `<button class="btn line wide" type="button" id="d-undo" style="margin-top:10px">${ic('undo')} Undo the last time (${esc(dayLabel(lastDone.t) === 'Today' ? fTime(lastDone.t) : fDate(lastDone.t))})</button>` : ''}
   <div class="sh-actions"><button class="btn line" type="button" data-close>Close</button></div>`, root => {
     const doB = $('#d-do', root); if (doB) doB.onclick = () => { const rect = doB.getBoundingClientRect(); closeSheet(); doMission(id, {getBoundingClientRect: () => rect}); };
+    const un = $('#d-undo', root); if (un) un.onclick = async () => { if (await askUndo(lastDone.id) && !$('#sheet').hidden) openMission(id); };
     const ed = $('#d-edit', root); if (ed) ed.onclick = () => editMission(id);
     const pa = $('#d-pause', root); if (pa) pa.onclick = () => { const cur = S.missions.find(x => x.id === id); if (!cur) return; cur.paused = !cur.paused; if (!cur.paused) cur.from = Date.now(); commit(); toast(cur.paused ? 'Mission paused' : 'Mission resumed'); openMission(id); };
     const msg = $('#c-msg', root), say = t => { if (msg && msg.isConnected) msg.textContent = t; };
@@ -1559,12 +1690,15 @@ function editMission(id) {
       <input type="range" id="f-stimp" min="1" max="10" step="1" value="${F.st.imp}" aria-label="Streak bonus strength from 1 to 10">
       <div class="curve" id="f-stcurve"></div>
       <div class="curve-l">${Array.from({length: 10}, (_, i) => `<span>${i + 1}</span>`).join('')}</div>
-      <div class="f"><label for="f-stw">It grows if you do it again within</label><div class="rowf"><input class="in" id="f-stw" type="number" inputmode="numeric" min="1" max="365" value="${esc(F.st.w)}" style="flex:0 0 84px"><span class="hint" id="f-stwl"></span></div></div>
+      <div class="f"><span class="lab">Count it in</span>${segHtml('f-stu', [['day', 'Days'], ['week', 'Weeks'], ['month', 'Months']], F.st.u)}<p class="hint" id="f-stuh"></p></div>
+      <div class="f"><label for="f-stg">It steps up after every</label><div class="rowf"><input class="in" id="f-stg" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.st.g)}" style="flex:0 0 84px"><span class="hint" id="f-stgl"></span></div></div>
+      <div class="f"><label for="f-stw">It counts as in a row if you do it again within</label><div class="rowf"><input class="in" id="f-stw" type="number" inputmode="numeric" min="1" max="365" value="${esc(F.st.w)}" style="flex:0 0 84px"><span class="hint" id="f-stwl"></span></div><p class="hint" id="f-stwh"></p></div>
       <div class="f"><label for="f-stcap">It stops growing at step</label><input class="in" id="f-stcap" type="number" inputmode="numeric" min="1" max="30" value="${esc(F.st.cap)}" style="max-width:110px"></div>
       <div class="f"><label for="f-stb">If you don’t do it for</label><div class="rowf"><input class="in" id="f-stb" type="number" inputmode="numeric" min="1" max="365" value="${esc(F.st.b)}" style="flex:0 0 84px"><span class="hint" id="f-stbl"></span></div>
         ${segHtml('f-stbrk', [['stay', 'It stays'], ['decay', 'Steps down'], ['reset', 'Resets']], F.st.brk)}
         <div class="rowf" id="g-stk" style="margin-top:10px"><input class="in" id="f-stk" type="number" inputmode="numeric" min="1" max="30" value="${esc(F.st.k)}" style="flex:0 0 84px" aria-label="Steps down"><span class="hint" id="f-stkl"></span></div></div>
       <p class="pen" id="f-stex"></p>
+      <p class="hint stwarn" id="f-stwarn"></p>
     </div>
   </div>
   <div class="f"><label for="f-note">Note <span class="hint">(optional)</span></label><textarea class="in" id="f-note" maxlength="300" placeholder="What counts as done?">${esc(F.note)}</textarea></div>
@@ -1587,7 +1721,8 @@ function editMission(id) {
       F.fail = $('#f-fail', root).checked; F.imp = intIn($('#f-imp', root).value, 1, 10, 5);
       F.note = $('#f-note', root).value.trim();
       const p = $('#f-paused', root); if (p) F.paused = p.checked;
-      F.st = {on: $('#f-st', root).checked, imp: intIn($('#f-stimp', root).value, 1, 10, 3), w: intIn($('#f-stw', root).value, 1, 365, 1), b: intIn($('#f-stb', root).value, 1, 365, 1),
+      F.st = {on: $('#f-st', root).checked, imp: intIn($('#f-stimp', root).value, 1, 10, 3), u: segVal(root, 'f-stu') || 'day', g: intIn($('#f-stg', root).value, 1, 99, 1),
+        w: intIn($('#f-stw', root).value, 1, 365, 1), b: intIn($('#f-stb', root).value, 1, 365, 1),
         brk: segVal(root, 'f-stbrk') || 'reset', k: intIn($('#f-stk', root).value, 1, 30, 1), cap: intIn($('#f-stcap', root).value, 1, 30, 5)};
     };
     const winHint = () => {
@@ -1597,6 +1732,23 @@ function editMission(id) {
       if (ps != null) { const e = endOf(tmp, ps); if (e > now) return `Open right now, due ${when(e, now)}.`; }
       const n = nextStart(tmp, now);
       return n != null ? `Next one opens ${when(n, now)}, due ${when(endOf(tmp, n), now)}.` : 'That time has already passed.';
+    };
+    // A streak that this mission's rhythm can never keep going.
+    const stWarn = () => {
+      const U = F.st.u, W = F.st.w;
+      if (F.mode === 'sched') {
+        if (F.sch.rep === 'once') return 'It only happens once, so a streak can’t build up.';
+        if (F.sch.rep === 'monthly' && (U === 'day' ? W < 31 : U === 'week' && W < 5)) return 'It comes once a month, so count the streak in months.';
+        if (F.sch.rep === 'weekly' && F.sch.days.length && U === 'day') {
+          const ds = F.sch.days.slice().sort((a, b) => a - b), gap = Math.max(...ds.map((d, i) => (ds[(i + 1) % ds.length] - d + 7) % 7 || 7));
+          if (W < gap) return gap === 7 ? 'It comes once a week, so count the streak in weeks.' : `It can be ${gap} days apart, so set “in a row” to ${gap} days or count in weeks.`;
+        }
+      } else if (F.lim.t === 'once') return 'It counts only once, so a streak can’t build up.';
+      else if (F.lim.t === 'per' && F.lim.n === 1) {
+        if (F.lim.per === 'week' && U === 'day' && W < 7) return 'It can be done once a week, so count the streak in weeks.';
+        if (F.lim.per === 'month' && U !== 'month' && (U === 'day' ? W < 31 : W < 5)) return 'It can be done once a month, so count the streak in months.';
+      }
+      return '';
     };
     const upd = () => {
       read();
@@ -1620,13 +1772,17 @@ function editMission(id) {
       $('#g-st', root).hidden = !F.st.on;
       $('#f-stv', root).textContent = F.st.imp;
       $('#f-stcurve', root).innerHTML = curveHtml(F.st.imp);
-      $('#f-stwl', root).textContent = `day${pl(F.st.w)} of the last time`;
-      $('#f-stbl', root).textContent = `day${pl(typedB)}, the bonus:`;
+      const U = F.st.u, ws = S.set.week ?? 1, wdL = d => new Date(2024, 0, 7 + d).toLocaleDateString(undefined, {weekday: 'long'});
+      $('#f-stuh', root).textContent = U === 'week' ? `A week runs ${wdL(ws)} to ${wdL((ws + 6) % 7)}. More than once a week counts once.` : U === 'month' ? 'Calendar months. More than once a month counts once.' : 'More than once a day counts once.';
+      $('#f-stgl', root).textContent = `${uw(U, F.st.g)} in a row`;
+      $('#f-stwl', root).textContent = uw(U, F.st.w);
+      $('#f-stwh', root).textContent = F.st.w === 1 ? `So by the end of the next ${U} at the latest.` : `So you can skip up to ${F.st.w - 1} ${uw(U, F.st.w - 1)} in between.`;
+      $('#f-stbl', root).textContent = `${uw(U, typedB)}, the bonus:`;
       $('#g-stk', root).hidden = F.st.brk !== 'decay';
-      $('#f-stkl', root).textContent = `step${pl(F.st.k)} down for every ${F.st.b} day${pl(F.st.b)} without it`;
-      const T = {pts: F.pts, st: F.st}, seq = [0, 1, 2, 3].map(l => num(streakPts(T, Math.min(l, F.st.cap))));
-      $('#f-stex', root).textContent = `Done on time again and again: ${seq.join(', ')}… up to ${num(streakPts(T, F.st.cap))} points at step ${F.st.cap} (${totalMult(T, F.st.cap)}).`
-        + (typedB < F.st.w ? ` The pause can’t be shorter than the ${F.st.w}-day window, so it counts as ${F.st.w} days.` : '');
+      $('#f-stkl', root).textContent = `step${pl(F.st.k)} down for every ${F.st.b} ${uw(U, F.st.b)} without it`;
+      $('#f-stex', root).textContent = streakSummary(F.pts, F.st)
+        + (typedB < F.st.w ? ` Not doing it can’t count sooner than “in a row” runs out, so it counts as ${F.st.w} ${uw(U, F.st.w)}.` : '');
+      $('#f-stwarn', root).textContent = stWarn();
     };
     bindEmoji(root, F, EMO_M); bindSteppers(root, upd); bindSegs(root, upd);
     const keepGroup = bindGroupSelect(root, F, 'm');
@@ -1666,14 +1822,17 @@ function openTreat(id) {
   const facts = [[r.rep.on ? 'Costs now' : 'Costs', `${num(price)} points`]];
   if (r.rep.on) facts.push(['Normal price', `${num(r.cost)} points`], ['Repeat penalty', `${multTxt(r.rep.imp)} each time (strength ${r.rep.imp})`], ['Penalty goes away', repText(r.rep)], ['Next prices', [0, 1, 2].map(i => num(priceAt(r, lvl + i))).join(' → ')]);
   facts.push(['Can be redeemed', r.lim.t === 'once' ? 'Once only' : r.lim.t === 'per' ? `Up to ${r.lim.n}× a ${r.lim.per}` : 'Any time'], ['Redeemed so far', `${r.total || 0}×`]);
+  const lastRed = UI.editor ? lastEntry('redeem', r.id) : null;
   openSheet(`<div class="grab"></div>
   <div class="dh"><span class="emo">${esc(r.emoji)}</span><h2>${esc(r.name)}</h2></div>
   <p class="status">${esc(status)}</p>
   <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
   ${r.note ? `<p class="note">${esc(r.note)}</p>` : ''}
   ${ok && afford ? `<button class="btn wide" type="button" id="d-red" style="margin-top:18px">Redeem for ${num(price)} points</button>` : ''}
+  ${lastRed ? `<button class="btn line wide" type="button" id="d-undo" style="margin-top:10px">${ic('undo')} Undo the last redeem (${esc(dayLabel(lastRed.t) === 'Today' ? fTime(lastRed.t) : fDate(lastRed.t))})</button>` : ''}
   <div class="sh-actions">${UI.editor ? `<button class="btn ghost" type="button" id="d-edit">${ic('pencil')} Edit</button>` : ''}<button class="btn line" type="button" data-close>Close</button></div>`, root => {
     const red = $('#d-red', root); if (red) red.onclick = () => { const rect = red.getBoundingClientRect(); closeSheet(); doRedeem(id, {getBoundingClientRect: () => rect}); };
+    const un = $('#d-undo', root); if (un) un.onclick = async () => { if (await askUndo(lastRed.id) && !$('#sheet').hidden) openTreat(id); };
     const ed = $('#d-edit', root); if (ed) ed.onclick = () => editTreat(id);
   });
 }
@@ -2131,6 +2290,7 @@ $('#act-f').addEventListener('click', e => {
   renderActivity();
 });
 $('#act-more').onclick = () => { actN += 25; renderActivity(); };
+$('#act').addEventListener('click', e => { const b = e.target.closest('[data-undo]'); if (b) askUndo(b.dataset.undo); });
 $('#ex-in').addEventListener('input', exPreview);
 $('#ex-q').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; $('#ex-in').value = Math.max(0, Math.floor(S.pts * +b.dataset.q)); exPreview(); });
 $('#ex-go').onclick = doExchange;
@@ -2163,7 +2323,7 @@ function start(hot) {
   connect();
   setInterval(tick, 20000);
 }
-if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, rewardNow, streakPts};
+if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, rewardNow, streakPts, undoEntry, canUndo};
 const H = window.claude && window.claude.hot;
 if (H && typeof H.ready === 'function') H.ready(start); else start((H && H.data) || {});
 }
