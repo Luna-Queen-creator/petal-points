@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Petal Points</title>
+<meta name="claude:search" content="Petal Points is a pink points app for rewarding yourself. Complete missions to earn points, redeem points for treats, exchange points for euros and log what you spend. It has a hub with a ticket-style points balance, a weekly chart and activity, scheduled missions with deadlines, reminders and importance-based penalties, a treat shop and an exchange, in light and dark pink themes. Similar to a chore chart, habit tracker or token-economy reward app.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#E3156C">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Fredoka:wght@500;600&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%23FF4F96'%3E%3Cellipse cx='16' cy='9' rx='5.4' ry='7.6'/%3E%3Cellipse cx='16' cy='9' rx='5.4' ry='7.6' transform='rotate(72 16 16)'/%3E%3Cellipse cx='16' cy='9' rx='5.4' ry='7.6' transform='rotate(144 16 16)'/%3E%3Cellipse cx='16' cy='9' rx='5.4' ry='7.6' transform='rotate(216 16 16)'/%3E%3Cellipse cx='16' cy='9' rx='5.4' ry='7.6' transform='rotate(288 16 16)'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='4.6' fill='%23FFD3E4'/%3E%3C/svg%3E">
+<style>
+/* Petal Points: blush ground, hot-pink ticket, plum wallet. Fredoka for numbers and titles, Figtree for reading. */
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#FFF0F5,#1D0914);
+  --card:light-dark(#FFFFFF,#2B0F1F);
+  --soft:light-dark(#FFE1ED,#3D152B);
+  --ink:light-dark(#3D0A25,#FFE8F2);
+  --mute:light-dark(#8A4A69,#D69FBA);
+  --line:light-dark(#F5C9DB,#55203F);
+  --pink:#E3156C;
+  --pink2:#FF5C9D;
+  --pfg:light-dark(#E3156C,#FF6BA6);
+  --hi:light-dark(#BE0858,#FF92C0);
+  --plum:light-dark(#560D35,#4A1332);
+  --good:light-dark(#08845D,#4ADBAA);
+  --bad:light-dark(#C81D3B,#FF7589);
+  --warn:light-dark(#A35100,#FFB561);
+  --tbtn:light-dark(#FF8FBD,#B0084F);
+  --scrim:light-dark(#3D0A2573,#000000A6);
+  --disp:"Fredoka",ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;scroll-padding-top:72px}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);overflow-x:clip}
+body.lock{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--pink2);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:var(--disp);font-weight:600;line-height:1.05}
+[hidden]{display:none!important}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* shell */
+.top{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;align-items:center;gap:10px;max-width:600px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--disp);font-weight:600;font-size:21px;margin-right:auto}
+.brand svg{width:30px;height:30px}
+.brand span{white-space:nowrap}
+@media (max-width:440px){body.editing.fs-btn .brand span{display:none}}
+.pill{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--pfg);background:var(--card);color:var(--hi);font-weight:700;font-size:14px}
+.pill svg.i{width:18px;height:18px}
+.ibtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);display:grid;place-items:center;flex:none}
+main{max-width:600px;margin:0 auto;padding:4px max(16px,env(safe-area-inset-right,0px)) calc(130px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabs div{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tabs button{border:0;background:none;color:var(--mute);display:grid;justify-items:center;gap:2px;padding:4px 0;font-size:13px;font-weight:700;min-height:56px}
+.tabs b{display:grid;place-items:center;width:58px;height:32px;border-radius:999px;transition:background .2s}
+.tabs [aria-current=page]{color:var(--ink)}
+.tabs [aria-current=page] b{background:var(--soft);color:var(--hi)}
+.ph{margin:12px 2px 18px}
+.ph h1{font-size:34px}
+.ph p{color:var(--mute);margin-top:6px}
+.sec{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:28px 2px 10px}
+.sec h2{font-size:22px}
+.sec>span{color:var(--mute);font-size:14px;font-weight:600}
+.link{background:none;border:0;color:var(--hi);font-weight:700;font-size:15px;min-height:44px;padding:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:4px 14px}
+.emptyline{padding:16px 0;color:var(--mute);text-align:center}
+.banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--soft);font-size:15px;font-weight:600;margin-bottom:14px}
+.banner>span{flex:1 1 200px}
+.banner .btn{margin-left:auto}
+.boot{position:fixed;inset:0;z-index:45;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:14px;color:var(--mute);font-weight:700}
+.boot svg{width:68px;height:68px;animation:spin 2.6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* buttons and fields */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:999px;border:0;background:var(--pink);color:#fff;font-weight:700;font-size:16px;line-height:1.2;text-align:center;text-decoration:none}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.line{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.sm{min-height:44px;padding:0 16px;font-size:15px}
+.btn.wide{width:100%}
+.btn.danger{background:var(--bad);color:#fff}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn svg.i{width:20px;height:20px}
+.dtext{color:var(--bad)!important}
+.f{display:grid;gap:8px;margin-top:18px}
+.lab,.f>label{font-weight:700;font-size:14px;color:var(--mute)}
+.in{width:100%;min-height:50px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:10px 14px;font-size:16px}
+.in:focus{outline:none;border-color:var(--pfg)}
+textarea.in{min-height:80px;resize:vertical;line-height:1.4}
+select.in{appearance:none;-webkit-appearance:none;padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D2307A' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/18px}
+.hint{font-size:14px;color:var(--mute);font-weight:500}
+.err{color:var(--bad);font-weight:700;font-size:15px;margin-top:12px}
+.err:empty{display:none}
+.seg{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--soft)}
+.seg button{flex:1;min-height:44px;border:0;border-radius:12px;background:none;font-weight:700;font-size:14px;color:var(--mute);padding:0 6px}
+.seg [aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #3D0A2524}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rowf{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rowf .in{flex:1 1 100px}
+.grow{flex:1}
+.step{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px}
+.step button{border:0;border-radius:14px;background:var(--soft);font-size:24px;font-weight:700;color:var(--ink);min-height:50px}
+.step .in{text-align:center;font-family:var(--disp);font-weight:600;font-size:22px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.days button{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:14px;padding:0}
+.days [aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+.namerow{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;margin-top:6px}
+.emo-btn{height:58px;border-radius:16px;border:1.5px solid var(--line);background:var(--soft);font-size:28px;padding:0}
+.emo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:4px;margin-top:10px;padding:8px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.emo-grid button{height:44px;border:0;background:none;font-size:24px;border-radius:10px;padding:0}
+.emo-grid button:hover{background:var(--soft)}
+.sw{display:flex;align-items:center;gap:12px;font-weight:700;cursor:pointer;min-height:44px}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw i{width:54px;height:32px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.sw i::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s}
+.sw input:checked+i{background:var(--pink)}
+.sw input:checked+i::after{transform:translateX(22px)}
+.sw input:focus-visible+i{outline:3px solid var(--pink2);outline-offset:2px}
+.sw small,.setrow small{display:block;font-weight:500;margin-top:2px}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.setrow>span{flex:1}
+.setrow>.sw,.setrow>.btn{flex:none}
+.sub-h{font-family:var(--disp);font-weight:600;font-size:21px;margin:28px 0 6px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:999px;min-height:44px;padding:0 16px;font-weight:700;font-size:14px;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bigin{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:18px;padding:2px 16px;background:var(--card)}
+.bigin input{border:0;background:none;font-family:var(--disp);font-weight:600;font-size:34px;min-height:62px;width:100%;outline:none;padding:0}
+.bigin span{font-weight:700;color:var(--mute)}
+.bigin:focus-within{border-color:var(--pfg)}
+.curve{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;align-items:end;height:70px;margin-top:8px}
+.curve i{display:block;border-radius:7px 7px 3px 3px;background:var(--soft)}
+.curve i.on{background:var(--pink)}
+.curve-l{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;font-size:13px;color:var(--mute);text-align:center;margin-top:4px;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0}
+.pen{margin-top:10px;font-weight:700}
+.failbox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 14px 14px}
+</style>
+</head>
+<body>
+
+<div class="boot" id="boot" hidden>
+  <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="#FF5C9D"><ellipse cx="16" cy="9" rx="5.4" ry="7.6"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(72 16 16)"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(144 16 16)"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(216 16 16)"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(288 16 16)"/></g><circle cx="16" cy="16" r="4.6" fill="#FFD3E4"/></svg>
+  <span>Loading your points…</span>
+</div>
+
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="#FF5C9D"><ellipse cx="16" cy="9" rx="5.4" ry="7.6"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(72 16 16)"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(144 16 16)"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(216 16 16)"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(288 16 16)"/></g><circle cx="16" cy="16" r="4.6" fill="#FFD3E4"/><circle cx="16" cy="16" r="1.8" fill="#E3156C"/></svg>
+    <span>Petal Points</span>
+  </div>
+  <button class="pill" id="edit-pill" type="button" hidden aria-label="Editor mode is on. Turn it off"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>Editing</button>
+  <button class="ibtn" id="fs" type="button" aria-label="Full screen" hidden></button>
+  <button class="ibtn" id="gear" type="button" aria-label="Settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+</header>
+
+<main>
+
+<style>
+.ticket{--cy:136px;position:relative;overflow:hidden;color:#fff;border-radius:26px;background:linear-gradient(150deg,#FF6CA7 0%,#E3156C 58%,#C40B5A 100%);-webkit-mask:radial-gradient(circle 13px at 0 var(--cy),#0000 95%,#000) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% var(--cy),#0000 95%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 13px at 0 var(--cy),#0000 95%,#000) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% var(--cy),#0000 95%,#000) right/51% 100% no-repeat}
+.ticket .mark{position:absolute;right:-34px;top:-30px;width:190px;height:190px;opacity:.16;pointer-events:none}
+.t-top{position:relative;height:var(--cy);padding:16px 18px 0 22px;display:flex;flex-direction:column}
+.t-lab{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:15px;min-height:40px}
+.t-num{font-family:var(--disp);font-weight:600;font-size:clamp(54px,17vw,76px);line-height:1;margin-top:4px;font-variant-numeric:tabular-nums}
+.t-stub{position:relative;border-top:2px dashed #FFFFFF7A;margin:0 22px;padding:12px 0 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;font-size:15px}
+.t-stub button,.ticket .ibtn{background:#FFFFFF2E;color:#fff;border:0}
+.t-stub button{border-radius:999px;min-height:44px;padding:0 16px;font-weight:700;display:flex;align-items:center;gap:6px}
+.t-stub svg.i{width:18px;height:18px}
+.wallet{margin-top:12px;background:var(--plum);color:#FFE8F2;border-radius:22px;padding:14px 14px 14px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.wallet .lab2{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;opacity:.9;min-height:32px}
+.wallet strong{display:block;font-family:var(--disp);font-weight:600;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}
+.wallet .ibtn{width:36px;height:36px;background:#FFFFFF24;color:#FFE8F2}
+.wallet .btn{background:#FFE8F2;color:#560D35}
+.welcome{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
+.welcome h2{font-size:24px}
+.welcome ol{margin:14px 0 0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}
+.welcome li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}
+.welcome li::before{content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--soft);color:var(--hi);display:grid;place-items:center;font-family:var(--disp);font-weight:600}
+.row-i{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:11px 0;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;color:inherit}
+.row-i:last-child{border-bottom:0}
+.emo{width:42px;height:42px;border-radius:14px;background:var(--soft);display:grid;place-items:center;font-size:22px;line-height:1;color:var(--hi)}
+.row-i b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-i small{display:block;color:var(--mute);font-size:13px;font-weight:500}
+.amt{font-family:var(--disp);font-weight:600;font-size:17px;text-align:right;white-space:nowrap;line-height:1.3}
+.plus{color:var(--good)}.minus{color:var(--bad)}.hot{color:var(--bad)!important}.due{color:var(--warn)}
+.dayh{font-size:13px;font-weight:700;color:var(--mute);padding:14px 0 0}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.figs b{display:block;font-family:var(--disp);font-weight:600;font-size:21px;line-height:1.15;font-variant-numeric:tabular-nums}
+.figs small{display:block;color:var(--mute);font-size:13px;line-height:1.25}
+@media (max-width:400px){.figs{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;padding:12px 0 10px}
+.week div{display:grid;justify-items:center;gap:4px}
+.week em{font-style:normal;font-size:13px;font-weight:700;color:var(--hi);min-height:20px}
+.week s{display:flex;align-items:flex-end;justify-content:center;height:86px;width:100%;text-decoration:none}
+.week i{display:block;width:100%;max-width:30px;border-radius:9px 9px 4px 4px;background:var(--pink2);min-height:5px;opacity:.5}
+.week .on i{opacity:1;background:var(--pink)}
+.week span{font-size:13px;color:var(--mute);font-weight:700}
+.week .on span{color:var(--ink)}
+</style>
+<section class="tab" id="v-hub">
+  <div class="ph"><h1 id="greet">Hello</h1><p id="today"></p></div>
+  <div id="banner"></div>
+  <div class="ticket">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><g fill="#fff"><ellipse cx="16" cy="9" rx="5.4" ry="7.6"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(72 16 16)"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(144 16 16)"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(216 16 16)"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(288 16 16)"/></g></svg>
+    <div class="t-top">
+      <div class="t-lab"><span>Your points</span><button class="ibtn ed" id="edit-pts" type="button" aria-label="Set points" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></button></div>
+      <div class="t-num" id="pts">0</div>
+    </div>
+    <div class="t-stub"><span id="worth"></span><button type="button" id="go-ex"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4"/><path d="M17 17H4l4 4"/></svg>Exchange</button></div>
+  </div>
+  <div class="wallet">
+    <div class="grow">
+      <span class="lab2">Your money <button class="ibtn ed" id="edit-money" type="button" aria-label="Set money" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></button></span>
+      <strong id="money">0,00 €</strong>
+    </div>
+    <button class="btn sm" id="expense" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Log expense</button>
+  </div>
+  <div id="welcome"></div>
+  <div class="sec"><h2>Up next</h2><button class="link" type="button" data-go="missions">All missions</button></div>
+  <div class="panel" id="next"></div>
+  <div class="sec"><h2>This week</h2><span id="wk-range"></span></div>
+  <div class="panel"><div class="figs" id="figs"></div><div class="week" id="week"></div></div>
+  <div class="sec"><h2>Activity</h2></div>
+  <div class="chips" id="act-f"><button class="chip" type="button" data-f="all" aria-pressed="true">All</button><button class="chip" type="button" data-f="pts" aria-pressed="false">Points</button><button class="chip" type="button" data-f="money" aria-pressed="false">Money</button></div>
+  <div class="panel" id="act" style="margin-top:12px"></div>
+  <button class="btn ghost wide" id="act-more" type="button" style="margin-top:12px" hidden>Show more</button>
+</section>
+
+<style>
+.mlist{display:grid;gap:10px}
+.m{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px 12px 10px 10px}
+.m .open{display:grid;grid-template-columns:50px minmax(0,1fr);gap:12px;align-items:center;background:none;border:0;padding:2px;text-align:left;color:inherit;border-radius:16px}
+.m .emo{width:50px;height:50px;font-size:26px;border-radius:16px}
+.m b.mt{display:block;font-size:16px;font-weight:700;line-height:1.25}
+.m .meta,.m .st{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.m .st{font-weight:700;color:var(--ink);margin-top:2px}
+.m .risk{color:var(--bad)}
+.m .side{display:grid;justify-items:center;gap:3px}
+.m .pts{font-family:var(--disp);font-weight:600;color:var(--hi);font-size:15px}
+.do{width:52px;height:52px;border-radius:50%;border:2.5px solid var(--pfg);background:transparent;color:var(--pfg);display:grid;place-items:center;padding:0;transition:transform .12s}
+.do:active{transform:scale(.9)}
+.do svg.i{width:26px;height:26px;stroke-width:2.6}
+.do:disabled{border-color:var(--line);color:var(--line);cursor:default}
+.m.done{background:transparent}
+.m.done .do{background:var(--pink);border-color:var(--pink);color:#fff}
+.m.urgent{border-color:var(--bad)}
+.m.paused{opacity:.6}
+.swipe{--dw:96px;position:relative;border-radius:22px;overflow:hidden;touch-action:pan-y}
+.tgrid .swipe{--dw:84px;display:flex}
+.sw-del{position:absolute;top:0;right:0;bottom:0;width:var(--dw);border:0;background:var(--bad);color:#fff;font-weight:800;font-size:14px;display:grid;place-content:center;justify-items:center;gap:4px;padding:0}
+.swipe .sw-row{position:relative;z-index:1;width:100%;transition:transform .22s cubic-bezier(.2,.8,.3,1);touch-action:pan-y}
+.swipe.open .sw-row{transform:translateX(calc(-1 * var(--dw)))}
+.swipe .m.done{background:var(--bg)}
+.swipe .m.paused,.swipe .tr.used{opacity:1}
+.swipe .m.paused>*,.swipe .tr.used>*{opacity:.6}
+.empty{text-align:center;padding:26px 8px;display:grid;justify-items:center;gap:12px}
+.empty svg.art{width:104px;height:104px}
+.empty h2{font-size:28px}
+.empty p{color:var(--mute);max-width:36ch}
+.empty .rowf{justify-content:center}
+.petal{position:fixed;width:11px;height:15px;border-radius:80% 0 80% 0;pointer-events:none;z-index:95}
+</style>
+<section class="tab" id="v-missions" hidden>
+  <div class="ph"><h1>Missions</h1><p id="m-sub">Do them to earn points.</p><p class="hint ed" hidden>Editor mode: swipe a mission to the left to delete it.</p></div>
+  <div id="m-list"></div>
+</section>
+
+<style>
+.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tr{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.tr .open{display:grid;gap:3px;background:none;border:0;padding:0;text-align:left;color:inherit;border-radius:12px}
+.tr .big{font-size:40px;line-height:1.15}
+.tr b.tt{display:block;font-size:16px;font-weight:700;line-height:1.25}
+.tr .cost{font-family:var(--disp);font-weight:600;font-size:24px;color:var(--hi);line-height:1.2}
+.tr .cost small{font-size:15px}
+.tr .meta{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.bar{height:8px;border-radius:9px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pink2);border-radius:9px}
+.tr .btn{margin-top:auto}
+.tr.used{opacity:.6}
+</style>
+<section class="tab" id="v-treats" hidden>
+  <div class="ph"><h1>Treat shop</h1><p id="t-sub">Spend your points on things you love.</p><p class="hint ed" hidden>Editor mode: swipe a treat to the left to delete it.</p></div>
+  <div id="t-list"></div>
+</section>
+
+<style>
+.rate{background:var(--plum);color:#FFE8F2;border-radius:24px;padding:18px 20px 20px;display:grid;gap:6px}
+.rate .lab2{font-weight:700;font-size:15px;opacity:.85}
+.rate .eq{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;font-family:var(--disp);font-weight:600;font-size:36px;line-height:1.1}
+.rate .eq span{font-size:20px;opacity:.7}
+.rate .btn{background:#FFE8F2;color:#560D35;justify-self:start;margin-top:8px}
+.rate .note2{font-size:14px;opacity:.75;font-weight:500}
+.bal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.bal div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 16px}
+.bal small{color:var(--mute);font-weight:700;font-size:13px}
+.bal b{display:block;font-family:var(--disp);font-weight:600;font-size:24px;font-variant-numeric:tabular-nums}
+.conv{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;display:grid;gap:12px}
+.conv .bigin{background:var(--bg)}
+.get{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:12px;border-top:1.5px dashed var(--line);font-weight:700}
+.get strong{font-family:var(--disp);font-weight:600;font-size:34px;color:var(--good)}
+</style>
+<section class="tab" id="v-exchange" hidden>
+  <div class="ph"><h1>Exchange</h1><p>Turn points into euros.</p></div>
+  <div class="rate">
+    <span class="lab2">Exchange rate</span>
+    <div class="eq" id="rate-eq"></div>
+    <span class="note2" id="rate-lock">You can change the rate in editor mode.</span>
+    <button class="btn sm ed" id="edit-rate" type="button" hidden>Change rate</button>
+  </div>
+  <div class="bal"><div><small>Points</small><b id="ex-pts-bal">0</b></div><div><small>Money</small><b id="ex-money-bal">0,00 €</b></div></div>
+  <div class="conv">
+    <label class="lab" for="ex-in">Points to exchange</label>
+    <div class="bigin"><input id="ex-in" type="number" inputmode="numeric" min="1" step="1" placeholder="0" autocomplete="off"><span>points</span></div>
+    <div class="chips" id="ex-q"><button class="chip" type="button" data-q="0.25">A quarter</button><button class="chip" type="button" data-q="0.5">Half</button><button class="chip" type="button" data-q="1">All</button></div>
+    <div class="get"><span>You get</span><strong id="ex-get">0,00 €</strong></div>
+    <p class="hint" id="ex-keep"></p>
+    <button class="btn wide" id="ex-go" type="button" disabled>Exchange points</button>
+  </div>
+  <div class="sec"><h2>Past exchanges</h2></div>
+  <div class="panel" id="ex-hist"></div>
+</section>
+
+</main>
+
+<style>
+#fab{position:fixed;z-index:25;right:max(16px,calc(50% - 284px));bottom:calc(84px + env(safe-area-inset-bottom,0px));min-height:56px;padding:0 22px 0 18px;box-shadow:0 10px 26px #E3156C5C}
+#toasts{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:90;display:grid;justify-items:center;gap:8px;padding:0 16px;pointer-events:none}
+body.fab-on #toasts{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+body.lock #toasts{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:8px;width:100%;max-width:560px;background:var(--ink);color:var(--bg);border-radius:16px;padding:6px 6px 6px 16px;min-height:54px;font-weight:600;box-shadow:0 10px 30px #3D0A2547;animation:rise .2s ease-out}
+.toast span{flex:1;padding:6px 0}
+.toast button{border:0;background:none;color:var(--tbtn);font-weight:800;min-height:44px;padding:0 14px;border-radius:12px}
+.layer{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.sheet{position:relative;width:100%;max-width:600px;max-height:calc(100% - 16px);overflow:auto;overscroll-behavior:contain;background:var(--bg);border-radius:28px 28px 0 0;padding:6px max(18px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));animation:rise .24s cubic-bezier(.2,.8,.3,1)}
+@keyframes rise{from{transform:translateY(44px);opacity:.3}}
+.sheet:focus{outline:none}
+.grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:6px auto 16px}
+.sh-t{font-size:30px;margin-bottom:6px}
+.sh-actions{display:flex;gap:10px;margin-top:22px}
+.sh-actions .btn{flex:1}
+#dlg{z-index:80;align-items:center;padding:16px}
+#dlg .box{position:relative;background:var(--card);border-radius:24px;padding:22px;max-width:420px;width:100%;animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.94);opacity:0}}
+#dlg h3{font-family:var(--disp);font-weight:600;font-size:23px;line-height:1.15}
+#dlg p{margin-top:8px;color:var(--mute)}
+#dlg .sh-actions{margin-top:18px}
+.pin{text-align:center;font-size:26px;letter-spacing:.3em;margin-top:14px}
+.dh{display:grid;grid-template-columns:66px minmax(0,1fr);gap:14px;align-items:center}
+.dh .emo{width:66px;height:66px;font-size:36px;border-radius:20px}
+.dh h2{font-size:27px}
+.status{margin-top:16px;padding:12px 14px;border-radius:16px;background:var(--soft);font-weight:700}
+.facts{margin:10px 0 0;display:grid}
+.facts div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line)}
+.facts dt{color:var(--mute);font-weight:600;flex:none}
+.facts dd{margin:0;font-weight:700;text-align:right}
+.note{margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);white-space:pre-wrap}
+.calbox{margin-top:16px;padding:14px;border-radius:18px;border:1.5px dashed var(--line)}
+.cal-h{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;color:var(--hi)}
+.cal-h span{color:var(--ink)}
+.cal-h small{display:block;margin-top:2px}
+.away{list-style:none;padding:0;margin:14px 0 0}
+.away li{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.away small{display:block;color:var(--mute);font-size:13px}
+.rate-form{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end}
+.eqs{font-family:var(--disp);font-size:28px;padding-bottom:8px}
+.sync{display:flex;gap:10px;align-items:center;font-weight:600}
+</style>
+<button class="btn" id="fab" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New mission</span></button>
+
+<nav class="tabs" aria-label="Sections"><div>
+  <button type="button" data-tab="hub"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg></b>Hub</button>
+  <button type="button" data-tab="missions"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg></b>Missions</button>
+  <button type="button" data-tab="treats"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></b>Treats</button>
+  <button type="button" data-tab="exchange"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4"/><path d="M17 17H4l4 4"/></svg></b>Exchange</button>
+</div></nav>
+
+<div id="toasts" aria-live="polite"></div>
+<div class="layer" id="sheet" hidden><div class="scrim"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Details"></div></div>
+<div class="layer" id="dlg" hidden></div>
+
+<script>
+{
+'use strict';
+/* ---------- small helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const intIn = (v, a, b, d) => { const n = Math.round(+v); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
+const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+const LS = 'petal-points:v1', LS_SENT = 'petal-points:sent', LS_UI = 'petal-points:ui';
+const BUILD = 'local'; // the installable phone app is built with 'local': data stays on the phone only
+const LOCAL = BUILD === 'local';
+const APP_URL = LOCAL ? location.origin + location.pathname : 'https://claude.ai/artifact/WrVtUysGaiV7Toxqv2hZPo';
+const TABS = ['hub', 'missions', 'treats', 'exchange'];
+
+const ICONS = {
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  swap: '<path d="M7 7h13l-4-4"/><path d="M17 17H4l4 4"/>',
+  receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  pause: '<path d="M9 5v14M15 5v14"/>',
+  play: '<path d="M8 5l11 7-11 7z"/>',
+  cloud: '<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 11.6 3.3 3.3 0 0 0 7 18z"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  sparkle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
+  shield: '<path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
+  share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>',
+  expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+const FLOWER = `<svg class="art" viewBox="0 0 32 32" aria-hidden="true"><g fill="#FFC2DA" transform="rotate(36 16 16)"><ellipse cx="16" cy="8.5" rx="5" ry="7.4"/><ellipse cx="16" cy="8.5" rx="5" ry="7.4" transform="rotate(72 16 16)"/><ellipse cx="16" cy="8.5" rx="5" ry="7.4" transform="rotate(144 16 16)"/><ellipse cx="16" cy="8.5" rx="5" ry="7.4" transform="rotate(216 16 16)"/><ellipse cx="16" cy="8.5" rx="5" ry="7.4" transform="rotate(288 16 16)"/></g><g fill="#FF5C9D"><ellipse cx="16" cy="9.5" rx="4.2" ry="6.4"/><ellipse cx="16" cy="9.5" rx="4.2" ry="6.4" transform="rotate(72 16 16)"/><ellipse cx="16" cy="9.5" rx="4.2" ry="6.4" transform="rotate(144 16 16)"/><ellipse cx="16" cy="9.5" rx="4.2" ry="6.4" transform="rotate(216 16 16)"/><ellipse cx="16" cy="9.5" rx="4.2" ry="6.4" transform="rotate(288 16 16)"/></g><circle cx="16" cy="16" r="3.8" fill="#FFE1ED"/><circle cx="16" cy="16" r="1.6" fill="#E3156C"/></svg>`;
+
+/* ---------- dates ---------- */
+const pad = n => String(n).padStart(2, '0');
+const dayStart = ts => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const addDays = (ts, n) => { const d = new Date(ts); d.setDate(d.getDate() + n); return d.getTime(); };
+const ymd = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const parseYmd = s => { const [y, m, d] = String(s || '').split('-').map(Number); return y ? new Date(y, (m || 1) - 1, d || 1).getTime() : dayStart(Date.now()); };
+const at = (day, hm) => { const [h, mi] = String(hm || '0:0').split(':').map(Number); const d = new Date(day); d.setHours(h || 0, mi || 0, 0, 0); return d.getTime(); };
+const dim = (y, m) => new Date(y, m + 1, 0).getDate();
+const isoLocal = ts => { const d = new Date(ts); return `${ymd(ts)}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`; };
+const monthKey = ts => ymd(ts).slice(0, 7);
+
+/* ---------- formatting ---------- */
+const nf = new Intl.NumberFormat();
+const nf1 = new Intl.NumberFormat(undefined, {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const cf = new Intl.NumberFormat(undefined, {style: 'currency', currency: 'EUR'});
+const tf = new Intl.DateTimeFormat(undefined, {hour: '2-digit', minute: '2-digit'});
+const num = n => nf.format(Math.abs(Math.round(n || 0)));
+const numS = n => (n < 0 ? '−' : '') + num(n);
+const sgn = n => (n > 0 ? '+' : n < 0 ? '−' : '') + num(n);
+const eur = c => cf.format(Math.abs(c || 0) / 100);
+const eurS = c => (c < 0 ? '−' : '') + eur(c);
+const sgnEur = c => (c > 0 ? '+' : c < 0 ? '−' : '') + eur(c);
+const fTime = ts => tf.format(ts);
+const fWd = ts => new Date(ts).toLocaleDateString(undefined, {weekday: 'short'});
+const fDate = ts => new Date(ts).toLocaleDateString(undefined, {day: 'numeric', month: 'short'});
+const fLong = ts => new Date(ts).toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long'});
+const wdName = d => new Date(2024, 0, 7 + d).toLocaleDateString(undefined, {weekday: 'short'});
+const ordinal = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+const perWord = {day: 'today', week: 'this week', month: 'this month'};
+function when(ts, now = Date.now()) {
+  const dd = Math.round((dayStart(ts) - dayStart(now)) / DAY), t = fTime(ts);
+  if (dd === 0) return 'today ' + t;
+  if (dd === 1) return 'tomorrow ' + t;
+  if (dd === -1) return 'yesterday ' + t;
+  if (dd > 1 && dd < 7) return fWd(ts) + ' ' + t;
+  return fDate(ts) + ', ' + t;
+}
+function dur(ms) {
+  const m = Math.max(1, Math.ceil(ms / MIN)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+  if (d) return d + 'd ' + h + 'h';
+  if (h) return h + 'h' + (mm ? ' ' + mm + 'm' : '');
+  return mm + 'm';
+}
+
+/* ---------- penalty curve: exponential through 3 → 1.5×, 6 → 2.5×, 10 → 5× ---------- */
+const mult = imp => 1.5 * Math.pow(10 / 3, (imp - 3) / 7);
+const multTxt = imp => nf1.format(Math.round(mult(imp) * 10) / 10) + '×';
+const penalty = m => Math.max(1, Math.round(m.pts * mult(m.imp)));
+const curveHtml = sel => Array.from({length: 10}, (_, i) => `<i class="${i + 1 === sel ? 'on' : ''}" style="height:${Math.round(mult(i + 1) / 5 * 100)}%"></i>`).join('');
+
+/* ---------- state ---------- */
+const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], set: {theme: 'auto', pin: '', week: 1}});
+const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, made: Date.now()});
+const defReward = () => ({id: uid(), name: '', emoji: '🍫', cost: 50, note: '', lim: {t: 'none', n: 1, per: 'week'}, log: [], total: 0, made: Date.now()});
+function normMission(x) {
+  x = x || {};
+  const m = Object.assign(defMission(), x);
+  m.lim = Object.assign(defMission().lim, x.lim);
+  m.sch = Object.assign(defMission().sch, x.sch);
+  m.sch.win = Object.assign({n: 2, u: 'h'}, x.sch && x.sch.win);
+  if (!Array.isArray(m.sch.days)) m.sch.days = [];
+  if (!Array.isArray(m.log)) m.log = [];
+  if (!m.occ || typeof m.occ !== 'object') m.occ = {};
+  m.pts = intIn(m.pts, 1, 1e6, 10); m.imp = intIn(m.imp, 1, 10, 5);
+  return m;
+}
+function normReward(x) {
+  x = x || {};
+  const r = Object.assign(defReward(), x);
+  r.lim = Object.assign(defReward().lim, x.lim);
+  if (!Array.isArray(r.log)) r.log = [];
+  r.cost = intIn(r.cost, 1, 1e7, 50);
+  return r;
+}
+function normState(o) {
+  o = o || {};
+  const s = Object.assign(blank(), o);
+  s.rate = Object.assign({pts: 100, cents: 100}, o.rate);
+  s.set = Object.assign(blank().set, o.set);
+  s.missions = (o.missions || []).map(normMission);
+  s.rewards = (o.rewards || []).map(normReward);
+  s.pts = Math.round(+s.pts || 0); s.cents = Math.round(+s.cents || 0); s.u = +s.u || 0;
+  return s;
+}
+function normLogs(o) {
+  const out = {};
+  for (const k in (o || {})) { const v = o[k]; if (v && Array.isArray(v.e)) out[k] = {u: +v.u || 0, e: v.e}; }
+  return out;
+}
+let S = blank();          // synced state
+let L = {};               // activity by month: {'2026-12': {u, e: [...]}}
+let sent = {};            // reminders shown on this device
+let UI = {editor: false}; // this device only
+let tab = 'hub', ready = false, away = false, hiddenAt = 0, actF = 'all', actN = 25, mcpAvail = false;
+
+/* ---------- scheduling ---------- */
+function startOn(m, day) {
+  const s = m.sch, d0 = parseYmd(s.date);
+  if (day < d0) return null;
+  const d = new Date(day);
+  if (s.rep === 'once') { if (day !== d0) return null; }
+  else if (s.rep === 'weekly') { if (!s.days.includes(d.getDay())) return null; }
+  else if (s.rep === 'monthly') { if (d.getDate() !== Math.min(s.mday, dim(d.getFullYear(), d.getMonth()))) return null; }
+  return at(day, s.time);
+}
+function prevStart(m, ts) {
+  const s = m.sch;
+  if (s.rep === 'once') { const t = at(parseYmd(s.date), s.time); return t <= ts ? t : null; }
+  if (s.rep === 'weekly' && !s.days.length) return null;
+  const d0 = parseYmd(s.date);
+  for (let day = dayStart(ts), i = 0; i < 40 && day >= d0; i++, day = addDays(day, -1)) {
+    const t = startOn(m, day);
+    if (t != null && t <= ts) return t;
+  }
+  return null;
+}
+function nextStart(m, ts) {
+  const s = m.sch;
+  if (s.rep === 'once') { const t = at(parseYmd(s.date), s.time); return t > ts ? t : null; }
+  if (s.rep === 'weekly' && !s.days.length) return null;
+  for (let day = Math.max(dayStart(ts), parseYmd(s.date)), i = 0; i < 40; i++, day = addDays(day, 1)) {
+    const t = startOn(m, day);
+    if (t != null && t > ts) return t;
+  }
+  return null;
+}
+function endOf(m, s) {
+  const w = m.sch.win, nx = m.sch.rep === 'once' ? null : nextStart(m, s);
+  let e;
+  if (w.u === 'next') e = nx != null ? nx : addDays(dayStart(s), 1);
+  else if (w.u === 'eod') e = addDays(dayStart(s), 1);
+  else if (w.u === 'd') e = addDays(s, w.n);
+  else e = s + w.n * (w.u === 'm' ? MIN : HOUR);
+  return nx != null && e > nx ? nx : e;
+}
+function schedInfo(m, now) {
+  let cur = null;
+  const s = prevStart(m, now);
+  if (s != null) { const e = endOf(m, s); if (e > (m.from || 0) || m.occ[s]) cur = {s, e, open: now < e}; }
+  const n = nextStart(m, now);
+  return {cur, next: n == null ? null : {s: n, e: endOf(m, n)}};
+}
+function occsEnding(m, a, b) {
+  const out = [];
+  if (m.sch.rep === 'once') {
+    const s = at(parseYmd(m.sch.date), m.sch.time), e = endOf(m, s);
+    if (e > a && e <= b) out.push([s, e]);
+    return out;
+  }
+  for (let day = dayStart(a - 32 * DAY), last = dayStart(b), g = 0; day <= last && g < 200; g++, day = addDays(day, 1)) {
+    const s = startOn(m, day);
+    if (s == null || s > b) continue;
+    const e = endOf(m, s);
+    if (e > a && e <= b) out.push([s, e]);
+  }
+  return out;
+}
+function processFails(now) {
+  const res = [];
+  for (const m of S.missions) {
+    if (m.mode !== 'sched' || !m.fail || m.paused) continue;
+    const from = Math.max(m.from || 0, now - 45 * DAY);
+    for (const [s, e] of occsEnding(m, from, now)) {
+      if (m.occ[s]) continue;
+      const pen = penalty(m);
+      m.occ[s] = 'f'; m.fails = (m.fails || 0) + 1; S.pts -= pen;
+      addLog({t: e, k: 'fail', n: m.name, e: m.emoji, p: -pen, x: multTxt(m.imp), ref: m.id});
+      res.push({m, s, e, pen});
+    }
+  }
+  return res;
+}
+function periodStart(per, now) {
+  const d = new Date(now); d.setHours(0, 0, 0, 0);
+  if (per === 'week') d.setDate(d.getDate() - ((d.getDay() - (S.set.week ?? 1) + 7) % 7));
+  else if (per === 'month') d.setDate(1);
+  return d.getTime();
+}
+function periodEnd(per, now) {
+  const d = new Date(periodStart(per, now));
+  if (per === 'day') d.setDate(d.getDate() + 1); else if (per === 'week') d.setDate(d.getDate() + 7); else d.setMonth(d.getMonth() + 1);
+  return d.getTime();
+}
+function limInfo(lim, log, total, now) {
+  if (lim.t === 'once') return {left: total > 0 ? 0 : 1, used: total > 0 ? 1 : 0};
+  if (lim.t === 'per') { const ps = periodStart(lim.per, now), used = log.filter(t => t >= ps).length; return {used, left: Math.max(0, lim.n - used), resets: periodEnd(lim.per, now)}; }
+  return {left: Infinity, used: log.filter(t => t >= dayStart(now)).length};
+}
+
+/* ---------- words for schedules ---------- */
+const timeTxt = hm => fTime(at(dayStart(Date.now()), hm));
+const weekOrder = () => S.set.week === 0 ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 0];
+function limText(l) { return l.t === 'once' ? 'Once only' : l.t === 'per' ? `Up to ${l.n}× a ${l.per}` : 'No limit'; }
+function scheduleText(m) {
+  if (m.mode !== 'sched') return limText(m.lim);
+  const s = m.sch, t = timeTxt(s.time);
+  if (s.rep === 'once') return `Once, ${fDate(parseYmd(s.date))} at ${t}`;
+  if (s.rep === 'daily') return `Daily at ${t}`;
+  if (s.rep === 'monthly') return `Monthly on the ${ordinal(s.mday)} at ${t}`;
+  const ds = weekOrder().filter(d => s.days.includes(d)), k = ds.slice().sort().join('');
+  const label = ds.length === 7 ? 'Daily' : k === '12345' ? 'Weekdays' : k === '06' ? 'Weekends' : ds.map(wdName).join(', ');
+  return `${label} at ${t}`;
+}
+function winText(m) {
+  const w = m.sch.win;
+  if (w.u === 'eod') return 'by the end of the day';
+  if (w.u === 'next') return 'before the next one opens';
+  const u = {m: 'minute', h: 'hour', d: 'day'}[w.u];
+  return `within ${w.n} ${u}${w.n === 1 ? '' : 's'}`;
+}
+const remText = r => r < 0 ? 'Off' : r === 0 ? 'When it opens' : r >= 60 ? `${r / 60} h early` : `${r} min early`;
+const warnText = w => w >= 60 ? `${w / 60} h before the end` : `${w} min before the end`;
+const schedSig = m => JSON.stringify([m.mode, m.sch, m.fail, m.name, m.emoji, m.pts, m.rem]);
+
+/* ---------- money ---------- */
+const toCents = p => Math.floor(p * S.rate.cents / S.rate.pts + 1e-9);
+function parseMoney(str) {
+  let s = String(str || '').replace(/[€\s]/g, '').replace(/[^\d.,-]/g, '');
+  if (!s || s === '-') return NaN;
+  const neg = s.startsWith('-'); s = s.replace(/-/g, '');
+  const dec = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'));
+  let ip = s, fp = '';
+  if (dec >= 0 && s.length - dec - 1 <= 2) { ip = s.slice(0, dec); fp = s.slice(dec + 1); }
+  ip = ip.replace(/[.,]/g, '');
+  const v = Number((ip || '0') + (fp ? '.' + fp : ''));
+  return Number.isFinite(v) ? Math.round(v * 100) * (neg ? -1 : 1) : NaN;
+}
+
+/* ---------- activity log ---------- */
+function addLog(en) {
+  en.id = en.id || uid(); en.t = en.t || Date.now();
+  const k = monthKey(en.t), lg = L[k] || (L[k] = {u: 0, e: []});
+  lg.e.push(en); lg.u = Date.now(); dirty.add('log-' + k);
+}
+const allLogs = () => Object.values(L).flatMap(x => x.e).sort((a, b) => b.t - a.t);
+
+/* ---------- saving: local copy + Claude account sync ---------- */
+const dirty = new Set();
+let coll = null, synced = false, flushing = false, flushT = 0, syncSt = 'connecting', localOK = true;
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(LS);
+    if (raw) { const o = JSON.parse(raw); if (o && o.S) { S = normState(o.S); L = normLogs(o.L); } }
+  } catch (e) { localOK = false; }
+  try { sent = JSON.parse(localStorage.getItem(LS_SENT) || '{}') || {}; } catch (e) { sent = {}; }
+  try { UI = Object.assign({editor: false}, JSON.parse(localStorage.getItem(LS_UI) || '{}')); } catch (e) { /* keep defaults */ }
+}
+function saveLocal() { try { localStorage.setItem(LS, JSON.stringify({S, L})); localOK = true; } catch (e) { localOK = false; } }
+function saveUI() { try { localStorage.setItem(LS_UI, JSON.stringify(UI)); } catch (e) { /* this device only */ } }
+function prune(now) {
+  const cut = now - 70 * DAY, cut2 = now - 40 * DAY;
+  for (const m of S.missions) { for (const k in m.occ) if (+k < cut) delete m.occ[k]; m.log = m.log.filter(t => t >= cut2); }
+  for (const r of S.rewards) r.log = r.log.filter(t => t >= cut2);
+}
+function commit() {
+  prune(Date.now());
+  if (!UI.first) { UI.first = Date.now(); saveUI(); }
+  S.u = Date.now(); dirty.add('state');
+  saveLocal(); queueFlush(); render();
+}
+function queueFlush() { if (!coll || !synced) return; clearTimeout(flushT); flushT = setTimeout(flush, 600); }
+function bodyFor(id) {
+  if (id === 'state') return {u: S.u, json: JSON.stringify(S)};
+  const lg = L[id.slice(4)];
+  return lg ? {u: lg.u, json: JSON.stringify(lg.e)} : null;
+}
+async function flush() {
+  if (!coll || !synced || flushing) return;
+  flushing = true; setSync('saving');
+  let failed = false;
+  try {
+    while (dirty.size && !failed) {
+      const id = dirty.values().next().value; dirty.delete(id);
+      const body = bodyFor(id); if (!body) continue;
+      try { await coll.doc(id).set(body); }
+      catch (e) {
+        const code = e && e.code;
+        if (code === 'unavailable') {
+          await sleep(800 + Math.random() * 1200);
+          try { const b2 = bodyFor(id); if (b2) await coll.doc(id).set(b2); continue; } catch (e2) { /* fall through */ }
+        }
+        dirty.add(id); failed = true;
+        if (code === 'revoked' || code === 'not_granted' || code === 'capability_disabled') { coll = null; synced = false; setSync('error'); }
+        else setSync(code === 'quota_exceeded' ? 'full' : 'offline');
+      }
+    }
+  } finally { flushing = false; }
+  if (!failed) setSync('ok');
+}
+function onRemote(q) {
+  let changed = false;
+  for (const d of q.docs) {
+    if (!d.exists) continue;
+    const v = d.data(), ru = +v.u || 0;
+    if (d.id === 'state') {
+      if (ru > S.u) { try { S = normState(JSON.parse(v.json)); dirty.delete('state'); changed = true; } catch (e) { /* ignore a bad copy */ } }
+    } else if (d.id.startsWith('log-')) {
+      const k = d.id.slice(4), loc = L[k];
+      if (!loc || ru > loc.u) { try { L[k] = {u: ru, e: JSON.parse(v.json)}; dirty.delete(d.id); changed = true; } catch (e) { /* ignore */ } }
+    }
+  }
+  if (changed) { saveLocal(); if (ready) tick(); else render(); }
+}
+function firstSync(q) {
+  synced = true;
+  const remote = {};
+  for (const d of q.docs) if (d.exists) remote[d.id] = d.data();
+  const rs = remote.state;
+  if (rs ? (+rs.u || 0) < S.u : S.u > 0) dirty.add('state');
+  for (const k in L) { const r = remote['log-' + k]; if (!r || (+r.u || 0) < L[k].u) dirty.add('log-' + k); }
+  setSync('ok');
+  becomeReady();
+  if (dirty.size) flush();
+}
+const cap = name => { try { return (window.claude && typeof window.claude.use === 'function') ? Promise.resolve(window.claude.use(name)).catch(() => null) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } };
+const withTimeout = (p, ms) => Promise.race([p, sleep(ms).then(() => null)]);
+async function connect() {
+  if (LOCAL || !(window.claude && typeof window.claude.use === 'function')) { setSync('local'); becomeReady(); return; }
+  setSync('connecting');
+  const timer = setTimeout(() => { if (!synced) { setSync(coll ? 'offline' : 'local'); becomeReady(); } }, 9000);
+  try {
+    const [d, u] = await Promise.all([cap('db'), cap('user')]);
+    const id = u ? await u.id() : null;
+    if (!d || !id) { clearTimeout(timer); setSync('local'); becomeReady(); return; }
+    coll = d.collection('data/users/' + id);
+    coll.onSnapshot(q => {
+      onRemote(q);
+      if (!q.metadata.fromCache && !synced) { clearTimeout(timer); firstSync(q); }
+    }, () => { clearTimeout(timer); coll = null; synced = false; setSync('error'); becomeReady(); });
+  } catch (e) { clearTimeout(timer); coll = null; setSync('local'); becomeReady(); }
+}
+function setSync(s) {
+  syncSt = s;
+  const el = $('#s-sync'); if (el) el.textContent = syncText();
+  renderBanner();
+}
+function syncText() {
+  return ({ok: 'Saved to your Claude account. It stays in sync on all your devices.', saving: 'Saving…', connecting: 'Connecting to your account…',
+    offline: 'Offline right now. Changes are kept on this device and sync when you are back.',
+    local: LOCAL ? (localOK ? 'Saved only on this phone. Nothing goes to a server.' : 'Saving isn’t working in this browser. Make sure it isn’t a private tab.') : (localOK ? 'Saved on this device only.' : 'Saving is not available here.'),
+    full: 'Your storage is full, so new changes can’t be saved to your account.', error: 'Sync stopped. Changes are kept on this device.'})[syncSt] || '';
+}
+
+/* ---------- undo ---------- */
+let undoSnap = null;
+function snap() { const k = monthKey(Date.now()); undoSnap = {S: JSON.stringify(S), k, L: L[k] ? JSON.stringify(L[k]) : null}; return undoSnap; }
+function undo(token) {
+  if (!undoSnap || (token && token !== undoSnap)) return;
+  const u = undoSnap; undoSnap = null;
+  S = normState(JSON.parse(u.S));
+  L[u.k] = u.L ? JSON.parse(u.L) : {u: 0, e: []};
+  L[u.k].u = Date.now(); dirty.add('log-' + u.k);
+  commit(); toast('Undone');
+}
+
+/* ---------- toasts, sheets, dialogs ---------- */
+function toast(msg, opt = {}) {
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status');
+  const sp = document.createElement('span'); sp.textContent = msg; t.append(sp);
+  const token = opt.undo ? undoSnap : null;
+  const kill = () => { t.remove(); if (token && undoSnap === token) undoSnap = null; };
+  if (opt.undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.onclick = () => { undo(token); t.remove(); }; t.append(b); }
+  if (opt.action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = opt.action; b.onclick = () => { t.remove(); opt.fn(); }; t.append(b); }
+  $$('#toasts .toast').forEach(x => x.remove()); // one at a time keeps the screen clear
+  $('#toasts').append(t);
+  setTimeout(kill, opt.ms || (opt.undo ? 7000 : 3800));
+}
+const loading = () => toast('One moment, still loading your data…');
+let onSheetClose = null;
+function openSheet(html, bind, onClose) {
+  const w = $('#sheet'), old = $('#sheet .sheet'), el = old.cloneNode(false);
+  old.replaceWith(el); // a fresh element, so listeners from the previous sheet are gone
+  el.innerHTML = html; w.hidden = false; document.body.classList.add('lock'); el.scrollTop = 0;
+  el.tabIndex = -1; try { el.focus({preventScroll: true}); } catch (e) { /* focus is optional */ }
+  onSheetClose = onClose || null;
+  $$('[data-close]', el).forEach(b => b.addEventListener('click', closeSheet));
+  if (bind) bind(el);
+}
+function closeSheet() {
+  const w = $('#sheet'); if (w.hidden) return;
+  w.hidden = true; $('#sheet .sheet').innerHTML = ''; document.body.classList.remove('lock');
+  const f = onSheetClose; onSheetClose = null; if (f) f();
+}
+function ask({title, text = '', ok = 'OK', cancel = 'Cancel', danger = false}) {
+  return new Promise(res => {
+    const d = $('#dlg');
+    d.innerHTML = `<div class="scrim"></div><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${esc(title)}</h3>${text ? `<p>${text}</p>` : ''}<div class="sh-actions"><button class="btn ghost" type="button" data-r="0">${esc(cancel)}</button><button class="btn ${danger ? 'danger' : ''}" type="button" data-r="1">${esc(ok)}</button></div></div>`;
+    d.hidden = false;
+    const done = v => { d.hidden = true; d.innerHTML = ''; res(v); };
+    $('.scrim', d).onclick = () => done(false);
+    $$('[data-r]', d).forEach(b => { b.onclick = () => done(b.dataset.r === '1'); });
+    $('[data-r="1"]', d).focus();
+  });
+}
+function inputDialog({title, text = '', type = 'password', mode = 'numeric', max = 8, ok = 'OK', extra = ''}) {
+  return new Promise(res => {
+    const d = $('#dlg');
+    d.innerHTML = `<div class="scrim"></div><div class="box" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}<input class="in ${type === 'password' ? 'pin' : ''}" id="dlg-in" type="${type}" inputmode="${mode}" autocomplete="off" maxlength="${max}" aria-label="${esc(title)}">${extra}<div class="sh-actions"><button class="btn ghost" type="button" data-r="0">Cancel</button><button class="btn" type="button" data-r="1">${esc(ok)}</button></div></div>`;
+    d.hidden = false;
+    const inp = $('#dlg-in', d);
+    const done = v => { d.hidden = true; d.innerHTML = ''; res(v); };
+    $('.scrim', d).onclick = () => done(null);
+    $('[data-r="0"]', d).onclick = () => done(null);
+    $('[data-r="1"]', d).onclick = () => done(inp.value.trim());
+    const forgot = $('#dlg-forgot', d); if (forgot) forgot.onclick = () => done('\u0000forgot');
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(inp.value.trim()); });
+    setTimeout(() => inp.focus(), 60);
+  });
+}
+function burst(rect) {
+  if (!rect || !rect.width || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2, cols = ['#FF4F96', '#FF8CB8', '#E3156C', '#FFC2D9', '#FFE1ED'];
+  for (let k = 0; k < 14; k++) {
+    const p = document.createElement('i'); p.className = 'petal';
+    p.style.left = cx + 'px'; p.style.top = cy + 'px'; p.style.background = cols[k % cols.length];
+    document.body.append(p);
+    const a = (k / 14) * Math.PI * 2 + Math.random() * 0.4, dist = 44 + Math.random() * 46;
+    const an = p.animate([
+      {transform: 'translate(-50%,-50%) rotate(0deg) scale(1)', opacity: 1},
+      {transform: `translate(calc(-50% + ${Math.cos(a) * dist}px), calc(-50% + ${Math.sin(a) * dist - 18}px)) rotate(${200 + Math.random() * 200}deg) scale(.55)`, opacity: 0}
+    ], {duration: 650 + Math.random() * 350, easing: 'cubic-bezier(.2,.7,.3,1)'});
+    an.onfinish = () => p.remove();
+  }
+}
+
+/* ---------- small html builders ---------- */
+const segHtml = (id, items, val) => `<div class="seg" id="${id}" role="group">${items.map(([v, l]) => `<button type="button" data-v="${esc(v)}" aria-pressed="${String(v) === String(val)}">${esc(l)}</button>`).join('')}</div>`;
+const optsHtml = (items, val) => items.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(l)}</option>`).join('');
+const stepper = (id, v, step) => `<div class="step"><button type="button" data-step="-${step}" data-for="${id}" aria-label="Less">−</button><input class="in" id="${id}" type="number" inputmode="numeric" min="1" value="${esc(v)}"><button type="button" data-step="${step}" data-for="${id}" aria-label="More">+</button></div>`;
+const segVal = (root, id) => { const b = $(`#${id} [aria-pressed="true"]`, root); return b ? b.dataset.v : null; };
+const REM_OPTS = [[-1, 'Off'], [0, 'When it opens'], [5, '5 min early'], [10, '10 min early'], [15, '15 min early'], [30, '30 min early'], [60, '1 hour early']];
+const WARN_OPTS = [[0, 'Off'], [15, '15 min left'], [30, '30 min left'], [60, '1 hour left'], [120, '2 hours left']];
+const EMO_M = ['🏃', '💧', '📚', '🧹', '🛏️', '🦷', '💪', '🧘', '🥗', '🍎', '🚶', '🚴', '🏋️', '🧺', '🍳', '🧽', '🪴', '🐶', '✍️', '🎹', '🎨', '💻', '📞', '💊', '😴', '⏰', '🚿', '💼', '🎓', '🗣️', '❤️', '🌸', '⭐', '🎯', '✅', '🔥'];
+const EMO_T = ['🍫', '🍦', '🧋', '☕', '🍰', '🍕', '🍔', '🍩', '🍿', '🎮', '📺', '🎬', '🛍️', '💄', '💅', '💐', '🎧', '📱', '🛁', '💆', '🎟️', '👗', '🧸', '📕', '✈️', '🎁', '🌸', '⭐', '🍷', '😴'];
+const firstGrapheme = s => { try { return [...new Intl.Segmenter(undefined, {granularity: 'grapheme'}).segment(s)][0].segment; } catch (e) { return Array.from(s)[0] || s; } };
+function bindEmoji(root, F, list) {
+  const btn = $('#f-emo', root), box = $('#f-emos', root);
+  btn.addEventListener('click', () => {
+    if (!box.innerHTML) box.innerHTML = `<div class="emo-grid">${list.map(e => `<button type="button" data-e="${e}" aria-label="${e}">${e}</button>`).join('')}</div><input class="in" id="f-emo-own" maxlength="16" placeholder="Or type any emoji" style="margin-top:8px" aria-label="Your own emoji">`;
+    box.hidden = !box.hidden;
+  });
+  box.addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) { F.emoji = b.dataset.e; btn.textContent = F.emoji; box.hidden = true; } });
+  box.addEventListener('input', e => { if (e.target.id === 'f-emo-own') { const v = e.target.value.trim(); if (v) { F.emoji = firstGrapheme(v); btn.textContent = F.emoji; } } });
+}
+function bindSteppers(root, after) {
+  root.addEventListener('click', e => {
+    const st = e.target.closest('[data-step]'); if (!st) return;
+    const inp = $('#' + st.dataset.for, root); inp.value = Math.max(1, (Math.round(+inp.value) || 0) + +st.dataset.step); after();
+  });
+}
+function bindSegs(root, after) {
+  root.addEventListener('click', e => {
+    const b = e.target.closest('.seg button'); if (!b) return;
+    $$('button', b.parentNode).forEach(x => x.setAttribute('aria-pressed', String(x === b))); after(b);
+  });
+}
+
+/* ---------- rendering ---------- */
+function applyTheme() {
+  const t = S.set.theme, st = document.documentElement.style;
+  st.colorScheme = t === 'light' ? 'light' : t === 'dark' ? 'dark' : '';
+}
+function render() {
+  applyTheme();
+  const ed = UI.editor;
+  $('#edit-pill').hidden = !ed;
+  document.body.classList.toggle('editing', ed);
+  $$('.ed').forEach(x => { x.hidden = !ed; });
+  $('#fab').hidden = !(ed && ready && (tab === 'missions' || tab === 'treats'));
+  document.body.classList.toggle('fab-on', !$('#fab').hidden);
+  $('#fab span').textContent = tab === 'treats' ? 'New treat' : 'New mission';
+  if (tab === 'hub') renderHub(); else if (tab === 'missions') renderMissions(); else if (tab === 'treats') renderTreats(); else renderExchange();
+  renderBanner();
+  $('#boot').hidden = ready || S.u > 0;
+}
+function renderBanner() {
+  const b = $('#banner'); if (!b) return;
+  let msg = '', btn = '', icon = 'cloud';
+  if (LOCAL) {
+    if (!localOK) msg = 'Saving isn’t working in this browser, so changes are lost when you close it.';
+    else if (installEvt && !installed()) { icon = 'sparkle'; msg = 'Install Petal Points so it opens full screen with its own icon.'; btn = '<button class="btn sm" type="button" data-act="install">Install</button>'; }
+    else if (backupDue()) { icon = 'shield'; msg = 'Your data lives only on this phone. Make a backup so it’s safe if the phone is lost or reset.'; btn = '<button class="btn sm" type="button" data-act="backup">Back up</button>'; }
+  }
+  else if (syncSt === 'local') msg = localOK ? 'Saving on this device only. Open Petal Points inside Claude to keep it in your account.' : 'Saving isn’t available here, so changes are lost when you close this page.';
+  else if (syncSt === 'offline') msg = 'Can’t reach your account right now. Changes are kept on this device and sync when you’re back.';
+  else if (syncSt === 'full') msg = 'Your storage is full, so new changes can’t be saved to your account.';
+  else if (syncSt === 'error') msg = 'Syncing stopped. Changes are kept on this device. Reopen the app to reconnect.';
+  b.innerHTML = msg ? `<div class="banner">${ic(icon)}<span>${esc(msg)}</span>${btn}</div>` : '';
+}
+const greet = now => { const h = new Date(now).getHours(); return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
+function renderHub() {
+  const now = Date.now();
+  $('#greet').textContent = greet(now);
+  $('#today').textContent = fLong(now);
+  $('#pts').textContent = numS(S.pts);
+  $('#worth').textContent = S.pts > 0 ? `Worth about ${eur(toCents(S.pts))}` : S.pts < 0 ? 'Below zero. Missions bring it back' : 'Earn points with missions';
+  $('#money').textContent = eurS(S.cents);
+  $('#welcome').innerHTML = (!S.missions.length && !S.rewards.length) ? welcomeHtml() : '';
+  renderNext(now); renderWeek(now); renderActivity();
+}
+function welcomeHtml() {
+  return `<div class="welcome"><h2>Set up your points</h2>
+  <ol><li><span><b>Turn on editor mode.</b> It unlocks creating and changing things.</span></li>
+  <li><span><b>Create missions</b> that earn points, and <b>treats</b> to spend them on.</span></li>
+  <li><span><b>Turn editor mode off</b> and start earning. Points can become euros in Exchange.</span></li></ol>
+  <div class="rowf" style="margin-top:16px">${UI.editor ? `<button class="btn sm" type="button" data-go="missions">${ic('plus')} Create missions</button>` : `<button class="btn sm" type="button" data-act="editor-on">${ic('pencil')} Turn on editor mode</button>`}</div></div>`;
+}
+function renderNext(now) {
+  const items = [];
+  for (const m of S.missions) {
+    if (m.paused || m.mode !== 'sched') continue;
+    const i = schedInfo(m, now), c = i.cur;
+    if (c && c.open && !m.occ[c.s]) items.push({m, t: c.e, txt: `${dur(c.e - now)} left, due ${when(c.e, now)}`, hot: c.e - now < HOUR});
+    else if (i.next && i.next.s - now < 2 * DAY) items.push({m, t: i.next.s + 1, txt: `Opens ${when(i.next.s, now)}`});
+  }
+  items.sort((a, b) => a.t - b.t);
+  const anyN = S.missions.filter(m => !m.paused && m.mode === 'any' && limInfo(m.lim, m.log, m.total, now).left > 0).length;
+  let h = items.slice(0, 4).map(x => `<button class="row-i" type="button" data-open="${esc(x.m.id)}"><span class="emo">${esc(x.m.emoji)}</span><span><b>${esc(x.m.name)}</b><small class="${x.hot ? 'hot' : ''}">${esc(x.txt)}</small></span><span class="amt" style="color:var(--hi)">+${num(x.m.pts)}</span></button>`).join('');
+  if (anyN) h += `<button class="row-i" type="button" data-go="missions"><span class="emo">${ic('sparkle')}</span><span><b>${anyN} anytime mission${anyN > 1 ? 's' : ''}</b><small>Ready whenever you are</small></span><span class="amt" style="color:var(--mute)">${ic('chev')}</span></button>`;
+  $('#next').innerHTML = h || `<p class="emptyline">${S.missions.length ? 'Nothing due in the next two days.' : 'No missions yet.'}</p>`;
+}
+function renderWeek(now) {
+  const ws = periodStart('week', now), today = dayStart(now);
+  const days = Array.from({length: 7}, (_, i) => ({t: addDays(ws, i), v: 0}));
+  let earn = 0, lost = 0, treats = 0, spent = 0;
+  for (const e of allLogs()) {
+    if (e.t < ws) break;
+    if (e.k === 'done') { earn += e.p; const i = Math.round((dayStart(e.t) - ws) / DAY); if (days[i]) days[i].v += e.p; }
+    else if (e.k === 'fail') lost -= e.p;
+    else if (e.k === 'redeem') treats -= e.p;
+    else if (e.k === 'expense') spent -= e.c;
+  }
+  const max = Math.max(1, ...days.map(d => d.v));
+  $('#figs').innerHTML = [[`+${num(earn)}`, 'points earned', earn ? 'plus' : ''], [lost ? `−${num(lost)}` : '0', 'lost to misses', lost ? 'minus' : ''], [num(treats), 'spent on treats', ''], [eur(spent), 'money spent', '']]
+    .map(([v, l, c]) => `<div><b class="${c}">${esc(v)}</b><small>${l}</small></div>`).join('');
+  $('#week').innerHTML = days.map(d => `<div class="${d.t === today ? 'on' : ''}"><em>${d.v ? num(d.v) : ''}</em><s><i style="height:${Math.round(d.v / max * 100)}%"></i></s><span>${esc(fWd(d.t).slice(0, 2))}</span></div>`).join('');
+  $('#wk-range').textContent = `${fDate(ws)} – ${fDate(addDays(ws, 6))}`;
+}
+function actRow(e) {
+  const t = fTime(e.t);
+  const sub = {done: `Mission done at ${t}`, fail: `Ran out of time${e.x ? ` (${e.x})` : ''} at ${t}`, redeem: `Treat redeemed at ${t}`, exchange: `${num(e.p)} points to ${eur(e.c)} at ${t}`, expense: `Expense at ${t}`, adjust: `${e.x || 'Changed in editor mode'} at ${t}`}[e.k] || t;
+  const icon = e.e ? esc(e.e) : ic(e.k === 'exchange' ? 'swap' : e.k === 'expense' ? 'receipt' : 'pencil');
+  const amts = [];
+  if (e.p) amts.push(`<span class="${e.p > 0 ? 'plus' : 'minus'}">${sgn(e.p)} pts</span>`);
+  if (e.c) amts.push(`<span class="${e.c > 0 ? 'plus' : 'minus'}">${esc(sgnEur(e.c))}</span>`);
+  return `<div class="row-i"><span class="emo">${icon}</span><span><b>${esc(e.n)}</b><small>${esc(sub)}</small></span><span class="amt">${amts.join('<br>')}</span></div>`;
+}
+function dayLabel(ts) { const dd = Math.round((dayStart(Date.now()) - dayStart(ts)) / DAY); return dd === 0 ? 'Today' : dd === 1 ? 'Yesterday' : fLong(ts); }
+function renderActivity() {
+  const all = allLogs().filter(e => actF === 'all' || (actF === 'pts' ? e.p : e.c));
+  let h = '', last = '';
+  for (const e of all.slice(0, actN)) {
+    const d = dayLabel(e.t);
+    if (d !== last) { h += `<div class="dayh">${esc(d)}</div>`; last = d; }
+    h += actRow(e);
+  }
+  $('#act').innerHTML = h || `<p class="emptyline">Everything you earn, spend and exchange shows up here.</p>`;
+  $('#act-more').hidden = all.length <= actN;
+}
+
+function mRow(m, now) {
+  let st = '', cls = '', can = false;
+  const meta = scheduleText(m);
+  if (m.paused) { cls = 'paused'; st = 'Paused'; }
+  else if (m.mode === 'sched') {
+    const i = schedInfo(m, now), c = i.cur;
+    if (c && c.open && !m.occ[c.s]) {
+      can = true; const left = c.e - now;
+      if (left < HOUR) cls = 'urgent';
+      st = `<span class="${left < HOUR ? 'hot' : 'due'}">${esc(dur(left))} left, due ${esc(c.e - now > DAY ? when(c.e, now) : fTime(c.e))}</span>`;
+      if (m.fail) st += `<br><span class="risk">−${num(penalty(m))} if missed</span>`;
+    } else if (c && c.open) {
+      cls = 'done'; st = 'Done' + (i.next ? `, next ${esc(when(i.next.s, now))}` : '');
+    } else {
+      const recent = c && now - c.e < 18 * HOUR;
+      if (recent && m.occ[c.s] === 'f') st = `<span class="risk">Missed, −${num(penalty(m))}</span><br>`;
+      else if (recent && m.occ[c.s] === 'd') { cls = 'done'; st = 'Done<br>'; }
+      else if (recent) st = '<span class="due">Missed</span><br>';
+      st += i.next ? `Opens ${esc(when(i.next.s, now))}` : 'Finished';
+    }
+  } else {
+    const a = limInfo(m.lim, m.log, m.total, now);
+    if (a.left > 0) { can = true; st = m.lim.t === 'per' ? `${a.left} of ${m.lim.n} left ${perWord[m.lim.per]}` : m.lim.t === 'none' && a.used ? `Done ${a.used}× today` : ''; }
+    else { cls = 'done'; st = m.lim.t === 'once' ? 'Completed' : `Done ${perWord[m.lim.per]}, back ${esc(when(a.resets, now))}`; }
+  }
+  return swWrap('m', m, `<article class="m sw-row ${cls}"><button class="open" type="button" data-open="${esc(m.id)}"><span class="emo">${esc(m.emoji)}</span><span><b class="mt">${esc(m.name)}</b><span class="meta">${esc(meta)}</span>${st ? `<span class="st">${st}</span>` : ''}</span></button>
+  <div class="side"><span class="pts">+${num(m.pts)}</span><button class="do" type="button" data-do="${esc(m.id)}" aria-label="Complete ${esc(m.name)}"${can ? '' : ' disabled'}>${ic('check')}</button></div></article>`);
+}
+/* swipe left to delete (editor mode) */
+let openSwipe = null, swallowAt = 0;
+function swWrap(k, item, html) {
+  if (!UI.editor) return html;
+  const key = k + ':' + item.id, open = openSwipe === key;
+  return `<div class="swipe${open ? ' open' : ''}" data-sw="${esc(key)}"><button class="sw-del" type="button" data-del="${esc(key)}" tabindex="${open ? 0 : -1}" aria-label="Delete ${esc(item.name)}">${ic('trash')}<span>Delete</span></button>${html}</div>`;
+}
+function setSwipe(sw, open) {
+  sw.classList.toggle('open', open);
+  $('.sw-row', sw).style.transform = '';
+  $('.sw-del', sw).tabIndex = open ? 0 : -1;
+  if (open) openSwipe = sw.dataset.sw; else if (openSwipe === sw.dataset.sw) openSwipe = null;
+}
+function closeSwipes(except) { $$('.swipe.open').forEach(s => { if (s !== except) setSwipe(s, false); }); }
+function bindSwipe(list) {
+  let g = null;
+  list.addEventListener('pointerdown', e => {
+    if (!UI.editor || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const sw = e.target.closest('.swipe');
+    if (!sw || e.target.closest('.sw-del')) return;
+    const w = $('.sw-del', sw).offsetWidth;
+    g = {sw, row: $('.sw-row', sw), w, x0: e.clientX, y0: e.clientY, base: sw.classList.contains('open') ? -w : 0, dx: 0, h: false, id: e.pointerId};
+  });
+  list.addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+    if (!g.h) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { g = null; return; }
+      if (Math.abs(dx) < 10) return;
+      g.h = true; g.row.style.transition = 'none'; closeSwipes(g.sw);
+      try { g.sw.setPointerCapture(e.pointerId); } catch (err) { /* keep going without capture */ }
+    }
+    g.dx = dx;
+    g.row.style.transform = `translateX(${Math.min(0, Math.max(-g.w * 1.3, g.base + dx))}px)`;
+  });
+  const end = (e, cancel) => {
+    if (!g || e.pointerId !== g.id) return;
+    const s = g; g = null;
+    if (!s.h) return;
+    s.row.style.transition = '';
+    setSwipe(s.sw, cancel ? s.base < 0 : s.base + s.dx < -s.w / 2);
+    swallowAt = Date.now();
+  };
+  list.addEventListener('pointerup', e => end(e, false));
+  list.addEventListener('pointercancel', e => end(e, true));
+}
+function swipeClick(e) {
+  if (Date.now() - swallowAt < 400) return true;
+  const del = e.target.closest('[data-del]'); if (del) { askDelete(del.dataset.del); return true; }
+  const sw = e.target.closest('.swipe.open'); if (sw) { setSwipe(sw, false); return true; }
+  return false;
+}
+async function askDelete(key) {
+  const isM = key.startsWith('m:'), id = key.slice(2);
+  const item = (isM ? S.missions : S.rewards).find(x => x.id === id); if (!item) return;
+  const ok = await ask({title: `Delete “${item.name}”?`, text: isM ? 'Its past points stay in your activity.' : 'Past redemptions stay in your activity.', ok: 'Delete', danger: true});
+  if (!ok) { closeSwipes(); return; }
+  snap();
+  if (isM) S.missions = S.missions.filter(x => x.id !== id); else S.rewards = S.rewards.filter(x => x.id !== id);
+  openSwipe = null;
+  commit();
+  toast(`${item.name} deleted`, {undo: true});
+  if (isM && item.cal && item.cal.id && mcpAvail && await ask({title: 'Remove its Google Calendar event too?', ok: 'Remove'})) toast(await calRemove(item.cal));
+}
+function emptyHtml(kind) {
+  const isM = kind === 'm';
+  return `<div class="empty">${FLOWER}<h2>${isM ? 'No missions yet' : 'No treats yet'}</h2>
+  <p>${isM ? 'Missions are what you do to earn points, like a workout, a glass of water or tidying up.' : 'Treats are what you spend points on, like bubble tea, an hour of gaming or something nice.'}</p>
+  <div class="rowf">${UI.editor ? `<button class="btn" type="button" data-act="${isM ? 'new-m' : 'new-t'}">${ic('plus')} ${isM ? 'Create a mission' : 'Create a treat'}</button><button class="btn ghost" type="button" data-act="${isM ? 'ex-m' : 'ex-t'}">Add examples</button>` : `<button class="btn" type="button" data-act="editor-on">${ic('pencil')} Turn on editor mode</button>`}</div>
+  ${UI.editor ? '' : `<p class="hint">${isM ? 'Missions' : 'Treats'} are created in editor mode.</p>`}</div>`;
+}
+function renderMissions() {
+  const now = Date.now(), el = $('#m-list');
+  if (!S.missions.length) { el.innerHTML = emptyHtml('m'); $('#m-sub').textContent = 'Do them to earn points.'; return; }
+  const g = {due: [], any: [], soon: [], done: [], fin: [], paused: []};
+  for (const m of S.missions) {
+    if (m.paused) { g.paused.push([m, m.made]); continue; }
+    if (m.mode === 'sched') {
+      const i = schedInfo(m, now), c = i.cur;
+      if (c && c.open && !m.occ[c.s]) g.due.push([m, c.e]);
+      else if (c && c.open) g.done.push([m, i.next ? i.next.s : 9e15]);
+      else if (i.next) g.soon.push([m, i.next.s]);
+      else g.fin.push([m, -(c ? c.e : 0)]);
+    } else if (limInfo(m.lim, m.log, m.total, now).left > 0) g.any.push([m, m.made]);
+    else (m.lim.t === 'once' ? g.fin : g.done).push([m, m.made]);
+  }
+  for (const k in g) g[k].sort((a, b) => a[1] - b[1]);
+  const block = (title, arr) => arr.length ? `<div class="sec"><h2>${title}</h2><span>${arr.length}</span></div><div class="mlist">${arr.map(([m]) => mRow(m, now)).join('')}</div>` : '';
+  el.innerHTML = block('Due now', g.due) + block('Anytime', g.any) + block('Coming up', g.soon) + block('Done for now', g.done) + block('Completed', g.fin) + block('Paused', g.paused);
+  const parts = [];
+  if (g.due.length) parts.push(`${g.due.length} due now`);
+  if (g.any.length) parts.push(`${g.any.length} to do anytime`);
+  if (g.soon.length) parts.push(`${g.soon.length} coming up`);
+  $('#m-sub').textContent = parts.length ? cap1(parts.join(', ')) + '.' : 'All done for now.';
+}
+function renderTreats() {
+  const now = Date.now(), el = $('#t-list');
+  $('#t-sub').textContent = `You have ${numS(S.pts)} points to spend.`;
+  if (!S.rewards.length) { el.innerHTML = emptyHtml('t'); return; }
+  const avail = [], used = [];
+  for (const r of S.rewards) { const a = limInfo(r.lim, r.log, r.total, now); (a.left > 0 ? avail : used).push([r, a]); }
+  avail.sort((x, y) => x[0].cost - y[0].cost);
+  const tile = ([r, a]) => {
+    const ok = a.left > 0, afford = S.pts >= r.cost, pct = Math.max(0, Math.min(100, Math.round(S.pts / r.cost * 100)));
+    let meta = r.lim.t === 'once' ? 'Once only' : r.lim.t === 'per' ? `${a.left} of ${r.lim.n} left ${perWord[r.lim.per]}` : 'Any time';
+    if (!ok) meta = r.lim.t === 'once' ? 'Redeemed' : `Back ${when(a.resets, now)}`;
+    return swWrap('t', r, `<article class="tr sw-row ${ok ? '' : 'used'}"><button class="open" type="button" data-topen="${esc(r.id)}"><span class="big">${esc(r.emoji)}</span><b class="tt">${esc(r.name)}</b><span class="cost">${num(r.cost)} <small>pts</small></span><span class="meta">${esc(meta)}</span></button>
+      ${ok && !afford ? `<div class="bar"><i style="width:${pct}%"></i></div><span class="meta">${num(r.cost - S.pts)} more to go</span>` : ''}
+      <button class="btn sm" type="button" data-redeem="${esc(r.id)}"${ok && afford ? '' : ' disabled'}>Redeem</button></article>`);
+  };
+  el.innerHTML = `<div class="tgrid">${avail.map(tile).join('')}</div>` + (used.length ? `<div class="sec"><h2>Used up for now</h2><span>${used.length}</span></div><div class="tgrid">${used.map(tile).join('')}</div>` : '');
+}
+function renderExchange() {
+  $('#rate-eq').innerHTML = `${esc(num(S.rate.pts))} <span>points =</span> ${esc(eur(S.rate.cents))}`;
+  $('#rate-lock').hidden = UI.editor;
+  $('#ex-pts-bal').textContent = numS(S.pts);
+  $('#ex-money-bal').textContent = eurS(S.cents);
+  exPreview();
+  const hist = allLogs().filter(e => e.k === 'exchange').slice(0, 20);
+  $('#ex-hist').innerHTML = hist.length ? hist.map(actRow).join('') : `<p class="emptyline">Nothing exchanged yet.</p>`;
+}
+function exPreview() {
+  const v = Math.floor(+$('#ex-in').value || 0), ok = v > 0 && v <= S.pts, c = ok ? toCents(v) : 0;
+  $('#ex-get').textContent = eur(c);
+  $('#ex-keep').textContent = v > S.pts ? `You only have ${numS(S.pts)} points.` : v > 0 ? (c > 0 ? `You keep ${num(S.pts - v)} points.` : 'That’s less than 1 cent. Try more points.') : `You have ${numS(S.pts)} points.`;
+  $('#ex-go').disabled = !(ok && c > 0);
+}
+
+/* ---------- actions ---------- */
+function doMission(id, btn) {
+  if (!ready) return loading();
+  const m = S.missions.find(x => x.id === id); if (!m || m.paused) return;
+  const now = Date.now();
+  let occ = null;
+  if (m.mode === 'sched') {
+    const i = schedInfo(m, now);
+    if (!i.cur || !i.cur.open || m.occ[i.cur.s]) { tick(); return toast(i.next ? `This one opens ${when(i.next.s, now)}` : 'This mission is over'); }
+    occ = i.cur.s;
+  } else if (limInfo(m.lim, m.log, m.total, now).left <= 0) return toast('Limit reached for now');
+  const rect = btn && btn.getBoundingClientRect();
+  snap();
+  if (occ != null) m.occ[occ] = 'd'; else m.log.push(now);
+  m.total = (m.total || 0) + 1; S.pts += m.pts;
+  addLog({k: 'done', n: m.name, e: m.emoji, p: m.pts, ref: m.id});
+  commit(); burst(rect);
+  toast(`+${num(m.pts)} points for ${m.name}`, {undo: true});
+}
+async function doRedeem(id, btn) {
+  if (!ready) return loading();
+  const r = S.rewards.find(x => x.id === id); if (!r) return;
+  if (limInfo(r.lim, r.log, r.total, Date.now()).left <= 0) return toast('Used up for now');
+  if (S.pts < r.cost) return toast(`You need ${num(r.cost - S.pts)} more points`);
+  const rect = btn && btn.getBoundingClientRect();
+  const ok = await ask({title: `Redeem ${r.emoji} ${r.name}?`, text: `It costs <b>${esc(num(r.cost))} points</b>. You’ll have ${esc(numS(S.pts - r.cost))} left.`, ok: 'Redeem'});
+  if (!ok) return;
+  const cur = S.rewards.find(x => x.id === id);
+  if (!cur || S.pts < cur.cost || limInfo(cur.lim, cur.log, cur.total, Date.now()).left <= 0) return toast('That can’t be redeemed right now');
+  snap();
+  S.pts -= cur.cost; cur.log.push(Date.now()); cur.total = (cur.total || 0) + 1;
+  addLog({k: 'redeem', n: cur.name, e: cur.emoji, p: -cur.cost, ref: cur.id});
+  commit(); burst(rect);
+  toast(`${cur.name} redeemed. Enjoy!`, {undo: true});
+}
+async function doExchange() {
+  if (!ready) return loading();
+  const p = Math.floor(+$('#ex-in').value || 0);
+  if (p <= 0 || p > S.pts) return;
+  const c = toCents(p); if (c <= 0) return;
+  const ok = await ask({title: 'Exchange points?', text: `${esc(num(p))} points become <b>${esc(eur(c))}</b>.`, ok: 'Exchange'});
+  if (!ok || p > S.pts) return;
+  snap();
+  S.pts -= p; S.cents += c;
+  addLog({k: 'exchange', n: 'Points exchanged', p: -p, c});
+  $('#ex-in').value = '';
+  commit(); burst($('#ex-go').getBoundingClientRect());
+  toast(`${eur(c)} added to your money`, {undo: true});
+}
+async function setEditor(on) {
+  if (on === UI.editor) return true;
+  if (on && S.set.pin && !(await checkPin())) return false;
+  UI.editor = on; openSwipe = null; saveUI(); render();
+  toast(on ? 'Editor mode on. You can create and change things now.' : 'Editor mode off');
+  return true;
+}
+const hashPin = p => { let h = 2166136261; for (const ch of 'petal:' + p) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
+async function checkPin() {
+  const v = await inputDialog({title: 'Enter your PIN', text: 'Editor mode is locked with a PIN.', extra: '<button class="link" type="button" id="dlg-forgot">Forgot your PIN?</button>'});
+  if (v == null) return false;
+  if (v === '\u0000forgot') return forgotPin();
+  if (hashPin(v) === S.set.pin) return true;
+  toast('That PIN isn’t right'); return false;
+}
+async function forgotPin() {
+  const v = await inputDialog({title: 'Remove the PIN?', text: 'Type REMOVE to take the PIN off. This is noted in your activity.', type: 'text', mode: 'text', max: 10, ok: 'Remove PIN'});
+  if (v == null || v.toUpperCase() !== 'REMOVE') return false;
+  S.set.pin = ''; addLog({k: 'adjust', n: 'Editor PIN removed', p: 0, x: 'Forgot PIN'}); commit(); toast('PIN removed');
+  return true;
+}
+async function setPin() {
+  if (S.set.pin && !(await checkPin())) return;
+  const a = await inputDialog({title: S.set.pin ? 'New PIN' : 'Add a PIN', text: '4 to 8 digits. Leave it empty to turn the PIN off.'});
+  if (a == null) return;
+  if (a === '') { S.set.pin = ''; commit(); toast('PIN turned off'); return openSettings(); }
+  if (!/^\d{4,8}$/.test(a)) return toast('Use 4 to 8 digits');
+  const b = await inputDialog({title: 'Repeat the PIN'});
+  if (b !== a) return toast('The PINs didn’t match');
+  S.set.pin = hashPin(a); commit(); toast('PIN saved'); openSettings();
+}
+
+/* ---------- sheets: mission ---------- */
+function calInput(m) {
+  const i = schedInfo(m, Date.now()), occ = i.next || (i.cur && i.cur.open ? i.cur : null);
+  if (!occ) return null;
+  let s = occ.s, e = occ.e;
+  if (e - s > 4 * HOUR) e = s + 30 * MIN;
+  const desc = [`Petal Points mission: +${m.pts} points.`, `Finish it ${winText(m)}.`];
+  if (m.fail) desc.push(`If you miss it: −${penalty(m)} points.`);
+  if (APP_URL) desc.push(`Open Petal Points: ${APP_URL}`);
+  const input = {summary: `${m.emoji} ${m.name} (+${m.pts} pts)`, startTime: isoLocal(s), endTime: isoLocal(e), description: desc.join('\n'), availability: 'AVAILABILITY_FREE'};
+  const rr = rrule(m); if (rr) input.recurrenceData = [rr];
+  if (m.rem >= 0) input.overrideReminders = [{method: 'popup', minutes: m.rem}]; else input.useDefaultReminders = true;
+  return input;
+}
+function rrule(m) {
+  const s = m.sch;
+  if (s.rep === 'daily') return 'RRULE:FREQ=DAILY';
+  if (s.rep === 'weekly') return 'RRULE:FREQ=WEEKLY;BYDAY=' + s.days.slice().sort().map(d => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][d]).join(',');
+  if (s.rep === 'monthly') {
+    if (s.mday <= 28) return 'RRULE:FREQ=MONTHLY;BYMONTHDAY=' + s.mday;
+    const set = []; for (let d = 28; d <= s.mday; d++) set.push(d);
+    return 'RRULE:FREQ=MONTHLY;BYMONTHDAY=' + set.join(',') + ';BYSETPOS=-1';
+  }
+  return null;
+}
+function gcalLink(m) {
+  const inp = calInput(m); if (!inp) return null;
+  const f = t => t.replace(/[-:]/g, '');
+  const p = new URLSearchParams({action: 'TEMPLATE', text: inp.summary, dates: f(inp.startTime) + '/' + f(inp.endTime), details: inp.description});
+  try { p.set('ctz', Intl.DateTimeFormat().resolvedOptions().timeZone); } catch (e) { /* calendar default */ }
+  if (inp.recurrenceData) p.set('recur', inp.recurrenceData[0]);
+  return 'https://calendar.google.com/calendar/render?' + p.toString();
+}
+function findId(p, depth = 0) {
+  if (!p || depth > 3) return null;
+  if (typeof p === 'string') { const mm = p.match(/"(?:id|eventId)"\s*:\s*"([^"]+)"/); return mm ? mm[1] : null; }
+  if (typeof p !== 'object') return null;
+  if (typeof p.id === 'string') return p.id;
+  if (typeof p.eventId === 'string') return p.eventId;
+  for (const k of ['event', 'data', 'result', 'item']) { const r = findId(p[k], depth + 1); if (r) return r; }
+  return null;
+}
+const calErr = e => ({
+  approval_required: 'Calendar access needs your OK. Allow it when Claude asks, then try again.',
+  needs_reauth: 'Google Calendar needs to be reconnected in Claude (Settings, then Connectors).',
+  server_not_connected: 'Google Calendar isn’t connected to your Claude account. Connect it under Settings, then Connectors, or use the Google Calendar link.',
+  selection_required: 'Choose which Google Calendar to use when Claude asks, then try again.',
+  not_in_manifest: 'Calendar access is switched off for this app. Use the Google Calendar link instead.',
+  blocked_by_policy: 'Calendar access isn’t available here. Use the Google Calendar link instead.',
+  tool_error: 'Google Calendar couldn’t add it. Try the Google Calendar link instead.',
+  server_unavailable: 'Google Calendar didn’t answer. Check your calendar before trying again, it may already be there.',
+  upstream_error: 'Something went wrong on the way to Google Calendar. Check your calendar before trying again.',
+  held_export: (e && e.message) || 'Calendar access isn’t available here.'
+})[e && e.code] || 'Couldn’t reach Google Calendar. Use the Google Calendar link instead.';
+async function calAdd(id, say) {
+  const m = S.missions.find(x => x.id === id); if (!m) return;
+  const input = calInput(m); if (!input) return say('There’s no upcoming time to add.');
+  const mc = await withTimeout(cap('mcp'), 5000);
+  if (!mc) return say('Calendar access isn’t available here. Use the Google Calendar link instead.');
+  say('Adding to Google Calendar…');
+  try {
+    if (m.cal && m.cal.id) { try { await mc.callTool('Google Calendar', 'delete_event', {eventId: m.cal.id, notificationLevel: 'NONE'}); } catch (e) { /* old event may be gone */ } }
+    const r = await mc.callTool('Google Calendar', 'create_event', input);
+    const cur = S.missions.find(x => x.id === id); if (!cur) return;
+    cur.cal = {id: findId(r && (r.payload !== undefined ? r.payload : r.structuredContent)) || findId(r && r.content && r.content[0] && r.content[0].text) || null, sig: schedSig(cur), at: Date.now()};
+    commit();
+    if (!$('#sheet').hidden && $('#c-msg')) openMission(id);
+    toast('Added to Google Calendar. Your phone will remind you.');
+  } catch (e) { say(calErr(e)); }
+}
+async function calRemove(cal) {
+  if (!cal || !cal.id) return 'Removed here. Delete the event in Google Calendar yourself.';
+  const mc = await withTimeout(cap('mcp'), 5000);
+  if (!mc) return 'Couldn’t reach Google Calendar. Delete the event there yourself.';
+  try { await mc.callTool('Google Calendar', 'delete_event', {eventId: cal.id, notificationLevel: 'NONE'}); return 'Removed from Google Calendar.'; }
+  catch (e) { return 'Couldn’t remove it from Google Calendar. Delete the event there yourself.'; }
+}
+function calBox(m) {
+  const link = gcalLink(m), stale = m.cal && m.cal.sig !== schedSig(m);
+  let btns = '';
+  if (mcpAvail) btns = m.cal ? `<button class="btn sm${stale ? '' : ' ghost'}" type="button" id="c-add">${stale ? 'Update the event' : 'Add again'}</button><button class="btn sm line" type="button" id="c-del">Remove</button>`
+    : `<button class="btn sm" type="button" id="c-add">${ic('cal')} Add to Google Calendar</button>`;
+  if (link && !(mcpAvail && m.cal)) btns += `<a class="btn sm ${mcpAvail ? 'line' : ''}" href="${esc(link)}" target="_blank" rel="noopener">${mcpAvail ? 'Open in Google Calendar' : ic('cal') + ' Add to Google Calendar'}</a>`;
+  const state = m.cal ? (stale ? 'You changed this mission since adding it, so the calendar event is out of date.' : 'It’s in your Google Calendar.') : 'This app can only remind you while it’s open. Add the mission to Google Calendar and your phone reminds you on time.';
+  return `<div class="calbox"><div class="cal-h">${ic('cal')}<span><b>Phone reminders</b><small class="hint">${esc(state)}</small></span></div>${btns ? `<div class="rowf" style="margin-top:12px">${btns}</div>` : '<p class="hint" style="margin-top:10px">There’s no upcoming time to add.</p>'}<p class="hint" id="c-msg" role="status" style="margin-top:8px"></p></div>`;
+}
+function openMission(id) {
+  const m = S.missions.find(x => x.id === id); if (!m) return;
+  const now = Date.now();
+  let status, can = false;
+  if (m.paused) status = 'Paused. It can’t be done or missed right now.';
+  else if (m.mode === 'sched') {
+    const i = schedInfo(m, now), c = i.cur;
+    if (c && c.open && !m.occ[c.s]) { can = true; status = `Open now. ${dur(c.e - now)} left, due ${when(c.e, now)}.`; }
+    else if (c && c.open) status = 'Done for this round.' + (i.next ? ` The next one opens ${when(i.next.s, now)}.` : '');
+    else status = i.next ? `Opens ${when(i.next.s, now)}, due ${when(i.next.e, now)}.` : 'This mission is finished.';
+  } else {
+    const a = limInfo(m.lim, m.log, m.total, now);
+    if (a.left > 0) { can = true; status = m.lim.t === 'per' ? `${a.left} of ${m.lim.n} left ${perWord[m.lim.per]}.` : m.lim.t === 'once' ? 'Counts once. Ready when you are.' : 'Ready whenever you are.'; }
+    else status = m.lim.t === 'once' ? 'Completed.' : `Limit reached. It resets ${when(a.resets, now)}.`;
+  }
+  const facts = [['Earns', `+${num(m.pts)} points`]];
+  if (m.mode === 'sched') {
+    facts.push(['Schedule', scheduleText(m)], ['Time to finish', cap1(winText(m))], ['Reminder', remText(m.rem)]);
+    if (m.warn) facts.push(['Last call', warnText(m.warn)]);
+    facts.push(['If missed', m.fail ? `−${num(penalty(m))} points (importance ${m.imp}, ${multTxt(m.imp)})` : 'Nothing happens']);
+  } else facts.push(['Counts', limText(m.lim)]);
+  facts.push(['Done so far', `${m.total || 0}×` + (m.fails ? `, missed ${m.fails}×` : '')]);
+  openSheet(`<div class="grab"></div>
+  <div class="dh"><span class="emo">${esc(m.emoji)}</span><h2>${esc(m.name)}</h2></div>
+  <p class="status">${esc(status)}</p>
+  <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd${k === 'If missed' && m.fail ? ' class="minus"' : ''}>${esc(v)}</dd></div>`).join('')}</dl>
+  ${m.note ? `<p class="note">${esc(m.note)}</p>` : ''}
+  ${m.mode === 'sched' && !m.paused ? calBox(m) : ''}
+  ${can ? `<button class="btn wide" type="button" id="d-do" style="margin-top:18px">${ic('check')} Complete for +${num(m.pts)} points</button>` : ''}
+  ${UI.editor ? `<div class="sh-actions"><button class="btn ghost" type="button" id="d-edit">${ic('pencil')} Edit</button><button class="btn ghost" type="button" id="d-pause">${ic(m.paused ? 'play' : 'pause')} ${m.paused ? 'Resume' : 'Pause'}</button></div>` : ''}
+  <div class="sh-actions"><button class="btn line" type="button" data-close>Close</button></div>`, root => {
+    const doB = $('#d-do', root); if (doB) doB.onclick = () => { const rect = doB.getBoundingClientRect(); closeSheet(); doMission(id, {getBoundingClientRect: () => rect}); };
+    const ed = $('#d-edit', root); if (ed) ed.onclick = () => editMission(id);
+    const pa = $('#d-pause', root); if (pa) pa.onclick = () => { const cur = S.missions.find(x => x.id === id); if (!cur) return; cur.paused = !cur.paused; if (!cur.paused) cur.from = Date.now(); commit(); toast(cur.paused ? 'Mission paused' : 'Mission resumed'); openMission(id); };
+    const msg = $('#c-msg', root), say = t => { if (msg && msg.isConnected) msg.textContent = t; };
+    const add = $('#c-add', root); if (add) add.onclick = async () => { add.disabled = true; await calAdd(id, say); if (add.isConnected) add.disabled = false; };
+    const del = $('#c-del', root); if (del) del.onclick = async () => { del.disabled = true; const cur = S.missions.find(x => x.id === id); const t = await calRemove(cur && cur.cal); if (cur) { cur.cal = null; commit(); } toast(t); if ($('#sheet').hidden === false) openMission(id); };
+  });
+}
+function editMission(id) {
+  const src = id ? S.missions.find(x => x.id === id) : null;
+  if (!UI.editor) return toast('Turn on editor mode to change missions');
+  const F = JSON.parse(JSON.stringify(src || normMission({})));
+  if (!src) F.sch.date = ymd(Date.now());
+  openSheet(`<div class="grab"></div>
+  <h2 class="sh-t">${src ? 'Edit mission' : 'New mission'}</h2>
+  <div class="namerow"><button class="emo-btn" type="button" id="f-emo" aria-label="Choose an icon">${esc(F.emoji)}</button><input class="in" id="f-name" maxlength="60" placeholder="e.g. Morning workout" value="${esc(F.name)}" aria-label="Mission name"></div>
+  <div id="f-emos" hidden></div>
+  <div class="f"><span class="lab">Points it earns</span>${stepper('f-pts', F.pts, 5)}</div>
+  <div class="f"><span class="lab">When can it be done?</span>${segHtml('f-mode', [['any', 'Anytime'], ['sched', 'On a schedule']], F.mode)}<p class="hint" id="f-mode-h"></p></div>
+  <div id="g-any">
+    <div class="f"><span class="lab">How often does it count?</span>${segHtml('f-limt', [['none', 'No limit'], ['once', 'Once ever'], ['per', 'Limited']], F.lim.t)}
+      <div class="rowf" id="g-per"><input class="in" id="f-limn" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.lim.n)}" aria-label="How many times"><span class="hint">times a</span><select class="in" id="f-limp" aria-label="Period">${optsHtml([['day', 'day'], ['week', 'week'], ['month', 'month']], F.lim.per)}</select></div></div>
+  </div>
+  <div id="g-sched">
+    <div class="f"><span class="lab">Repeats</span>${segHtml('f-rep', [['once', 'Once'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']], F.sch.rep)}</div>
+    <div class="f" id="g-days"><span class="lab">On these days</span><div class="days" id="f-days">${weekOrder().map(d => `<button type="button" data-d="${d}" aria-pressed="${F.sch.days.includes(d)}">${esc(wdName(d).slice(0, 2))}</button>`).join('')}</div></div>
+    <div class="f" id="g-mday"><label for="f-mday">Day of the month</label><select class="in" id="f-mday">${optsHtml(Array.from({length: 31}, (_, i) => [i + 1, ordinal(i + 1)]), F.sch.mday)}</select><p class="hint">Days 29 to 31 move to the last day in shorter months.</p></div>
+    <div class="two"><div class="f"><label for="f-date" id="f-date-l">Starting</label><input class="in" type="date" id="f-date" value="${esc(F.sch.date)}"></div><div class="f"><label for="f-time">Opens at</label><input class="in" type="time" id="f-time" value="${esc(F.sch.time)}"></div></div>
+    <div class="f"><span class="lab">Time to finish</span><div class="rowf"><input class="in" id="f-winn" type="number" inputmode="numeric" min="1" max="365" value="${esc(F.sch.win.n)}" aria-label="Amount of time"><select class="in" id="f-winu" aria-label="Unit">${optsHtml([['m', 'minutes'], ['h', 'hours'], ['d', 'days'], ['eod', 'until the end of the day'], ['next', 'until the next one opens']], F.sch.win.u)}</select></div><p class="hint" id="f-win-h"></p></div>
+    <div class="two"><div class="f"><label for="f-rem">Reminder</label><select class="in" id="f-rem">${optsHtml(REM_OPTS, F.rem)}</select></div><div class="f"><label for="f-warn">Last call</label><select class="in" id="f-warn">${optsHtml(WARN_OPTS, F.warn)}</select></div></div>
+    <div class="f failbox">
+      <label class="sw"><span class="grow">Can fail<small class="hint">If it isn’t done in time, points are taken away.</small></span><input type="checkbox" id="f-fail"${F.fail ? ' checked' : ''}><i></i></label>
+      <div id="g-fail">
+        <div class="rowf" style="margin-top:8px"><span class="lab grow">Importance</span><b id="f-impv" style="font-family:var(--disp);font-size:22px">${F.imp}</b></div>
+        <input type="range" id="f-imp" min="1" max="10" step="1" value="${F.imp}" aria-label="Importance from 1 to 10">
+        <div class="curve" id="f-curve"></div>
+        <div class="curve-l">${Array.from({length: 10}, (_, i) => `<span>${i + 1}</span>`).join('')}</div>
+        <p class="pen" id="f-pen"></p>
+      </div>
+    </div>
+  </div>
+  <div class="f"><label for="f-note">Note <span class="hint">(optional)</span></label><textarea class="in" id="f-note" maxlength="300" placeholder="What counts as done?">${esc(F.note)}</textarea></div>
+  ${src ? `<div class="setrow"><span><b>Paused</b><small class="hint">A paused mission can’t be done or missed.</small></span><label class="sw"><input type="checkbox" id="f-paused"${F.paused ? ' checked' : ''} aria-label="Paused"><i></i></label></div>` : ''}
+  <p class="err" id="f-err" role="alert"></p>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="f-save">${src ? 'Save changes' : 'Create mission'}</button></div>
+  ${src ? `<button class="btn line wide dtext" type="button" id="f-del" style="margin-top:10px">${ic('trash')} Delete mission</button>` : ''}`, root => {
+    const read = () => {
+      F.name = $('#f-name', root).value.trim();
+      F.pts = intIn($('#f-pts', root).value, 1, 1e6, 1);
+      F.mode = segVal(root, 'f-mode');
+      F.lim = {t: segVal(root, 'f-limt'), n: intIn($('#f-limn', root).value, 1, 99, 1), per: $('#f-limp', root).value};
+      F.sch.rep = segVal(root, 'f-rep');
+      F.sch.days = $$('#f-days [aria-pressed="true"]', root).map(b => +b.dataset.d);
+      F.sch.mday = +$('#f-mday', root).value;
+      F.sch.date = $('#f-date', root).value || ymd(Date.now());
+      F.sch.time = $('#f-time', root).value || '09:00';
+      F.sch.win = {n: intIn($('#f-winn', root).value, 1, 365, 1), u: $('#f-winu', root).value};
+      F.rem = +$('#f-rem', root).value; F.warn = +$('#f-warn', root).value;
+      F.fail = $('#f-fail', root).checked; F.imp = intIn($('#f-imp', root).value, 1, 10, 5);
+      F.note = $('#f-note', root).value.trim();
+      const p = $('#f-paused', root); if (p) F.paused = p.checked;
+    };
+    const winHint = () => {
+      if (F.sch.rep === 'weekly' && !F.sch.days.length) return 'Pick at least one day.';
+      const tmp = normMission(Object.assign({}, F, {from: 0, occ: {}})), now = Date.now();
+      const ps = prevStart(tmp, now);
+      if (ps != null) { const e = endOf(tmp, ps); if (e > now) return `Open right now, due ${when(e, now)}.`; }
+      const n = nextStart(tmp, now);
+      return n != null ? `Next one opens ${when(n, now)}, due ${when(endOf(tmp, n), now)}.` : 'That time has already passed.';
+    };
+    const upd = () => {
+      read();
+      $('#g-any', root).hidden = F.mode !== 'any';
+      $('#g-sched', root).hidden = F.mode !== 'sched';
+      $('#g-per', root).hidden = F.lim.t !== 'per';
+      $('#f-mode-h', root).textContent = F.mode === 'any' ? 'Do it whenever you like.' : 'It opens at a set time and has to be done in time.';
+      $('#g-days', root).hidden = F.sch.rep !== 'weekly';
+      $('#g-mday', root).hidden = F.sch.rep !== 'monthly';
+      $('#f-date-l', root).textContent = F.sch.rep === 'once' ? 'On' : 'Starting';
+      const nx = $('#f-winu option[value="next"]', root); nx.disabled = F.sch.rep === 'once';
+      if (F.sch.rep === 'once' && F.sch.win.u === 'next') { $('#f-winu', root).value = 'eod'; F.sch.win.u = 'eod'; }
+      $('#f-winn', root).hidden = F.sch.win.u === 'eod' || F.sch.win.u === 'next';
+      $('#g-fail', root).hidden = !F.fail;
+      $('#f-impv', root).textContent = F.imp;
+      $('#f-curve', root).innerHTML = curveHtml(F.imp);
+      $('#f-pen', root).innerHTML = `Missing it costs <span class="minus">−${esc(num(Math.round(F.pts * mult(F.imp))))} points</span>, that’s ${esc(multTxt(F.imp))} its ${esc(num(F.pts))} points.`;
+      $('#f-win-h', root).textContent = F.mode === 'sched' ? winHint() : '';
+    };
+    bindEmoji(root, F, EMO_M); bindSteppers(root, upd); bindSegs(root, upd);
+    root.addEventListener('click', e => { const d = e.target.closest('#f-days button'); if (d) { d.setAttribute('aria-pressed', String(d.getAttribute('aria-pressed') !== 'true')); upd(); } });
+    root.addEventListener('input', upd); root.addEventListener('change', upd);
+    upd();
+    $('#f-save', root).onclick = () => {
+      upd();
+      const err = !F.name ? 'Give the mission a name.' : F.mode === 'sched' && F.sch.rep === 'weekly' && !F.sch.days.length ? 'Pick at least one day.' : F.mode === 'sched' && winHint() === 'That time has already passed.' ? 'That time has already passed. Pick a later date or time.' : '';
+      if (err) { $('#f-err', root).textContent = err; return; }
+      const now = Date.now();
+      let m = src ? S.missions.find(x => x.id === src.id) : null;
+      if (src && !m) { closeSheet(); return toast('This mission was deleted on another device'); }
+      const oldSig = m ? JSON.stringify([m.mode, m.sch, m.fail]) : null, wasPaused = m && m.paused, oldCal = m ? schedSig(m) : null;
+      if (!m) { m = normMission({}); S.missions.push(m); }
+      Object.assign(m, {name: F.name, emoji: F.emoji, pts: F.pts, mode: F.mode, lim: F.lim, sch: F.sch, rem: F.rem, warn: F.warn, fail: F.fail, imp: F.imp, note: F.note, paused: !!F.paused});
+      if (!src || JSON.stringify([m.mode, m.sch, m.fail]) !== oldSig || (wasPaused && !m.paused)) m.from = now;
+      commit(); closeSheet(); toast(src ? 'Mission saved' : 'Mission created');
+      if (src && m.cal && schedSig(m) !== oldCal) setTimeout(() => toast('Update its Google Calendar event too?', {action: 'Open', fn: () => openMission(m.id), ms: 8000}), 400);
+    };
+    const del = $('#f-del', root);
+    if (del) del.onclick = async () => {
+      if (!(await ask({title: `Delete “${src.name}”?`, text: 'Its past points stay in your activity.', ok: 'Delete', danger: true}))) return;
+      const cal = src.cal;
+      S.missions = S.missions.filter(x => x.id !== src.id); commit(); closeSheet(); toast('Mission deleted');
+      if (cal && cal.id && mcpAvail && await ask({title: 'Remove its Google Calendar event too?', ok: 'Remove'})) toast(await calRemove(cal));
+    };
+  });
+}
+
+/* ---------- sheets: treats ---------- */
+function openTreat(id) {
+  const r = S.rewards.find(x => x.id === id); if (!r) return;
+  const a = limInfo(r.lim, r.log, r.total, Date.now()), ok = a.left > 0, afford = S.pts >= r.cost;
+  const status = !ok ? (r.lim.t === 'once' ? 'Already redeemed.' : `Used up. It’s back ${when(a.resets)}.`) : afford ? 'You can redeem it now.' : `You need ${num(r.cost - S.pts)} more points.`;
+  const facts = [['Costs', `${num(r.cost)} points`], ['Can be redeemed', r.lim.t === 'once' ? 'Once only' : r.lim.t === 'per' ? `Up to ${r.lim.n}× a ${r.lim.per}` : 'Any time'], ['Redeemed so far', `${r.total || 0}×`]];
+  openSheet(`<div class="grab"></div>
+  <div class="dh"><span class="emo">${esc(r.emoji)}</span><h2>${esc(r.name)}</h2></div>
+  <p class="status">${esc(status)}</p>
+  <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+  ${r.note ? `<p class="note">${esc(r.note)}</p>` : ''}
+  ${ok && afford ? `<button class="btn wide" type="button" id="d-red" style="margin-top:18px">Redeem for ${num(r.cost)} points</button>` : ''}
+  <div class="sh-actions">${UI.editor ? `<button class="btn ghost" type="button" id="d-edit">${ic('pencil')} Edit</button>` : ''}<button class="btn line" type="button" data-close>Close</button></div>`, root => {
+    const red = $('#d-red', root); if (red) red.onclick = () => { const rect = red.getBoundingClientRect(); closeSheet(); doRedeem(id, {getBoundingClientRect: () => rect}); };
+    const ed = $('#d-edit', root); if (ed) ed.onclick = () => editTreat(id);
+  });
+}
+function editTreat(id) {
+  const src = id ? S.rewards.find(x => x.id === id) : null;
+  if (!UI.editor) return toast('Turn on editor mode to change treats');
+  const F = JSON.parse(JSON.stringify(src || normReward({})));
+  openSheet(`<div class="grab"></div>
+  <h2 class="sh-t">${src ? 'Edit treat' : 'New treat'}</h2>
+  <div class="namerow"><button class="emo-btn" type="button" id="f-emo" aria-label="Choose an icon">${esc(F.emoji)}</button><input class="in" id="f-name" maxlength="60" placeholder="e.g. Bubble tea" value="${esc(F.name)}" aria-label="Treat name"></div>
+  <div id="f-emos" hidden></div>
+  <div class="f"><span class="lab">Cost in points</span>${stepper('f-cost', F.cost, 10)}</div>
+  <div class="f"><span class="lab">How often can you redeem it?</span>${segHtml('f-limt', [['none', 'No limit'], ['once', 'Once ever'], ['per', 'Limited']], F.lim.t)}
+    <div class="rowf" id="g-per"><input class="in" id="f-limn" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.lim.n)}" aria-label="How many times"><span class="hint">times a</span><select class="in" id="f-limp" aria-label="Period">${optsHtml([['day', 'day'], ['week', 'week'], ['month', 'month']], F.lim.per)}</select></div></div>
+  <div class="f"><label for="f-note">Note <span class="hint">(optional)</span></label><textarea class="in" id="f-note" maxlength="300" placeholder="Any rules for this treat?">${esc(F.note)}</textarea></div>
+  <p class="err" id="f-err" role="alert"></p>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="f-save">${src ? 'Save changes' : 'Create treat'}</button></div>
+  ${src ? `<button class="btn line wide dtext" type="button" id="f-del" style="margin-top:10px">${ic('trash')} Delete treat</button>` : ''}`, root => {
+    const upd = () => {
+      F.name = $('#f-name', root).value.trim(); F.cost = intIn($('#f-cost', root).value, 1, 1e7, 1);
+      F.lim = {t: segVal(root, 'f-limt'), n: intIn($('#f-limn', root).value, 1, 99, 1), per: $('#f-limp', root).value};
+      F.note = $('#f-note', root).value.trim();
+      $('#g-per', root).hidden = F.lim.t !== 'per';
+    };
+    bindEmoji(root, F, EMO_T); bindSteppers(root, upd); bindSegs(root, upd);
+    root.addEventListener('input', upd); root.addEventListener('change', upd); upd();
+    $('#f-save', root).onclick = () => {
+      upd();
+      if (!F.name) { $('#f-err', root).textContent = 'Give the treat a name.'; return; }
+      let r = src ? S.rewards.find(x => x.id === src.id) : null;
+      if (src && !r) { closeSheet(); return toast('This treat was deleted on another device'); }
+      if (!r) { r = normReward({}); S.rewards.push(r); }
+      Object.assign(r, {name: F.name, emoji: F.emoji, cost: F.cost, lim: F.lim, note: F.note});
+      commit(); closeSheet(); toast(src ? 'Treat saved' : 'Treat created');
+    };
+    const del = $('#f-del', root);
+    if (del) del.onclick = async () => {
+      if (!(await ask({title: `Delete “${src.name}”?`, text: 'Past redemptions stay in your activity.', ok: 'Delete', danger: true}))) return;
+      S.rewards = S.rewards.filter(x => x.id !== src.id); commit(); closeSheet(); toast('Treat deleted');
+    };
+  });
+}
+
+/* ---------- sheets: money, balances, rate ---------- */
+function openExpense() {
+  if (!ready) return loading();
+  const recent = [...new Set(allLogs().filter(e => e.k === 'expense').map(e => e.n))].slice(0, 6);
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Log an expense</h2>
+  <p class="hint">It comes off your money balance.</p>
+  <div class="f"><label for="x-amt">How much?</label><div class="bigin"><input id="x-amt" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div></div>
+  <div class="f"><label for="x-what">What was it?</label><input class="in" id="x-what" maxlength="80" autocomplete="off" placeholder="e.g. Cinema ticket">
+  ${recent.length ? `<div class="chips">${recent.map(n => `<button type="button" class="chip" data-r="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}</div>
+  <p class="hint" id="x-after" style="margin-top:14px"></p>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="x-save" disabled>Take it off</button></div>`, root => {
+    const amt = $('#x-amt', root), what = $('#x-what', root), save = $('#x-save', root), after = $('#x-after', root);
+    const upd = () => {
+      const c = parseMoney(amt.value);
+      save.disabled = !(c > 0 && what.value.trim());
+      after.innerHTML = c > 0 ? `Money left after this: <b class="${S.cents - c < 0 ? 'minus' : ''}">${esc(eurS(S.cents - c))}</b>` : `You have ${esc(eurS(S.cents))}.`;
+    };
+    root.addEventListener('input', upd);
+    root.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { what.value = b.dataset.r; upd(); } });
+    save.onclick = async () => {
+      const c = parseMoney(amt.value), n = what.value.trim();
+      if (!(c > 0) || !n) return;
+      if (S.cents - c < 0 && !(await ask({title: 'Go below zero?', text: `This takes your money to <b>${esc(eurS(S.cents - c))}</b>.`, ok: 'Log it anyway'}))) return;
+      snap(); S.cents -= c; addLog({k: 'expense', n, p: 0, c: -c});
+      commit(); closeSheet(); toast(`−${eur(c)} for ${n}`, {undo: true});
+    };
+    upd();
+  });
+}
+function openAdjust(kind) {
+  if (!UI.editor) return;
+  const isP = kind === 'pts';
+  openSheet(`<div class="grab"></div><h2 class="sh-t">${isP ? 'Set your points' : 'Set your money'}</h2>
+  <p class="hint">Change the balance directly. The change is noted in your activity.</p>
+  <div class="f"><label for="a-v">New balance</label><div class="bigin"><input id="a-v" ${isP ? 'type="number" inputmode="numeric" step="1"' : 'inputmode="decimal"'} autocomplete="off" value="${isP ? S.pts : (S.cents / 100).toFixed(2)}"><span>${isP ? 'points' : '€'}</span></div></div>
+  <div class="f"><label for="a-why">Reason <span class="hint">(optional)</span></label><input class="in" id="a-why" maxlength="80" placeholder="e.g. Birthday bonus"></div>
+  <p class="hint" id="a-diff" style="margin-top:12px"></p>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="a-save">Save</button></div>`, root => {
+    const v = $('#a-v', root), diff = $('#a-diff', root);
+    const val = () => isP ? (v.value.trim() === '' ? NaN : Math.round(+v.value)) : parseMoney(v.value);
+    const upd = () => { const n = val(); diff.textContent = Number.isFinite(n) ? (isP ? `That’s ${sgn(n - S.pts)} points.` : `That’s ${sgnEur(n - S.cents)}.`) : 'Enter a number.'; };
+    root.addEventListener('input', upd); upd();
+    $('#a-save', root).onclick = () => {
+      const n = val(); if (!Number.isFinite(n)) return;
+      const d = isP ? n - S.pts : n - S.cents;
+      if (d) {
+        if (isP) S.pts = n; else S.cents = n;
+        addLog({k: 'adjust', n: isP ? 'Points set' : 'Money set', p: isP ? d : 0, c: isP ? 0 : d, x: $('#a-why', root).value.trim() || 'Changed in editor mode'});
+        commit();
+      }
+      closeSheet(); toast('Balance saved');
+    };
+  });
+}
+function openRate() {
+  if (!UI.editor) return;
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Exchange rate</h2>
+  <p class="hint">How many points make how many euros.</p>
+  <div class="rate-form"><div class="f"><label for="r-p">Points</label><input class="in" id="r-p" type="number" inputmode="numeric" min="1" value="${S.rate.pts}"></div><span class="eqs">=</span><div class="f"><label for="r-e">Euros</label><input class="in" id="r-e" inputmode="decimal" value="${(S.rate.cents / 100).toFixed(2)}"></div></div>
+  <p class="hint" id="r-h" style="margin-top:12px"></p>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="r-save">Save rate</button></div>`, root => {
+    const read = () => ({p: intIn($('#r-p', root).value, 0, 1e7, 0), c: parseMoney($('#r-e', root).value)});
+    const upd = () => { const {p, c} = read(); $('#r-h', root).textContent = p >= 1 && c >= 1 ? `So 1,000 points are worth ${eur(Math.floor(1000 * c / p))}.` : 'Both numbers need to be above zero.'; $('#r-save', root).disabled = !(p >= 1 && c >= 1); };
+    root.addEventListener('input', upd); upd();
+    $('#r-save', root).onclick = () => { const {p, c} = read(); if (!(p >= 1 && c >= 1)) return; S.rate = {pts: p, cents: c}; commit(); closeSheet(); toast('Exchange rate saved'); };
+  });
+}
+
+/* ---------- settings, backup ---------- */
+function openSettings() {
+  const s = S.set;
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Settings</h2>
+  <div class="f"><span class="lab">Look</span>${segHtml('s-theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], s.theme)}</div>
+  ${fsOK() ? `<div class="setrow" style="margin-top:8px"><span><b>Full screen on first tap</b><small class="hint">After you open the app, your first tap hides the browser bars. Swipe back to leave full screen.</small></span><label class="sw"><input type="checkbox" id="s-fs"${autoFs() ? ' checked' : ''} aria-label="Full screen on first tap"><i></i></label></div>` : ''}
+  <div class="setrow"${fsOK() ? '' : ' style="margin-top:8px"'}><span><b>Editor mode</b><small class="hint">Create, change and delete missions and treats. Set your points, money and the exchange rate.</small></span><label class="sw"><input type="checkbox" id="s-ed"${UI.editor ? ' checked' : ''} aria-label="Editor mode"><i></i></label></div>
+  <div class="setrow"><span><b>Editor PIN</b><small class="hint">${s.pin ? 'On. Editor mode asks for your PIN.' : 'Off. Add one so editor mode isn’t one tap away.'}</small></span><button class="btn sm ghost" type="button" id="s-pin">${s.pin ? 'Change' : 'Add PIN'}</button></div>
+  <div class="f"><span class="lab">Weeks start on</span>${segHtml('s-week', [['1', 'Monday'], ['0', 'Sunday']], String(s.week))}</div>
+  <h3 class="sub-h">Your data</h3>
+  <p class="sync">${ic(LOCAL ? 'shield' : 'cloud')}<span id="s-sync">${esc(syncText())}</span></p>
+  ${LOCAL ? `<p class="hint" style="margin-top:6px">${esc(persistText())} ${esc(lastBackupText())}</p>` : ''}
+  <div class="rowf" style="margin-top:12px">${backupBtns()}${UI.editor ? '<button class="btn sm ghost" type="button" id="s-rest">Restore</button>' : ''}</div>
+  <h3 class="sub-h">How missing a mission works</h3>
+  <p class="hint">A missed mission costs its points times a multiplier. The multiplier grows exponentially with importance: 1.5× at 3, 2.5× at 6, 5× at 10.</p>
+  <div class="curve">${curveHtml(0)}</div><div class="curve-l">${Array.from({length: 10}, (_, i) => `<span>${i + 1}</span>`).join('')}</div>
+  ${UI.editor ? `<h3 class="sub-h">Start over</h3><button class="btn sm line dtext" type="button" id="s-reset">${ic('trash')} Reset everything</button>` : ''}
+  <div class="sh-actions"><button class="btn" type="button" data-close>Done</button></div>`, root => {
+    bindSegs(root, b => {
+      const g = b.parentNode.id;
+      if (g === 's-theme') { S.set.theme = b.dataset.v; commit(); }
+      if (g === 's-week') { S.set.week = +b.dataset.v; commit(); }
+    });
+    $('#s-ed', root).onchange = async e => { const want = e.target.checked, ok = await setEditor(want); if (!ok) e.target.checked = !want; else openSettings(); };
+    const sf = $('#s-fs', root);
+    if (sf) sf.onchange = e => { UI.fs = e.target.checked; saveUI(); if (UI.fs && !isFs()) { fsTried = true; enterFs(false); } };
+    $('#s-pin', root).onclick = setPin;
+    bindBackup(root);
+    const rs = $('#s-rest', root); if (rs) rs.onclick = openRestore;
+    const rz = $('#s-reset', root); if (rz) rz.onclick = resetAll;
+  });
+}
+const backupJson = () => JSON.stringify({app: 'petal-points', v: 1, at: Date.now(), S, L});
+const backupName = ext => `petal-points-backup-${ymd(Date.now())}.${ext}`;
+function markBackup() { UI.backupAt = Date.now(); saveUI(); renderBanner(); }
+const lastBackupText = () => UI.backupAt ? `Last backup: ${when(UI.backupAt)}.` : 'No backup yet.';
+function backupDue() {
+  if (!LOCAL || !(S.missions.length || S.rewards.length || Object.keys(L).length)) return false;
+  return Date.now() - Math.max(UI.backupAt || 0, UI.first || Date.now()) > 14 * DAY;
+}
+function canShareFiles() { try { return !!(navigator.canShare && navigator.canShare({files: [new File(['x'], 'x.txt', {type: 'text/plain'})]})); } catch (e) { return false; } }
+const backupBtns = () => `<button class="btn sm ghost" type="button" data-bk="dl">${ic('down')} Download backup</button>${LOCAL && canShareFiles() ? `<button class="btn sm ghost" type="button" data-bk="share">${ic('share')} Share backup</button>` : ''}<button class="btn sm ghost" type="button" data-bk="copy">${ic('copy')} Copy backup</button>`;
+function bindBackup(root) {
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-bk]'); if (!b) return;
+    if (b.dataset.bk === 'dl') downloadBackup(); else if (b.dataset.bk === 'share') shareBackup(); else copyBackup();
+  });
+}
+function openBackup() {
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Back up your data</h2>
+  <p class="hint">${LOCAL ? 'Everything lives only on this phone. A backup file gets it all back if the phone is lost or reset, or the app is removed.' : 'A backup file is a copy of all your missions, treats, balances and activity.'}</p>
+  <p class="hint" style="margin-top:8px">${esc(lastBackupText())}</p>
+  <div class="rowf" style="margin-top:14px">${backupBtns()}</div>
+  <p class="hint" style="margin-top:14px">To bring a backup back, turn on editor mode and tap Restore in Settings.</p>
+  <div class="sh-actions"><button class="btn line" type="button" data-close>Close</button></div>`, bindBackup);
+}
+async function downloadBackup() {
+  if (LOCAL) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([backupJson()], {type: 'application/json'}));
+    a.download = backupName('json'); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    markBackup(); return toast('Backup saved to your downloads');
+  }
+  const dl = await withTimeout(cap('downloads'), 4000);
+  if (!dl) return toast('Downloads aren’t available here. Use Copy backup instead.');
+  try { await dl.save({filename: backupName('json'), data: backupJson()}); markBackup(); toast('Backup saved'); }
+  catch (e) {
+    const c = e && e.code; if (c === 'declined') return;
+    toast(c === 'host_unavailable' ? 'This app can’t save files. Use Copy backup instead.' : 'Couldn’t save the file. Use Copy backup instead.');
+  }
+}
+async function shareBackup() {
+  const file = new File([backupJson()], backupName('txt'), {type: 'text/plain'});
+  try { await navigator.share({files: [file], title: 'Petal Points backup'}); markBackup(); toast('Backup shared'); }
+  catch (e) { if (!e || e.name !== 'AbortError') toast('Sharing didn’t work. Use Download backup instead.'); }
+}
+async function copyBackup() {
+  const txt = backupJson();
+  try { await navigator.clipboard.writeText(txt); markBackup(); toast('Backup copied. Paste it somewhere safe, like a note.'); }
+  catch (e) {
+    markBackup();
+    openSheet(`<div class="grab"></div><h2 class="sh-t">Your backup</h2><p class="hint">Select all of it and copy it somewhere safe.</p><textarea class="in" rows="8" readonly style="margin-top:12px">${esc(txt)}</textarea><div class="sh-actions"><button class="btn" type="button" data-close>Done</button></div>`, r => { const t = $('textarea', r); t.focus(); t.select(); });
+  }
+}
+function openRestore() {
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Restore a backup</h2><p class="hint">This replaces everything in the app with the backup.</p>
+  <div class="f"><label for="b-file">From a file</label><input class="in" id="b-file" type="file" accept=".json,application/json,text/plain"></div>
+  <div class="f"><label for="b-txt">Or paste it</label><textarea class="in" id="b-txt" rows="5"></textarea></div>
+  <p class="err" id="b-err" role="alert"></p>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="b-go">Restore</button></div>`, root => {
+    $('#b-file', root).onchange = async e => { const f = e.target.files[0]; if (f) $('#b-txt', root).value = await f.text(); };
+    $('#b-go', root).onclick = async () => {
+      let b = null; try { b = JSON.parse($('#b-txt', root).value); } catch (e) { b = null; }
+      if (!b || b.app !== 'petal-points' || !b.S) { $('#b-err', root).textContent = 'That doesn’t look like a Petal Points backup.'; return; }
+      if (!(await ask({title: 'Replace everything?', text: 'Your missions, treats, balances and activity are replaced by the backup.', ok: 'Restore', danger: true}))) return;
+      const now = Date.now(), old = Object.keys(L);
+      S = normState(b.S); L = normLogs(b.L);
+      for (const k of old) if (!L[k]) L[k] = {u: 0, e: []};
+      for (const k in L) { L[k].u = now; dirty.add('log-' + k); }
+      for (const m of S.missions) m.from = Math.max(m.from || 0, now);
+      commit(); closeSheet(); toast('Backup restored');
+    };
+  });
+}
+async function resetAll() {
+  if (!(await ask({title: 'Reset everything?', text: 'All missions, treats, balances and activity are deleted. This can’t be undone.', ok: 'Reset', danger: true}))) return;
+  const theme = S.set.theme, now = Date.now(), old = Object.keys(L);
+  S = blank(); S.set.theme = theme; L = {};
+  for (const k of old) { L[k] = {u: now, e: []}; dirty.add('log-' + k); }
+  commit(); closeSheet(); toast('Everything was reset');
+}
+function addExamples(kind) {
+  if (!UI.editor) return;
+  const today = ymd(Date.now());
+  if (kind === 'm') [
+    {name: 'Drink a glass of water', emoji: '💧', pts: 2, mode: 'any', lim: {t: 'per', n: 8, per: 'day'}},
+    {name: 'Read for 20 minutes', emoji: '📚', pts: 8, mode: 'any', lim: {t: 'per', n: 1, per: 'day'}},
+    {name: 'Morning workout', emoji: '🏃', pts: 15, mode: 'sched', sch: {rep: 'weekly', date: today, time: '07:00', days: [1, 3, 5], mday: 1, win: {n: 3, u: 'h'}}, rem: 0, warn: 30, fail: true, imp: 6},
+    {name: 'Tidy up my room', emoji: '🧹', pts: 10, mode: 'sched', sch: {rep: 'daily', date: today, time: '18:00', days: [], mday: 1, win: {n: 1, u: 'eod'}}, rem: 0, warn: 60, fail: true, imp: 3},
+    {name: 'Finish the online course', emoji: '🎓', pts: 150, mode: 'any', lim: {t: 'once', n: 1, per: 'day'}}
+  ].forEach(x => S.missions.push(normMission(x)));
+  else [
+    {name: 'Bubble tea', emoji: '🧋', cost: 60, lim: {t: 'per', n: 2, per: 'week'}},
+    {name: 'An hour of gaming', emoji: '🎮', cost: 40, lim: {t: 'per', n: 1, per: 'day'}},
+    {name: 'Sleep in on the weekend', emoji: '😴', cost: 80, lim: {t: 'per', n: 1, per: 'week'}},
+    {name: 'Buy something nice', emoji: '🛍️', cost: 500, lim: {t: 'per', n: 1, per: 'month'}}
+  ].forEach(x => S.rewards.push(normReward(x)));
+  commit(); toast('Examples added. Tap one to change or delete it.');
+}
+
+/* ---------- clock: misses and in-app reminders ---------- */
+function showAway(fails) {
+  const total = fails.reduce((a, f) => a + f.pen, 0);
+  openSheet(`<div class="grab"></div><h2 class="sh-t">While you were away</h2>
+  <p>${fails.length === 1 ? 'You missed a deadline.' : `You missed ${fails.length} deadlines.`} That cost <b class="minus">${esc(num(total))} points</b>.</p>
+  <ul class="away">${fails.slice(0, 12).map(f => `<li><span class="emo">${esc(f.m.emoji)}</span><span>${esc(f.m.name)}<small>Due ${esc(when(f.e))}</small></span><b class="minus">−${esc(num(f.pen))}</b></li>`).join('')}</ul>
+  <div class="sh-actions"><button class="btn" type="button" data-close>OK</button></div>`);
+}
+function remind(now) {
+  let fired = false;
+  const hit = (key, t, text, m) => {
+    if (sent[key] || now < t || now - t > 15 * MIN) return;
+    sent[key] = now; fired = true;
+    toast(`${m.emoji} ${text}`, {action: 'View', fn: () => openMission(m.id), ms: 9000});
+    try { if (navigator.vibrate) navigator.vibrate(120); } catch (e) { /* not allowed here */ }
+  };
+  for (const m of S.missions) {
+    if (m.mode !== 'sched' || m.paused) continue;
+    const i = schedInfo(m, now);
+    if (m.rem >= 0) for (const o of [i.cur, i.next]) if (o && !m.occ[o.s]) hit(`${m.id}:${o.s}:r`, o.s - m.rem * MIN, o.s > now ? `${m.name} opens ${when(o.s, now)}` : `Time for ${m.name}`, m);
+    if (m.warn > 0 && i.cur && i.cur.open && !m.occ[i.cur.s]) hit(`${m.id}:${i.cur.s}:w`, i.cur.e - m.warn * MIN, `${dur(i.cur.e - now)} left for ${m.name}`, m);
+  }
+  if (fired) {
+    for (const k in sent) if (now - sent[k] > 3 * DAY) delete sent[k];
+    try { localStorage.setItem(LS_SENT, JSON.stringify(sent)); } catch (e) { /* this device only */ }
+  }
+}
+function tick() {
+  if (!ready) return;
+  const now = Date.now(), fails = processFails(now);
+  if (fails.length) {
+    commit();
+    if (away) showAway(fails);
+    else if (fails.length === 1) toast(`${fails[0].m.emoji} ${fails[0].m.name} ran out of time. −${num(fails[0].pen)} points`, {ms: 8000});
+    else toast(`${fails.length} deadlines missed. −${num(fails.reduce((a, f) => a + f.pen, 0))} points`, {ms: 8000});
+  } else render();
+  away = false;
+  remind(now);
+  if (dirty.size && synced && !flushing) queueFlush();
+}
+function becomeReady() {
+  if (ready) return;
+  ready = true; away = true;
+  tick();
+  cap('mcp').then(m => { mcpAvail = !!m; }).catch(() => { mcpAvail = false; });
+}
+
+/* ---------- phone app (local build): install, protect storage, work offline ---------- */
+let installEvt = null, persisted = null;
+const installed = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+const persistText = () => persisted === true ? 'Protected from automatic cleanup.' : persisted === false ? 'Not protected from automatic cleanup yet. Installing the app usually fixes that.' : '';
+async function keepStorage() {
+  try {
+    if (!(navigator.storage && navigator.storage.persist)) return;
+    persisted = await navigator.storage.persisted();
+    if (!persisted) persisted = await navigator.storage.persist();
+  } catch (e) { persisted = null; }
+}
+async function doInstall() {
+  const ev = installEvt;
+  if (!ev) return toast('In Chrome’s menu, tap “Add to home screen”, then “Install”.');
+  installEvt = null; renderBanner();
+  try { await ev.prompt(); } catch (e) { /* the browser declined */ }
+}
+if (LOCAL) {
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderBanner(); });
+  window.addEventListener('appinstalled', () => { installEvt = null; renderBanner(); toast('Installed. Open Petal Points from your home screen.'); keepStorage(); });
+}
+
+/* ---------- full screen (this device) ---------- */
+const fsOK = () => !installed() && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const autoFs = () => UI.fs ?? matchMedia('(pointer: coarse)').matches;
+let fsTried = false;
+async function enterFs(quiet) {
+  const el = document.documentElement;
+  try {
+    if (el.requestFullscreen) await el.requestFullscreen({navigationUI: 'hide'});
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    else throw new Error('unsupported');
+  } catch (e) { if (!quiet) toast('Full screen isn’t available here. Open Petal Points in Chrome instead.'); }
+}
+async function exitFs() {
+  try { if (document.exitFullscreen) await document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (e) { /* already left */ }
+}
+function fsIcon() {
+  const b = $('#fs'), on = isFs();
+  b.hidden = !fsOK();
+  document.body.classList.toggle('fs-btn', !b.hidden);
+  b.innerHTML = ic(on ? 'shrink' : 'expand');
+  b.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen');
+}
+$('#fs').onclick = () => { fsTried = true; if (isFs()) exitFs(); else enterFs(false); };
+document.addEventListener('fullscreenchange', fsIcon);
+document.addEventListener('webkitfullscreenchange', fsIcon);
+// The first tap after opening the app switches to full screen (browsers only allow it after a tap).
+document.addEventListener('click', e => {
+  if (fsTried || isFs() || !fsOK() || !autoFs() || e.target.closest('#fs')) return;
+  fsTried = true; enterFs(true);
+}, true);
+
+/* ---------- navigation and events ---------- */
+function go(t, setHash = true) {
+  if (!TABS.includes(t)) t = 'hub';
+  const changed = t !== tab; tab = t;
+  TABS.forEach(x => { $('#v-' + x).hidden = x !== t; });
+  $$('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === t ? 'page' : 'false'));
+  if (setHash && location.hash.slice(1) !== t) { try { location.hash = t; } catch (e) { /* hash not allowed */ } }
+  render();
+  if (changed) window.scrollTo(0, 0);
+}
+$$('.tabs button').forEach(b => b.addEventListener('click', () => go(b.dataset.tab)));
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.includes(h) && h !== tab) go(h, false); });
+document.addEventListener('click', e => {
+  if (!e.target.closest('.swipe')) closeSwipes();
+  const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const k = a.dataset.act;
+  if (k === 'install') doInstall();
+  else if (k === 'backup') openBackup();
+  else if (k === 'editor-on') setEditor(true);
+  else if (k === 'new-m') editMission();
+  else if (k === 'new-t') editTreat();
+  else if (k === 'ex-m') addExamples('m');
+  else if (k === 'ex-t') addExamples('t');
+});
+$('#m-list').addEventListener('click', e => {
+  if (swipeClick(e)) return;
+  const d = e.target.closest('[data-do]'); if (d) return doMission(d.dataset.do, d);
+  const o = e.target.closest('[data-open]'); if (o) openMission(o.dataset.open);
+});
+bindSwipe($('#m-list'));
+bindSwipe($('#t-list'));
+$('#next').addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openMission(o.dataset.open); });
+$('#t-list').addEventListener('click', e => {
+  if (swipeClick(e)) return;
+  const r = e.target.closest('[data-redeem]'); if (r) return doRedeem(r.dataset.redeem, r);
+  const o = e.target.closest('[data-topen]'); if (o) openTreat(o.dataset.topen);
+});
+$('#gear').onclick = openSettings;
+$('#edit-pill').onclick = () => setEditor(false);
+$('#fab').onclick = () => tab === 'treats' ? editTreat() : editMission();
+$('#expense').onclick = openExpense;
+$('#go-ex').onclick = () => go('exchange');
+$('#edit-pts').onclick = () => openAdjust('pts');
+$('#edit-money').onclick = () => openAdjust('money');
+$('#edit-rate').onclick = openRate;
+$('#act-f').addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  actF = b.dataset.f; actN = 25;
+  $$('#act-f .chip').forEach(c => c.setAttribute('aria-pressed', String(c === b)));
+  renderActivity();
+});
+$('#act-more').onclick = () => { actN += 25; renderActivity(); };
+$('#ex-in').addEventListener('input', exPreview);
+$('#ex-q').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; $('#ex-in').value = Math.max(0, Math.floor(S.pts * +b.dataset.q)); exPreview(); });
+$('#ex-go').onclick = doExchange;
+$('#sheet .scrim').addEventListener('click', closeSheet);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#dlg').hidden) closeSheet(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (!isFs()) fsTried = false; // coming back to the app: the next tap may go full screen again
+  if (hiddenAt && Date.now() - hiddenAt > 10 * MIN) away = true;
+  tick();
+});
+
+/* ---------- start ---------- */
+function start(hot) {
+  loadLocal();
+  if (hot && hot.S && (+hot.S.u || 0) > S.u) { S = normState(hot.S); L = normLogs(hot.L); }
+  try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({S, L})); } catch (e) { /* not offered here */ }
+  const h = location.hash.slice(1);
+  go(TABS.includes(h) ? h : 'hub', false);
+  fsIcon();
+  if (LOCAL) {
+    keepStorage();
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { /* works online without it */ });
+  }
+  connect();
+  setInterval(tick, 20000);
+}
+if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples};
+const H = window.claude && window.claude.hot;
+if (H && typeof H.ready === 'function') H.ready(start); else start((H && H.data) || {});
+}
+</script>
+</body>
+</html>
