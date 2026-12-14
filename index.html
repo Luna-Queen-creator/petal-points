@@ -147,6 +147,7 @@ select.in{appearance:none;-webkit-appearance:none;padding-right:38px;background:
 input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0}
 .pen{margin-top:10px;font-weight:700}
 .stwarn{margin-top:8px;color:var(--warn);font-weight:700}.stwarn:empty{display:none}
+.ulrow select.in{flex:1 0 100%}.ulrow [data-ulrm]{margin-left:auto}
 .calc{margin-top:10px;border-radius:16px;background:var(--soft);padding:0 14px}
 .calc[open]{padding-bottom:14px}
 .calc summary{list-style:none;min-height:46px;display:flex;align-items:center;gap:10px;font-weight:700;color:var(--hi);cursor:pointer}
@@ -515,7 +516,10 @@ const curveHtml = sel => Array.from({length: 10}, (_, i) => `<i class="${i + 1 =
 
 /* ---------- state ---------- */
 const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], groups: [], set: {theme: 'auto', pin: '', week: 1}});
-const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, grp: null, st: {on: false, imp: 3, u: 'day', q: 1, g: 1, w: 1, b: 1, brk: 'reset', k: 1, cap: 5}, sk: null, made: Date.now()});
+const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, grp: null, st: {on: false, imp: 3, u: 'day', q: 1, g: 1, w: 1, b: 1, brk: 'reset', k: 1, cap: 5}, sk: null, ul: defUL(), lk: defLK(), hid: false, hz: null, made: Date.now()});
+/* Follow-up missions: locked until other missions are done often enough. */
+const defUL = () => ({on: false, src: [], stk: false, mode: 'add', dl: {on: false, n: 5, per: 'day', pen: 0, lock: true}, own: false, old: false});
+const defLK = () => ({open: false, at: null, base: {}, start: false, dlDone: false});
 const defReward = () => ({id: uid(), name: '', emoji: '🍫', cost: 50, note: '', lim: {t: 'none', n: 1, per: 'week'}, rep: {on: false, imp: 3, mode: 'step', k: 1, n: 1, per: 'day'}, rs: null, grp: null, log: [], total: 0, made: Date.now()});
 /* Pricing by time and effort: minutes × how hard it is (Easy ×1, Normal ×2, Hard ×3, Very hard ×5). */
 const EFFORT = [[1, 'Easy'], [2, 'Normal'], [3, 'Hard'], [5, 'Very hard']];
@@ -526,6 +530,17 @@ function normMission(x) {
   x = x || {};
   const m = Object.assign(defMission(), x);
   m.calc = normCalc(m.calc);
+  const ux = x.ul || {};
+  m.ul = Object.assign(defUL(), ux); m.ul.dl = Object.assign(defUL().dl, ux.dl);
+  m.ul.on = !!m.ul.on; m.ul.stk = !!m.ul.stk; m.ul.own = !!m.ul.own; m.ul.old = !!m.ul.old;
+  if (!['add', 'replace'].includes(m.ul.mode)) m.ul.mode = 'add';
+  m.ul.src = (Array.isArray(m.ul.src) ? m.ul.src : []).filter(v => v && v.id && v.id !== m.id).map(v => ({id: String(v.id), n: intIn(v.n, 1, 9999, 10)}))
+    .filter((v, i, a) => a.findIndex(w => w.id === v.id) === i);
+  m.ul.dl.on = !!m.ul.dl.on; m.ul.dl.lock = !!m.ul.dl.lock; m.ul.dl.n = intIn(m.ul.dl.n, 1, 99, 5); m.ul.dl.pen = intIn(m.ul.dl.pen, 0, 1e7, 0);
+  if (!['day', 'week', 'month'].includes(m.ul.dl.per)) m.ul.dl.per = 'day';
+  m.lk = Object.assign(defLK(), m.lk && typeof m.lk === 'object' ? m.lk : {});
+  m.lk.open = !!m.lk.open; m.lk.start = !!m.lk.start; m.lk.dlDone = !!m.lk.dlDone; if (!m.lk.base || typeof m.lk.base !== 'object') m.lk.base = {};
+  m.hid = !!m.hid; m.hz = m.hz || null;
   m.lim = Object.assign(defMission().lim, x.lim);
   m.sch = Object.assign(defMission().sch, x.sch);
   m.sch.win = Object.assign({n: 2, u: 'h'}, x.sch && x.sch.win);
@@ -645,7 +660,7 @@ function occsEnding(m, a, b) {
 function processFails(now) {
   const res = [];
   for (const m of S.missions) {
-    if (m.mode !== 'sched' || !m.fail || m.paused) continue;
+    if (m.mode !== 'sched' || !m.fail || m.paused || hiddenM(m)) continue;
     const from = Math.max(m.from || 0, now - 45 * DAY);
     for (const [s, e] of occsEnding(m, from, now)) {
       if (m.occ[s]) continue;
@@ -656,6 +671,85 @@ function processFails(now) {
     }
   }
   return res;
+}
+/* ---------- follow-up missions: unlocking and locking again ---------- */
+const mById = id => S.missions.find(x => x.id === id) || null;
+const lockedM = m => !!(m.ul && m.ul.on && !m.lk.open);
+// The unlocked follow-up mission that took this one's place, if any.
+const replacedBy = m => S.missions.find(x => x !== m && x.ul && x.ul.on && x.lk.open && x.ul.mode === 'replace' && x.ul.src.some(v => v.id === m.id)) || null;
+// Hidden in normal use: still locked, or replaced by a follow-up. It can't be done, fail or remind, and its streak waits.
+const hiddenM = m => lockedM(m) || !!replacedBy(m);
+// How far along the unlock is: times done since it last locked, and whether each streak is going.
+function lockProgress(m, now) {
+  const rows = m.ul.src.map(v => {
+    const x = mById(v.id), have = x ? Math.max(0, (x.total || 0) - (m.lk.base[v.id] || 0)) : 0;
+    return {x, need: v.n, have, ok: !!x && have >= v.n, run: !!x && !!(x.st && x.st.on) && streakRun(x, now) > 0};
+  });
+  return {rows, ready: rows.length > 0 && rows.every(r => r.ok && (!m.ul.stk || r.run))};
+}
+// The streak is missed once it has gone long enough without counting that its "if you don't do it" rule applies.
+function streakBroken(m, now) {
+  const s = m.sk; if (!m.st || !m.st.on || !s) return false;
+  const a = s.qa !== undefined && s.qa != null ? s.qa : s.at;
+  return periodsBetween(m.st.u, a, now) > Math.max(m.st.w, m.st.b);
+}
+// Start it by the end of the n-th day (week, month) after the one it unlocked in.
+function dlAt(m) {
+  const d = m.ul.dl; let t = periodStart(d.per, m.lk.at || 0);
+  for (let i = 0; i <= d.n; i++) t = periodEnd(d.per, t);
+  return t;
+}
+// Missions that just got hidden pause their streak; when they come back it carries on and their schedule starts fresh.
+function syncHidden(now) {
+  for (const m of S.missions) {
+    const h = hiddenM(m);
+    if (h && !m.hid) { m.hid = true; m.hz = now; }
+    else if (!h && m.hid) {
+      if (m.sk && m.hz) { const d = Math.max(0, now - m.hz); if (m.sk.at) m.sk.at += d; if (m.sk.qa != null) m.sk.qa += d; }
+      m.hid = false; m.hz = null; m.from = now;
+    }
+  }
+}
+function unlockM(m, now) {
+  Object.assign(m.lk, {open: true, at: now, start: false, dlDone: false});
+  addLog({t: now, k: 'unlock', n: m.name, e: m.emoji, p: 0, x: '', ref: m.id});
+}
+// Locked again: earning it back takes the full count again.
+function lockM(m, now, why) {
+  const base = {};
+  for (const v of m.ul.src) { const x = mById(v.id); base[v.id] = x ? x.total || 0 : 0; }
+  Object.assign(m.lk, {open: false, at: null, start: false, dlDone: false, base});
+  addLog({t: now, k: 'lock', n: m.name, e: m.emoji, p: 0, x: why, ref: m.id});
+}
+function processLocks(now) {
+  const ev = [];
+  for (let pass = 0; pass < 4; pass++) {   // one unlock can make the next level ready too
+    let changed = false;
+    for (const m of S.missions) {
+      const u = m.ul; if (!u || !u.on || m.paused) continue;
+      if (!m.lk.open) {
+        if (lockProgress(m, now).ready) { unlockM(m, now); ev.push({k: 'unlock', m}); changed = true; }
+        continue;
+      }
+      if (hiddenM(m)) continue;   // replaced by a later level: everything waits
+      if (u.dl.on && !m.lk.start && !m.lk.dlDone && now >= dlAt(m)) {
+        const at = dlAt(m);
+        m.lk.dlDone = true;
+        if (u.dl.pen) { S.pts -= u.dl.pen; addLog({t: at, k: 'late', n: m.name, e: m.emoji, p: -u.dl.pen, x: '', ref: m.id}); }
+        ev.push({k: 'late', m, pen: u.dl.pen});
+        if (u.dl.lock) { lockM(m, now, 'not started in time'); ev.push({k: 'lock', m, why: 'not started in time'}); changed = true; }
+        continue;
+      }
+      if (u.own && m.lk.start && streakBroken(m, now)) { lockM(m, now, 'its streak broke'); ev.push({k: 'lock', m, why: 'its streak broke'}); changed = true; continue; }
+      if (u.old && u.mode === 'add') {
+        const x = u.src.map(v => mById(v.id)).find(x => x && !hiddenM(x) && streakBroken(x, now));
+        if (x) { const why = `${x.name}’s streak broke`; lockM(m, now, why); ev.push({k: 'lock', m, why}); changed = true; }
+      }
+    }
+    syncHidden(now);
+    if (!changed) break;
+  }
+  return ev;
 }
 function periodStart(per, now) {
   const d = new Date(now); d.setHours(0, 0, 0, 0);
@@ -837,7 +931,7 @@ function prune(now) {
   for (const r of S.rewards) r.log = r.log.filter(t => t >= cut2);
 }
 function commit() {
-  prune(Date.now());
+  prune(Date.now()); syncHidden(Date.now());
   if (!UI.first) { UI.first = Date.now(); saveUI(); }
   S.u = Date.now(); dirty.add('state');
   saveLocal(); queueFlush(); render();
@@ -978,6 +1072,14 @@ function undoEntry(id) {
       if (o != null) { if (m.occ[o] === 'd') delete m.occ[o]; } else dropStamp(m.log, e.t);
       m.total = Math.max(0, (m.total || 0) - 1);
       if (latest && 'sk0' in e) m.sk = e.sk0;
+      if (e.st1 && m.lk.open) m.lk.start = false;
+    }
+    for (const id of e.ul || []) {
+      const x = mById(id);
+      if (!x || !x.lk.open || x.lk.start) continue;
+      Object.assign(x.lk, {open: false, at: null, dlDone: false});
+      const k = monthKey(e.t);
+      if (L[k]) { L[k].e = L[k].e.filter(y => !(y.k === 'unlock' && y.ref === id && y.t === e.t)); L[k].u = Date.now(); dirty.add('log-' + k); }
     }
   } else {
     const r = S.rewards.find(x => x.id === e.ref);
@@ -1045,7 +1147,7 @@ function closeSheet() { hideSheet(); syncNav(); }
 function ask({title, text = '', ok = 'OK', cancel = 'Cancel', danger = false, guard = 0}) {
   return new Promise(res => {
     const d = $('#dlg');
-    d.innerHTML = `<div class="scrim"></div><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${esc(title)}</h3>${text ? `<p>${text}</p>` : ''}<div class="sh-actions"><button class="btn ghost" type="button" data-r="0">${esc(cancel)}</button><button class="btn ${danger ? 'danger' : ''}" type="button" data-r="1">${esc(ok)}</button></div></div>`;
+    d.innerHTML = `<div class="scrim"></div><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${esc(title)}</h3>${text ? `<p>${text}</p>` : ''}<div class="sh-actions">${cancel ? `<button class="btn ghost" type="button" data-r="0">${esc(cancel)}</button>` : ''}<button class="btn ${danger ? 'danger' : ''}" type="button" data-r="1">${esc(ok)}</button></div></div>`;
     d.hidden = false;
     const done = v => { dlgCancel = null; d.hidden = true; d.innerHTML = ''; res(v); syncNav(); };
     dlgCancel = () => done(false);
@@ -1199,13 +1301,13 @@ function welcomeHtml() {
 function renderNext(now) {
   const items = [];
   for (const m of S.missions) {
-    if (m.paused || m.mode !== 'sched') continue;
+    if (m.paused || m.mode !== 'sched' || hiddenM(m)) continue;
     const i = schedInfo(m, now), c = i.cur;
     if (c && c.open && !m.occ[c.s]) items.push({m, t: c.e, txt: `${dur(c.e - now)} left, due ${when(c.e, now)}`, hot: c.e - now < HOUR});
     else if (i.next && i.next.s - now < 2 * DAY) items.push({m, t: i.next.s + 1, txt: `Opens ${when(i.next.s, now)}`});
   }
   items.sort((a, b) => a.t - b.t);
-  const anyN = S.missions.filter(m => !m.paused && m.mode === 'any' && limInfo(m.lim, m.log, m.total, now).left > 0).length;
+  const anyN = S.missions.filter(m => !m.paused && !hiddenM(m) && m.mode === 'any' && limInfo(m.lim, m.log, m.total, now).left > 0).length;
   let h = items.slice(0, 4).map(x => `<button class="row-i" type="button" data-open="${esc(x.m.id)}"><span class="emo">${esc(x.m.emoji)}</span><span><b>${esc(x.m.name)}</b><small class="${x.hot ? 'hot' : ''}">${esc(x.txt)}</small></span><span class="amt" style="color:var(--hi)">+${num(rewardNow(x.m, now))}</span></button>`).join('');
   if (anyN) h += `<button class="row-i" type="button" data-go="missions"><span class="emo">${ic('sparkle')}</span><span><b>${anyN} anytime mission${anyN > 1 ? 's' : ''}</b><small>Ready whenever you are</small></span><span class="amt" style="color:var(--mute)">${ic('chev')}</span></button>`;
   $('#next').innerHTML = h || `<p class="emptyline">${S.missions.length ? 'Nothing due in the next two days.' : 'No missions yet.'}</p>`;
@@ -1217,7 +1319,7 @@ function renderWeek(now) {
   for (const e of allLogs()) {
     if (e.t < ws) break;
     if (e.k === 'done') { earn += e.p; const i = Math.round((dayStart(e.t) - ws) / DAY); if (days[i]) days[i].v += e.p; }
-    else if (e.k === 'fail') lost -= e.p;
+    else if (e.k === 'fail' || e.k === 'late') lost -= e.p;
     else if (e.k === 'redeem') treats -= e.p;
     else if (e.k === 'expense') spent -= e.c;
   }
@@ -1229,7 +1331,7 @@ function renderWeek(now) {
 }
 function actRow(e) {
   const t = fTime(e.t);
-  const sub = {done: `Mission done${e.x ? ` (${e.x})` : ''} at ${t}`, fail: `Ran out of time${e.x ? ` (${e.x})` : ''} at ${t}`, redeem: `Treat redeemed${e.x ? ` (${e.x})` : ''} at ${t}`, exchange: `${num(e.p)} points to ${eur(e.c)} at ${t}`, expense: `Expense at ${t}`, adjust: `${e.x || 'Changed in editor mode'} at ${t}`}[e.k] || t;
+  const sub = {done: `Mission done${e.x ? ` (${e.x})` : ''} at ${t}`, fail: `Ran out of time${e.x ? ` (${e.x})` : ''} at ${t}`, redeem: `Treat redeemed${e.x ? ` (${e.x})` : ''} at ${t}`, exchange: `${num(e.p)} points to ${eur(e.c)} at ${t}`, expense: `Expense at ${t}`, adjust: `${e.x || 'Changed in editor mode'} at ${t}`, unlock: `Unlocked at ${t}`, lock: `Locked again${e.x ? ` (${e.x})` : ''} at ${t}`, late: `Not started in time, due ${t}`}[e.k] || t;
   const icon = e.e ? esc(e.e) : ic(e.k === 'exchange' ? 'swap' : e.k === 'expense' ? 'receipt' : 'pencil');
   const amts = [];
   if (e.p) amts.push(`<span class="${e.p > 0 ? 'plus' : 'minus'}">${sgn(e.p)} pts</span>`);
@@ -1253,7 +1355,8 @@ function renderActivity() {
 function mRow(m, now) {
   let st = '', cls = '', can = false;
   const meta = scheduleText(m);
-  if (m.paused) { cls = 'paused'; st = 'Paused'; }
+  if (hiddenM(m)) { cls = 'paused'; st = lockedM(m) ? `🔒 ${esc(lockText(m, now))}` : `Replaced by ${esc(replacedBy(m).name)}`; }
+  else if (m.paused) { cls = 'paused'; st = 'Paused'; }
   else if (m.mode === 'sched') {
     const i = schedInfo(m, now), c = i.cur;
     if (c && c.open && !m.occ[c.s]) {
@@ -1418,24 +1521,33 @@ function missionSec(m, now) {
   if (limInfo(m.lim, m.log, m.total, now).left > 0) return ['any', m.made];
   return [m.lim.t === 'once' ? 'fin' : 'done', m.made];
 }
-const SEC_ORDER = {due: 0, any: 1, soon: 2, done: 3, fin: 4, paused: 5};
+const SEC_ORDER = {due: 0, any: 1, soon: 2, done: 3, fin: 4, paused: 5, locked: 6};
+// Where a locked follow-up mission stands, for editor mode.
+function lockText(m, now) {
+  const p = lockProgress(m, now);
+  if (!p.rows.length) return 'Locked, no mission picked to unlock it yet';
+  return 'Locked: ' + p.rows.map(r => `${r.x ? r.x.name : 'a deleted mission'} ${Math.min(r.have, r.need)} of ${r.need}${m.ul.stk && r.x && !r.run ? ' (streak not going)' : ''}`).join(', ');
+}
 function renderMissions() {
   const now = Date.now(), el = $('#m-list'), gs = S.groups.filter(x => x.kind === 'm');
   if (!S.missions.length && !gs.length) { el.innerHTML = emptyHtml('m'); $('#m-sub').textContent = 'Do them to earn points.'; return; }
-  const sec = new Map(S.missions.map(m => [m.id, missionSec(m, now)]));
+  // Locked and replaced missions only show in editor mode.
+  const hid = new Set(S.missions.filter(hiddenM).map(m => m.id)), vis = UI.editor ? S.missions : S.missions.filter(m => !hid.has(m.id));
+  const sec = new Map(S.missions.map(m => [m.id, hid.has(m.id) ? ['locked', m.made] : missionSec(m, now)]));
   const grouped = m => gs.some(x => x.id === m.grp);
   const groupsHtml = gs.map(gr => {
-    const items = S.missions.filter(m => m.grp === gr.id).sort((a, b) => { const A = sec.get(a.id), B = sec.get(b.id); return SEC_ORDER[A[0]] - SEC_ORDER[B[0]] || A[1] - B[1]; });
+    if (!UI.editor && S.missions.some(m => m.grp === gr.id) && !vis.some(m => m.grp === gr.id)) return '';
+    const items = vis.filter(m => m.grp === gr.id).sort((a, b) => { const A = sec.get(a.id), B = sec.get(b.id); return SEC_ORDER[A[0]] - SEC_ORDER[B[0]] || A[1] - B[1]; });
     const due = items.filter(m => sec.get(m.id)[0] === 'due').length, ready = items.filter(m => sec.get(m.id)[0] === 'any').length;
     const summary = `${items.length} mission${items.length === 1 ? '' : 's'}${due ? `, <span class="due">${due} due now</span>` : ''}${ready ? `, ${ready} ready` : ''}`;
     return groupBlock(gr, items, summary, list => `<div class="mlist">${list.map(m => mRow(m, now)).join('')}</div>`);
   }).join('');
-  const g = {due: [], any: [], soon: [], done: [], fin: [], paused: []};
-  for (const m of S.missions) if (!grouped(m)) { const [k, key] = sec.get(m.id); g[k].push([m, key]); }
+  const g = {due: [], any: [], soon: [], done: [], fin: [], paused: [], locked: []};
+  for (const m of vis) if (!grouped(m)) { const [k, key] = sec.get(m.id); g[k].push([m, key]); }
   for (const k in g) g[k].sort((a, b) => a[1] - b[1]);
   const block = (title, arr) => arr.length ? `<div class="sec"><h2>${title}</h2><span>${arr.length}</span></div><div class="mlist">${arr.map(([m]) => mRow(m, now)).join('')}</div>` : '';
-  el.innerHTML = (gs.length ? `<div class="grps">${groupsHtml}</div>` : '') + block('Due now', g.due) + block('Anytime', g.any) + block('Coming up', g.soon) + block('Done for now', g.done) + block('Completed', g.fin) + block('Paused', g.paused);
-  const all = [...sec.values()].map(x => x[0]), cnt = k => all.filter(x => x === k).length;
+  el.innerHTML = (gs.length ? `<div class="grps">${groupsHtml}</div>` : '') + block('Due now', g.due) + block('Anytime', g.any) + block('Coming up', g.soon) + block('Done for now', g.done) + block('Completed', g.fin) + block('Paused', g.paused) + block('Locked', g.locked);
+  const all = vis.map(m => sec.get(m.id)[0]), cnt = k => all.filter(x => x === k).length;
   const parts = [];
   if (cnt('due')) parts.push(`${cnt('due')} due now`);
   if (cnt('any')) parts.push(`${cnt('any')} to do anytime`);
@@ -1490,6 +1602,7 @@ function exPreview() {
 function doMission(id, btn) {
   if (!ready) return loading();
   const m = S.missions.find(x => x.id === id); if (!m || m.paused) return;
+  if (hiddenM(m)) return toast(lockedM(m) ? 'This mission is still locked' : 'This mission was replaced by a follow-up');
   const now = Date.now();
   let occ = null;
   if (m.mode === 'sched') {
@@ -1506,9 +1619,13 @@ function doMission(id, btn) {
   if (occ != null) { m.occ[occ] = 'd'; en.o = occ; } else { m.log.push(now); en.o = null; }
   if (on) { en.sk0 = m.sk ? Object.assign({}, m.sk) : null; m.sk = skFrom(nx, now); }
   m.total = (m.total || 0) + 1; S.pts += reward;
+  if (m.ul.on && m.lk.open && !m.lk.start) { m.lk.start = true; en.st1 = true; }
   addLog(en);
+  const ev = processLocks(now), un = ev.filter(e => e.k === 'unlock').map(e => e.m.id);
+  if (un.length) en.ul = un;   // undo locks these again
   commit(); burst(rect);
   toast(`+${num(reward)} points for ${m.name}${sx ? ` (${sx})` : ''}`, {undo: true});
+  if (ev.length) setTimeout(() => showLockEvents(ev), 700);
 }
 async function doRedeem(id, btn) {
   if (!ready) return loading();
@@ -1664,6 +1781,26 @@ function calBox(m) {
   const state = m.cal ? (stale ? 'You changed this mission since adding it, so the calendar event is out of date.' : 'It’s in your Google Calendar.') : 'This app can only remind you while it’s open. Add the mission to Google Calendar and your phone reminds you on time.';
   return `<div class="calbox"><div class="cal-h">${ic('cal')}<span><b>Phone reminders</b><small class="hint">${esc(state)}</small></span></div>${btns ? `<div class="rowf" style="margin-top:12px">${btns}</div>` : '<p class="hint" style="margin-top:10px">There’s no upcoming time to add.</p>'}<p class="hint" id="c-msg" role="status" style="margin-top:8px"></p></div>`;
 }
+// Missions that (directly or through others) need this one to unlock: picking them as its unlockers would loop.
+function dependsOn(x, id, seen = new Set()) {
+  if (!x || seen.has(x.id) || !x.ul || !x.ul.on) return false;
+  seen.add(x.id);
+  return x.ul.src.some(v => v.id === id || dependsOn(mById(v.id), id, seen));
+}
+const ulOpts = (selfId, sel) => optsHtml([['', 'Pick a mission…'], ...S.missions.filter(x => x.id !== selfId && !dependsOn(x, selfId)).map(x => [x.id, `${x.emoji} ${x.name}`])], sel);
+const ulRowHtml = (v, selfId) => `<div class="rowf ulrow" style="margin-top:8px"><select class="in" data-ulsrc aria-label="Mission that unlocks it">${ulOpts(selfId, v.id)}</select><input class="in" data-uln type="number" inputmode="numeric" min="1" max="9999" value="${esc(v.n)}" style="flex:0 0 76px" aria-label="Times"><span class="hint">times</span><button class="ibtn" type="button" data-ulrm aria-label="Remove">${ic('trash')}</button></div>`;
+// The unlock rules in plain sentences.
+function ulSummary(u) {
+  const xs = u.src.map(v => ({x: mById(v.id), n: v.n})).filter(o => o.x);
+  if (!xs.length) return 'Pick the mission that unlocks it.';
+  const one = xs.length === 1;
+  let s = `It unlocks once ${xs.map(o => `${o.x.name} is done ${o.n} time${o.n === 1 ? '' : 's'}`).join(' and ')}${u.stk ? (one ? ' while its streak is going' : ' while their streaks are going') : ''}, then ${u.mode === 'replace' ? `takes ${one ? 'its' : 'their'} place` : 'joins your missions as an extra'}.`;
+  if (u.dl.on) { const c = [u.dl.pen ? `you lose ${num(u.dl.pen)} points` : '', u.dl.lock ? 'it locks again' : ''].filter(Boolean); s += ` Start it within ${u.dl.n} ${uw(u.dl.per, u.dl.n)}${c.length ? `, or ${c.join(' and ')}` : ''}.`; }
+  const l = [u.own ? 'its own streak breaks' : '', u.old && u.mode === 'add' ? `${one ? xs[0].x.name + '’s' : 'an old mission’s'} streak breaks` : ''].filter(Boolean);
+  if (l.length) s += ` It also locks again if ${l.join(' or ')}.`;
+  if (l.length || (u.dl.on && u.dl.lock)) s += ' Once it locks again, it takes the full count again to unlock.';
+  return s;
+}
 function openMission(id) {
   const m = S.missions.find(x => x.id === id); if (!m) return;
   const now = Date.now();
@@ -1698,7 +1835,20 @@ function openMission(id) {
   } else facts.push(['Counts', limText(m.lim)]);
   if (m.calc) facts.push(['Priced as', calcText(m.calc)]);
   facts.push(['Done so far', `${m.total || 0}×` + (m.fails ? `, missed ${m.fails}×` : '')]);
+  if (m.ul.on) {
+    const pr = lockProgress(m, now), rb = m.ul.mode === 'replace' ? m.ul.src.map(v => mById(v.id)).filter(Boolean) : [];
+    facts.push(['Unlocks after', pr.rows.map(r => `${r.x ? r.x.name : 'a deleted mission'}: ${Math.min(r.have, r.need)} of ${r.need}`).join(', ') + (m.ul.stk ? ', with the streak going' : '') || 'No mission picked']);
+    facts.push(['Unlocked', m.lk.open ? `Since ${when(m.lk.at, now)}${m.ul.dl.on && !m.lk.start ? `, start it by ${when(dlAt(m) - 1, now)}` : ''}` : 'Not yet']);
+    facts.push(['When unlocked', rb.length ? `Takes the place of ${rb.map(x => x.name).join(' and ')}` : 'Joins as an extra']);
+  }
+  // On the old mission: what it leads to. Outside editor mode the new mission stays a surprise.
+  for (const x of S.missions) {
+    const v = x !== m && x.ul && x.ul.on && !x.lk.open && x.ul.src.find(w => w.id === m.id); if (!v) continue;
+    const have = Math.max(0, (m.total || 0) - (x.lk.base[m.id] || 0));
+    facts.push(['Unlocks', `${UI.editor ? x.name : 'Something new'} at ${v.n} times (${Math.min(have, v.n)} so far)${x.ul.stk ? ', with its streak going' : ''}`]);
+  }
   const lastDone = UI.editor ? lastEntry('done', m.id) : null;
+  if (hiddenM(m)) { can = false; status = lockedM(m) ? 'Locked. It shows up once it’s unlocked.' : `Replaced by ${replacedBy(m).name}. It comes back if that one locks again.`; }
   openSheet(`<div class="grab"></div>
   <div class="dh"><span class="emo">${esc(m.emoji)}</span><h2>${esc(m.name)}</h2></div>
   <p class="status">${esc(status)}</p>
@@ -1708,7 +1858,15 @@ function openMission(id) {
   ${can ? `<button class="btn wide" type="button" id="d-do" style="margin-top:18px">${ic('check')} Complete for +${num(rw)} points</button>` : ''}
   ${UI.editor ? `<div class="sh-actions"><button class="btn ghost" type="button" id="d-edit">${ic('pencil')} Edit</button><button class="btn ghost" type="button" id="d-pause">${ic(m.paused ? 'play' : 'pause')} ${m.paused ? 'Resume' : 'Pause'}</button></div>` : ''}
   ${lastDone ? `<button class="btn line wide" type="button" id="d-undo" style="margin-top:10px">${ic('undo')} Undo the last time (${esc(dayLabel(lastDone.t) === 'Today' ? fTime(lastDone.t) : fDate(lastDone.t))})</button>` : ''}
+  ${UI.editor && m.ul.on ? `<button class="btn line wide" type="button" id="d-lock" style="margin-top:10px">${m.lk.open ? '🔒 Lock it again' : '🔓 Unlock it now'}</button>` : ''}
   <div class="sh-actions"><button class="btn line" type="button" data-close>Close</button></div>`, root => {
+    const lb = $('#d-lock', root); if (lb) lb.onclick = async () => {
+      const cur = mById(id); if (!cur) return;
+      if (cur.lk.open && !(await ask({title: `Lock ${cur.name} again?`, text: 'It hides again, and unlocking it takes the full count again.', ok: 'Lock it'}))) return;
+      snap(); const t = Date.now();
+      if (cur.lk.open) lockM(cur, t, 'in editor mode'); else unlockM(cur, t);
+      commit(); toast(cur.lk.open ? `${cur.name} unlocked` : `${cur.name} locked again`, {undo: true}); if (!$('#sheet').hidden) openMission(id);
+    };
     const doB = $('#d-do', root); if (doB) doB.onclick = () => { const rect = doB.getBoundingClientRect(); closeSheet(); doMission(id, {getBoundingClientRect: () => rect}); };
     const un = $('#d-undo', root); if (un) un.onclick = async () => { if (await askUndo(lastDone.id) && !$('#sheet').hidden) openMission(id); };
     const ed = $('#d-edit', root); if (ed) ed.onclick = () => editMission(id);
@@ -1771,6 +1929,28 @@ function editMission(id) {
       <p class="hint stwarn" id="f-stwarn"></p>
     </div>
   </div>
+  <div class="f failbox">
+    <label class="sw"><span class="grow">Locked until earned<small class="hint">Hidden until other missions are done often enough, like a next level.</small></span><input type="checkbox" id="f-ul"${F.ul.on ? ' checked' : ''}><i></i></label>
+    <div id="g-ul">
+      <p class="pen" id="f-ulstat" style="margin-top:4px"></p>
+      <span class="lab" style="margin-top:10px">It unlocks after</span>
+      <div id="f-ulsrc">${(F.ul.src.length ? F.ul.src : [{id: '', n: 10}]).map(v => ulRowHtml(v, F.id)).join('')}</div>
+      <button class="btn line" type="button" id="f-uladd" style="min-height:42px;margin-top:10px">${ic('plus')} Another mission</button>
+      <label class="sw" style="margin-top:8px"><span class="grow" id="f-ulstkl">Only while its streak is going</span><input type="checkbox" id="f-ulstk"${F.ul.stk ? ' checked' : ''}><i></i></label>
+      <div class="f"><span class="lab">When it unlocks</span>${segHtml('f-ulmode', [['add', 'Add as an extra'], ['replace', 'Replace the old one']], F.ul.mode)}</div>
+      <label class="sw" style="margin-top:8px"><span class="grow">It has to be started in time</span><input type="checkbox" id="f-uldl"${F.ul.dl.on ? ' checked' : ''}><i></i></label>
+      <div id="g-uldl">
+        <div class="rowf"><span class="hint">within</span><input class="in" id="f-uldln" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.ul.dl.n)}" style="flex:0 0 72px" aria-label="How many days, weeks or months"><select class="in" id="f-uldlper" aria-label="Days, weeks or months">${optsHtml([['day', 'day'], ['week', 'week'], ['month', 'month']], F.ul.dl.per)}</select></div>
+        <div class="rowf" style="margin-top:10px"><span class="hint">If not, lose</span><input class="in" id="f-uldlpen" type="number" inputmode="numeric" min="0" value="${esc(F.ul.dl.pen)}" style="flex:0 0 96px" aria-label="Points lost if not started in time"><span class="hint">points</span></div>
+        <label class="sw"><span class="grow">and lock it again</span><input type="checkbox" id="f-uldllock"${F.ul.dl.lock ? ' checked' : ''}><i></i></label>
+      </div>
+      <span class="lab" style="margin-top:12px">It also locks again if</span>
+      <label class="sw"><span class="grow">its own streak breaks</span><input type="checkbox" id="f-ulown"${F.ul.own ? ' checked' : ''}><i></i></label>
+      <label class="sw" id="r-ulold"><span class="grow" id="f-uloldl">the old mission’s streak breaks</span><input type="checkbox" id="f-ulold"${F.ul.old ? ' checked' : ''}><i></i></label>
+      <p class="pen" id="f-ulsum"></p>
+      <p class="hint stwarn" id="f-ulwarn"></p>
+    </div>
+  </div>
   <div class="f"><label for="f-note">Note <span class="hint">(optional)</span></label><textarea class="in" id="f-note" maxlength="300" placeholder="What counts as done?">${esc(F.note)}</textarea></div>
   ${src ? `<div class="setrow"><span><b>Paused</b><small class="hint">A paused mission can’t be done or missed.</small></span><label class="sw"><input type="checkbox" id="f-paused"${F.paused ? ' checked' : ''} aria-label="Paused"><i></i></label></div>` : ''}
   <p class="err" id="f-err" role="alert"></p>
@@ -1794,6 +1974,20 @@ function editMission(id) {
       F.st = {on: $('#f-st', root).checked, imp: intIn($('#f-stimp', root).value, 1, 10, 3), u: segVal(root, 'f-stu') || 'day', q: intIn($('#f-stq', root).value, 1, 99, 1), g: intIn($('#f-stg', root).value, 1, 99, 1),
         w: intIn($('#f-stw', root).value, 1, 365, 1), b: intIn($('#f-stb', root).value, 1, 365, 1),
         brk: segVal(root, 'f-stbrk') || 'reset', k: intIn($('#f-stk', root).value, 1, 30, 1), cap: intIn($('#f-stcap', root).value, 1, 30, 5)};
+      F.ul = {on: $('#f-ul', root).checked, stk: $('#f-ulstk', root).checked, mode: segVal(root, 'f-ulmode') || 'add', own: $('#f-ulown', root).checked, old: $('#f-ulold', root).checked,
+        src: $$('.ulrow', root).map(r => ({id: $('[data-ulsrc]', r).value, n: intIn($('[data-uln]', r).value, 1, 9999, 10)})).filter(v => v.id).filter((v, i, a) => a.findIndex(w => w.id === v.id) === i),
+        dl: {on: $('#f-uldl', root).checked, n: intIn($('#f-uldln', root).value, 1, 99, 5), per: $('#f-uldlper', root).value, pen: intIn($('#f-uldlpen', root).value, 0, 1e7, 0), lock: $('#f-uldllock', root).checked}};
+    };
+    // Unlock rules that can never work.
+    const ulWarn = () => {
+      const u = F.ul; if (!u.on) return '';
+      const xs = u.src.map(v => mById(v.id)).filter(Boolean);
+      const noSt = xs.find(x => !x.st.on);
+      if (u.stk && noSt) return `${noSt.name} has no streak bonus, so “only while its streak is going” can never be met.`;
+      if (u.own && !F.st.on) return 'This mission has no streak bonus, so its own streak can’t break.';
+      if (u.old && u.mode === 'add' && noSt) return `${noSt.name} has no streak bonus, so its streak can’t break.`;
+      if (u.dl.on && !u.dl.pen && !u.dl.lock) return 'Not starting in time does nothing yet. Set points to lose, or let it lock again.';
+      return '';
     };
     const winHint = () => {
       if (F.sch.rep === 'weekly' && !F.sch.days.length) return 'Pick at least one day.';
@@ -1855,6 +2049,16 @@ function editMission(id) {
       const typedB = F.st.b; F.st.b = Math.max(F.st.b, F.st.w);
       const pl = n => n === 1 ? '' : 's';
       $('#g-st', root).hidden = !F.st.on;
+      $('#g-ul', root).hidden = !F.ul.on; $('#g-uldl', root).hidden = !F.ul.dl.on; $('#r-ulold', root).hidden = F.ul.mode !== 'add';
+      const one = F.ul.src.length <= 1;
+      $('#f-ulstkl', root).textContent = one ? 'Only while its streak is going' : 'Only while their streaks are going';
+      $('#f-ulmode [data-v="replace"]', root).textContent = one ? 'Replace the old one' : 'Replace the old ones';
+      $('#f-uloldl', root).textContent = one ? 'the old mission’s streak breaks' : 'an old mission’s streak breaks';
+      $$('#f-uldlper option', root).forEach(o => { o.textContent = uw(o.value, F.ul.dl.n); });
+      const lkNow = src && src.ul.on ? src.lk : defLK(), tmpU = {ul: F.ul, lk: lkNow};
+      $('#f-ulstat', root).textContent = !F.ul.src.length ? '' : lkNow.open ? `Unlocked ${when(lkNow.at)}.` : `${lockText(tmpU, Date.now())}.`;
+      $('#f-ulsum', root).textContent = ulSummary(F.ul);
+      $('#f-ulwarn', root).textContent = ulWarn();
       $('#f-stv', root).textContent = F.st.imp;
       $('#f-stcurve', root).innerHTML = curveHtml(F.st.imp);
       const U = F.st.u, ws = S.set.week ?? 1, wdL = d => new Date(2024, 0, 7 + d).toLocaleDateString(undefined, {weekday: 'long'});
@@ -1881,9 +2085,16 @@ function editMission(id) {
     root.addEventListener('input', upd); root.addEventListener('change', upd);
     upd();
     const calcOf = bindCalc(root, 'f-pts', upd);
+    $('#f-uladd', root).onclick = () => { $('#f-ulsrc', root).insertAdjacentHTML('beforeend', ulRowHtml({id: '', n: 10}, F.id)); upd(); };
+    $('#f-ulsrc', root).addEventListener('click', e => {
+      const b = e.target.closest('[data-ulrm]'); if (!b) return;
+      const rows = $$('.ulrow', root);
+      if (rows.length > 1) b.closest('.ulrow').remove(); else $('[data-ulsrc]', rows[0]).value = '';
+      upd();
+    });
     $('#f-save', root).onclick = () => {
       upd();
-      const err = !F.name ? 'Give the mission a name.' : F.mode === 'sched' && F.sch.rep === 'weekly' && !F.sch.days.length ? 'Pick at least one day.' : F.mode === 'sched' && winHint() === 'That time has already passed.' ? 'That time has already passed. Pick a later date or time.' : '';
+      const err = !F.name ? 'Give the mission a name.' : F.ul.on && !F.ul.src.length ? 'Pick the mission that unlocks it.' : F.mode === 'sched' && F.sch.rep === 'weekly' && !F.sch.days.length ? 'Pick at least one day.' : F.mode === 'sched' && winHint() === 'That time has already passed.' ? 'That time has already passed. Pick a later date or time.' : '';
       if (err) { $('#f-err', root).textContent = err; return; }
       const now = Date.now();
       let m = src ? S.missions.find(x => x.id === src.id) : null;
@@ -1892,8 +2103,14 @@ function editMission(id) {
       if (!m) { m = normMission({}); S.missions.push(m); }
       keepGroup();
       Object.assign(m, {name: F.name, emoji: F.emoji, pts: F.pts, mode: F.mode, lim: F.lim, sch: F.sch, rem: F.rem, warn: F.warn, fail: F.fail, imp: F.imp, note: F.note, paused: !!F.paused, st: F.st, grp: F.grp || null, calc: calcOf()});
+      const wasUL = !!(src && src.ul && src.ul.on);
+      m.ul = normMission({ul: F.ul}).ul;
+      if (!m.ul.on || !wasUL) m.lk = defLK();   // newly locked: times already done count too
       if (!src || JSON.stringify([m.mode, m.sch, m.fail]) !== oldSig || (wasPaused && !m.paused)) m.from = now;
-      commit(); closeSheet(); toast(src ? 'Mission saved' : 'Mission created');
+      commit(); closeSheet();
+      const ev = processLocks(Date.now());
+      if (ev.length) { commit(); showLockEvents(ev); }
+      toast((src ? 'Mission saved' : 'Mission created') + (lockedM(m) ? '. It stays hidden until it’s unlocked' : ''));
       if (src && m.cal && schedSig(m) !== oldCal) setTimeout(() => toast('Update its Google Calendar event too?', {action: 'Open', fn: () => openMission(m.id), ms: 8000}), 400);
     };
     const del = $('#f-del', root);
@@ -2226,7 +2443,7 @@ function remind(now) {
     try { if (navigator.vibrate) navigator.vibrate(120); } catch (e) { /* not allowed here */ }
   };
   for (const m of S.missions) {
-    if (m.mode !== 'sched' || m.paused) continue;
+    if (m.mode !== 'sched' || m.paused || hiddenM(m)) continue;
     const i = schedInfo(m, now);
     if (m.rem >= 0) for (const o of [i.cur, i.next]) if (o && !m.occ[o.s]) hit(`${m.id}:${o.s}:r`, o.s - m.rem * MIN, o.s > now ? `${m.name} opens ${when(o.s, now)}` : `Time for ${m.name}`, m);
     if (m.warn > 0 && i.cur && i.cur.open && !m.occ[i.cur.s]) hit(`${m.id}:${i.cur.s}:w`, i.cur.e - m.warn * MIN, `${dur(i.cur.e - now)} left for ${m.name}`, m);
@@ -2236,9 +2453,29 @@ function remind(now) {
     try { localStorage.setItem(LS_SENT, JSON.stringify(sent)); } catch (e) { /* this device only */ }
   }
 }
+// An unlock gets a small celebration; locking again and late starts get a note.
+async function showLockEvents(ev) {
+  if (!ev.length) return;
+  const un = ev.filter(e => e.k === 'unlock'), rest = ev.filter(e => e.k !== 'unlock');
+  if (rest.length) {
+    const late = rest.find(e => e.k === 'late'), lock = rest.find(e => e.k === 'lock');
+    const e = lock || late, m = e.m;
+    let txt = lock ? `${m.emoji} ${m.name} locked again: ${lock.why}` : `${m.emoji} ${m.name} wasn’t started in time`;
+    if (late && late.pen) txt += `. −${num(late.pen)} points`;
+    if (rest.length > 2) txt += ` (and ${rest.length - 1} more changes)`;
+    toast(txt, {ms: 9000});
+  }
+  for (const e of un) {
+    const m = e.m, gone = m.ul.mode === 'replace' ? m.ul.src.map(v => mById(v.id)).filter(Boolean) : [];
+    const dl = m.ul.dl.on ? ` Start it by ${esc(when(dlAt(m) - 1))}${m.ul.dl.pen ? `, or lose ${esc(num(m.ul.dl.pen))} points` : ''}.` : '';
+    await ask({title: '🔓 New mission unlocked!', text: `<b>${esc(m.emoji)} ${esc(m.name)}</b> is now in your missions.`
+      + (gone.length ? ` It takes the place of ${gone.map(x => esc(x.name)).join(' and ')}.` : '') + dl, ok: 'Let’s go!', cancel: null});
+  }
+}
 function tick() {
   if (!ready) return;
-  const now = Date.now(), fails = processFails(now);
+  const now = Date.now(), lockEv = processLocks(now), fails = processFails(now);
+  if (lockEv.length) { commit(); showLockEvents(lockEv); }
   if (fails.length) {
     commit();
     if (away) showAway(fails);
@@ -2434,7 +2671,7 @@ function start(hot) {
   connect();
   setInterval(tick, 20000);
 }
-if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo, normCalc, calcText};
+if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo, normCalc, calcText, processLocks, lockProgress, hiddenM, lockedM, replacedBy, streakBroken, dlAt, ulSummary, lockText};
 const H = window.claude && window.claude.hot;
 if (H && typeof H.ready === 'function') H.ready(start); else start((H && H.data) || {});
 }
