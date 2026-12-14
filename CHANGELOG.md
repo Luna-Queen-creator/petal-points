@@ -2,6 +2,10 @@
 
 ## Next update (on the `next-update` branch, not live yet)
 
+Nothing yet.
+
+## 14 December 2026, second update
+
 - New: "Work it out from time and effort" in the mission and treat editors. Put in the minutes and how hard it is (Easy ×1, Normal ×2, Hard ×3, Very hard ×5), and Use fills in the points or the cost. For treats, it's how much work they're worth; fun time like gaming at Easy is 1 point a minute. The details then show how it was priced (for example "40 min × 3 (hard)"), as long as you don't change the number by hand.
 - New: follow-up missions, like levels. In the mission editor, "Locked until earned" keeps a mission hidden until other missions are done often enough (times already done count too), optionally only while their streaks are going. When it unlocks you get a little celebration, and it either joins as an extra or takes the old mission's place. Replaced missions vanish from normal use without being deleted; editor mode shows them all in a Locked section.
 - New: a follow-up can have a start deadline ("start it within 5 days"): if it isn't started in time you lose the points you set and/or it locks again. It can also lock again when its own streak breaks, or (when added as an extra) when the old mission's streak breaks. Once it locks again it takes the full count again to unlock, and a replaced mission comes back.
