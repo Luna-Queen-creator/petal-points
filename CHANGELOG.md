@@ -2,7 +2,10 @@
 
 ## Next update (on the `next-update` branch, not live yet)
 
-Nothing yet.
+- New: the repeat penalty can step down after every N days, weeks or months instead of each new one. Until then, each redeem keeps raising the price. Example for a treat you can redeem once a month, at strength 5, 1 step down for every 2 months: January 100, February 211, March 447; skip April and May costs 211 again. Existing treats keep stepping down each new day, week or month as before.
+- New: the treat editor warns when a limit means the price can never go up (for example once a month with a step down each new month) and says what to set instead.
+- New: streaks can ask for a number of times per day, week or month: "A week counts when you do it at least 3 times". The step up comes with the 3rd time, and a week with fewer counts as skipped. The mission list and details show how far along this week is (for example 1 of 3). Existing streaks keep counting a single time, as before.
+- New: the mission editor warns when a mission can never be done that often (for example limited to once a day while a day needs 2 times).
 
 ## 13 December 2026, fourth update
 

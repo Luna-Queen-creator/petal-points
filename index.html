@@ -503,8 +503,8 @@ const curveHtml = sel => Array.from({length: 10}, (_, i) => `<i class="${i + 1 =
 
 /* ---------- state ---------- */
 const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], groups: [], set: {theme: 'auto', pin: '', week: 1}});
-const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, grp: null, st: {on: false, imp: 3, u: 'day', g: 1, w: 1, b: 1, brk: 'reset', k: 1, cap: 5}, sk: null, made: Date.now()});
-const defReward = () => ({id: uid(), name: '', emoji: '🍫', cost: 50, note: '', lim: {t: 'none', n: 1, per: 'week'}, rep: {on: false, imp: 3, mode: 'step', k: 1, per: 'day'}, rs: null, grp: null, log: [], total: 0, made: Date.now()});
+const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, grp: null, st: {on: false, imp: 3, u: 'day', q: 1, g: 1, w: 1, b: 1, brk: 'reset', k: 1, cap: 5}, sk: null, made: Date.now()});
+const defReward = () => ({id: uid(), name: '', emoji: '🍫', cost: 50, note: '', lim: {t: 'none', n: 1, per: 'week'}, rep: {on: false, imp: 3, mode: 'step', k: 1, n: 1, per: 'day'}, rs: null, grp: null, log: [], total: 0, made: Date.now()});
 function normMission(x) {
   x = x || {};
   const m = Object.assign(defMission(), x);
@@ -517,7 +517,7 @@ function normMission(x) {
   m.pts = intIn(m.pts, 1, 1e6, 10); m.imp = intIn(m.imp, 1, 10, 5);
   m.st = Object.assign(defMission().st, x.st);
   m.st.imp = intIn(m.st.imp, 1, 10, 3); m.st.w = intIn(m.st.w, 1, 365, 1); m.st.b = Math.max(m.st.w, intIn(m.st.b, 1, 365, 1));
-  m.st.k = intIn(m.st.k, 1, 30, 1); m.st.cap = intIn(m.st.cap, 1, 30, 5); m.st.g = intIn(m.st.g, 1, 99, 1);
+  m.st.k = intIn(m.st.k, 1, 30, 1); m.st.cap = intIn(m.st.cap, 1, 30, 5); m.st.g = intIn(m.st.g, 1, 99, 1); m.st.q = intIn(m.st.q, 1, 99, 1);
   if (!['day', 'week', 'month'].includes(m.st.u)) m.st.u = 'day';
   if (!['stay', 'decay', 'reset'].includes(m.st.brk)) m.st.brk = 'reset';
   if (!m.sk || typeof m.sk !== 'object') m.sk = null;
@@ -529,7 +529,7 @@ function normReward(x) {
   const r = Object.assign(defReward(), x);
   r.lim = Object.assign(defReward().lim, x.lim);
   r.rep = Object.assign(defReward().rep, x.rep);
-  r.rep.imp = intIn(r.rep.imp, 1, 10, 3); r.rep.k = intIn(r.rep.k, 1, 99, 1);
+  r.rep.imp = intIn(r.rep.imp, 1, 10, 3); r.rep.k = intIn(r.rep.k, 1, 99, 1); r.rep.n = intIn(r.rep.n, 1, 99, 1);
   if (!['reset', 'step'].includes(r.rep.mode)) r.rep.mode = 'step';
   if (!['day', 'week', 'month'].includes(r.rep.per)) r.rep.per = 'day';
   if (!r.rs || typeof r.rs !== 'object') r.rs = null;
@@ -650,36 +650,57 @@ function periodEnd(per, now) {
   return d.getTime();
 }
 /* Streak bonus for missions, counted in calendar days, weeks or months (st.u).
-   Doing it again within W periods of the last time keeps it in a row; the run length is sk.r.
-   Every g periods in a row raise the reward one step (each step multiplies the normal points by the
-   strength's multiplier, rounded down), up to the top step. The first time only starts the run.
-   Skipping B whole periods: the bonus stays, drops k steps for every B periods, or resets.
-   More than once in the same period keeps the same step. */
+   A day (week, month) counts once it's done at least q times in it. Counted ones stay in a row while the
+   next counted one comes within W periods of the last; the run length is sk.r. Every g counted ones in a row
+   raise the reward one step (each step multiplies the normal points by the strength's multiplier, rounded
+   down), up to the top step. The first counted one only starts the run.
+   Skipping B whole periods (none of them counted): the bonus stays, drops k steps for every B periods, or resets.
+   Saved in sk: lvl (step as of the last counted one), r, qa (when the last counted one counted),
+   at (last time done) and c (times done in at's day, week or month). */
 const UNITW = {day: ['day', 'days'], week: ['week', 'weeks'], month: ['month', 'months']};
 const uw = (u, n) => (UNITW[u] || UNITW.day)[n === 1 ? 0 : 1];
 function streakNext(m, now) {
   const st = m.st, s = m.sk;
-  if (!st || !st.on || !s) return {lvl: 0, r: 1};
-  const p = periodsBetween(st.u, s.at, now), r0 = Math.max(1, s.r || 1);
-  if (p <= 0) return {lvl: s.lvl, r: r0};
-  let l = s.lvl, r = 1;
+  if (!st || !st.on) return {pay: 0, lvl: 0, r: 0, qa: null, c: 1};
+  const q = st.q || 1;
+  if (!s) return {pay: 0, lvl: 0, r: q <= 1 ? 1 : 0, qa: q <= 1 ? now : null, c: 1};
+  const qa = s.qa !== undefined ? s.qa : s.at;   // saved before "at least N times" existed: every time counted
+  const r0 = qa == null ? 0 : Math.max(1, s.r || 1);
+  const c = periodsBetween(st.u, s.at, now) <= 0 ? (s.c || 1) + 1 : 1;
+  const same = {lvl: s.lvl, r: r0, qa, c};
+  if (qa == null) return c >= q ? {pay: s.lvl, lvl: s.lvl, r: 1, qa: now, c} : Object.assign({pay: s.lvl}, same);
+  const p = periodsBetween(st.u, qa, now);
+  if (p <= 0) return Object.assign({pay: s.lvl}, same);   // this day (week, month) already counts
+  let l = s.lvl;
   const spans = Math.floor((p - 1) / st.b);
   if (spans >= 1) l = st.brk === 'reset' ? 0 : st.brk === 'decay' ? Math.max(0, l - st.k * spans) : l;
+  if (c < q) return Object.assign({pay: l}, same);        // not done often enough yet to count
+  let r = 1;
   if (p <= st.w) { r = r0 + 1; if ((r - 1) % st.g === 0) l = Math.min(st.cap, l + 1); }
-  return {lvl: l, r};
+  return {pay: l, lvl: l, r, qa: now, c};
 }
-const streakLevel = (m, now) => streakNext(m, now).lvl;
+const streakLevel = (m, now) => streakNext(m, now).pay;
+const skFrom = (nx, t) => ({lvl: nx.lvl, r: nx.r, qa: nx.qa, c: nx.c, at: t});
 /* How many days (weeks, months) in a row right now; 0 once the run is over. */
-const streakRun = (m, now) => m.sk && periodsBetween(m.st.u, m.sk.at, now) <= m.st.w ? Math.max(1, m.sk.r || 1) : 0;
-/* When it would first pay more than it does now, if it's done every day (week, month) from now on. */
+function streakRun(m, now) {
+  const s = m.sk; if (!s) return 0;
+  const qa = s.qa !== undefined ? s.qa : s.at;
+  return qa != null && periodsBetween(m.st.u, qa, now) <= m.st.w ? Math.max(1, s.r || 1) : 0;
+}
+/* Times done so far in this day (week, month). */
+const streakSoFar = (m, now) => m.sk && periodsBetween(m.st.u, m.sk.at, now) <= 0 ? (m.sk.c || 1) : 0;
+/* When it would first pay more than it does now, if it's done enough every day (week, month) from now on. */
 function streakNextUp(m, now) {
-  const st = m.st, base = streakLevel(m, now);
+  const st = m.st, base = streakLevel(m, now), q = st.q || 1;
   if (!st.on || base >= st.cap) return null;
   let sk = m.sk ? Object.assign({}, m.sk) : null, t = now;
   for (let i = 0; i < 120; i++) {
-    const nx = streakNext({st, sk}, t);
-    if (nx.lvl > base) return t;
-    sk = {lvl: nx.lvl, r: nx.r, at: t}; t = periodEnd(st.u, t);
+    for (let j = 0; j < q; j++) {
+      const nx = streakNext({st, sk}, t + j);
+      if (nx.pay > base) return t;
+      sk = skFrom(nx, t + j);
+    }
+    t = periodEnd(st.u, t);
   }
   return null;
 }
@@ -694,11 +715,13 @@ function streakSummary(pts, st) {
   const T = {pts, st}, U = st.u, g = st.g, W = st.w, B = Math.max(st.b, W), cap = st.cap, P = l => num(streakPts(T, Math.min(cap, l)));
   const pays = g <= 3 ? Array.from({length: Math.min(7, 2 * g + 2)}, (_, i) => P(Math.floor(i / g))).join(', ')
     : `${P(0)} for the first ${g} ${uw(U, g)}, then ${P(1)} for the next ${g}, then ${P(2)}`;
-  const rhythm = W === 1 ? (U === 'day' ? 'Do it every day' : `Do it at least once a ${U}`) : `Do it at least once every ${W} ${uw(U, W)}`;
+  const q = st.q || 1, tail = q > 1 ? ` A ${U} counts once you’ve done it ${q} times, one with fewer counts as skipped.` : '';
+  const rhythm = q > 1 ? (W === 1 ? `Do it at least ${q} times every ${U}` : `Do it at least ${q} times a ${U}, at least every ${ordinal(W)} ${U},`)
+    : W === 1 ? (U === 'day' ? 'Do it every day' : `Do it at least once a ${U}`) : `Do it at least once every ${W} ${uw(U, W)}`;
   let s = `${rhythm} and it pays ${pays}… up to ${P(cap)} points at step ${cap} (${totalMult(T, cap)}).`;
-  if (st.brk === 'stay') return s + ' Skipping never lowers it, the run just starts again.';
+  if (st.brk === 'stay') return s + ' Skipping never lowers it, the run just starts again.' + tail;
   if (B > W) s += ` Skip ${B - 1 === W ? W : `${W} to ${B - 1}`} ${uw(U, B - 1)} and it only pauses.`;
-  return s + (st.brk === 'reset' ? ` Skip ${B} ${uw(U, B)} and it starts over.` : ` For every ${B} ${uw(U, B)} you skip, it drops ${st.k} step${st.k === 1 ? '' : 's'}.`);
+  return s + (st.brk === 'reset' ? ` Skip ${B} ${uw(U, B)} and it starts over.` : ` For every ${B} ${uw(U, B)} you skip, it drops ${st.k} step${st.k === 1 ? '' : 's'}.`) + tail;
 }
 const streakPts = (m, lvl) => Math.min(1e9, Math.floor(m.pts * Math.pow(mult(m.st.imp), lvl)));
 const rewardNow = (m, now) => m.st && m.st.on ? streakPts(m, streakLevel(m, now)) : m.pts;
@@ -715,13 +738,14 @@ function periodsBetween(per, a, b) {
 function repLevel(r, now) {
   const p = r.rep, s = r.rs;
   if (!p || !p.on || !s) return 0;
-  const n = periodsBetween(p.per, s.at, now);
+  const n = Math.floor(periodsBetween(p.per, s.at, now) / (p.n || 1));   // one step down after every N days, weeks or months
   if (n <= 0) return Math.min(60, s.lvl + 1);
   return p.mode === 'reset' ? 0 : Math.max(0, s.lvl - p.k * n);
 }
 const priceAt = (r, lvl) => Math.min(1e12, Math.floor(r.cost * Math.pow(mult(r.rep.imp), lvl)));
 const priceNow = (r, now) => r.rep && r.rep.on ? priceAt(r, repLevel(r, now)) : r.cost;
-const repText = p => p.mode === 'reset' ? `Back to normal each new ${p.per}` : `${p.k} step${p.k === 1 ? '' : 's'} down each new ${p.per}`;
+const repText = p => (p.n || 1) === 1 ? (p.mode === 'reset' ? `Back to normal each new ${p.per}` : `${p.k} step${p.k === 1 ? '' : 's'} down each new ${p.per}`)
+  : p.mode === 'reset' ? `Back to normal after ${p.n} ${p.per}s without it` : `${p.k} step${p.k === 1 ? '' : 's'} down for every ${p.n} ${p.per}s without it`;
 function limInfo(lim, log, total, now) {
   if (lim.t === 'once') return {left: total > 0 ? 0 : 1, used: total > 0 ? 1 : 0};
   if (lim.t === 'per') { const ps = periodStart(lim.per, now), used = log.filter(t => t >= ps).length; return {used, left: Math.max(0, lim.n - used), resets: periodEnd(lim.per, now)}; }
@@ -1212,8 +1236,9 @@ function mRow(m, now) {
     else { cls = 'done'; st = m.lim.t === 'once' ? 'Completed' : `Done ${perWord[m.lim.per]}, back ${esc(when(a.resets, now))}`; }
   }
   const sl = m.st && m.st.on ? streakLevel(m, now) : 0, run = m.st && m.st.on ? streakRun(m, now) : 0;
-  const runTxt = run > 1 ? `${run} ${uw(m.st.u, run)} in a row` : '';
-  if (sl || runTxt) st += `${st ? '<br>' : ''}<span class="stk">${sl ? `${runTxt ? runTxt + ', s' : 'Streak s'}tep ${sl} (${esc(totalMult(m, sl))})` : runTxt}</span>`;
+  const runTxt = run > 1 ? `${run} ${uw(m.st.u, run)} in a row` : '', Q = m.st && m.st.on ? m.st.q || 1 : 1, so = Q > 1 ? streakSoFar(m, now) : 0;
+  const bits = [runTxt, sl ? `${runTxt ? 'step' : 'Streak step'} ${sl} (${esc(totalMult(m, sl))})` : '', Q > 1 && so < Q ? `${so} of ${Q} ${m.st.u === 'day' ? 'today' : 'this ' + m.st.u}` : ''].filter(Boolean);
+  if (bits.length) st += `${st ? '<br>' : ''}<span class="stk">${bits.join(', ')}</span>`;
   return swWrap('m', m, `<article class="m sw-row ${cls}"><button class="open" type="button" data-open="${esc(m.id)}"><span class="emo">${esc(m.emoji)}</span><span><b class="mt">${esc(m.name)}</b><span class="meta">${esc(meta)}</span>${st ? `<span class="st">${st}</span>` : ''}</span></button>
   <div class="side"><span class="pts">+${num(rewardNow(m, now))}</span><button class="do" type="button" data-do="${esc(m.id)}" aria-label="Complete ${esc(m.name)}"${can ? '' : ' disabled'}>${ic('check')}</button></div></article>`);
 }
@@ -1433,13 +1458,13 @@ function doMission(id, btn) {
     occ = i.cur.s;
   } else if (limInfo(m.lim, m.log, m.total, now).left <= 0) return toast('Limit reached for now');
   const rect = btn && btn.getBoundingClientRect();
-  const on = !!(m.st && m.st.on), nx = on ? streakNext(m, now) : {lvl: 0, r: 1}, lvl = nx.lvl;
+  const on = !!(m.st && m.st.on), nx = on ? streakNext(m, now) : {pay: 0}, lvl = nx.pay;
   const reward = on ? streakPts(m, lvl) : m.pts, sx = lvl ? `streak ${totalMult(m, lvl)}` : '';
   snap();
   // What undo needs later: the schedule round it filled and the streak as it was before.
   const en = {t: now, k: 'done', n: m.name, e: m.emoji, p: reward, x: sx, ref: m.id};
   if (occ != null) { m.occ[occ] = 'd'; en.o = occ; } else { m.log.push(now); en.o = null; }
-  if (on) { en.sk0 = m.sk ? Object.assign({}, m.sk) : null; m.sk = {lvl, r: nx.r, at: now}; }
+  if (on) { en.sk0 = m.sk ? Object.assign({}, m.sk) : null; m.sk = skFrom(nx, now); }
   m.total = (m.total || 0) + 1; S.pts += reward;
   addLog(en);
   commit(); burst(rect);
@@ -1618,10 +1643,13 @@ function openMission(id) {
   const facts = [['Earns', `+${num(rw)} points${rw > m.pts ? ` (normally ${num(m.pts)})` : ''}`]];
   if (m.st.on) {
     const st = m.st, U = st.u, run = streakRun(m, now), up = streakNextUp(m, now);
-    facts.push(['Streak bonus', `step ${sl} of ${st.cap}, ${totalMult(m, sl)}`], ['In a row now', `${run} ${uw(U, run)}`],
-      ['Next step up', sl >= st.cap ? 'Top step reached' : up != null ? `${periodWord(U, up, now)}, if you keep it going` : 'Not in sight'],
-      ['Steps up', `after every ${st.g} ${uw(U, st.g)} in a row`], ['Counts as in a row', st.w === 1 ? `if done again by the end of the next ${U}` : `if done again within ${st.w} ${uw(U, st.w)}`],
-      [`Not done for ${st.b} ${uw(U, st.b)}`, st.brk === 'reset' ? 'Bonus resets' : st.brk === 'decay' ? `Bonus drops ${st.k} step${st.k === 1 ? '' : 's'}` : 'Bonus stays']);
+    const Q = st.q || 1, again = Q > 1 ? 'counted again' : 'done again';
+    facts.push(['Streak bonus', `step ${sl} of ${st.cap}, ${totalMult(m, sl)}`], ['In a row now', `${run} ${uw(U, run)}`]);
+    if (Q > 1) facts.push([U === 'day' ? 'Today so far' : `This ${U} so far`, `${streakSoFar(m, now)} of ${Q} times`]);
+    facts.push(['Next step up', sl >= st.cap ? 'Top step reached' : up != null ? `${periodWord(U, up, now)}, if you keep it going` : 'Not in sight']);
+    if (Q > 1) facts.push([`A ${U} counts`, `with ${Q} times or more`]);
+    facts.push(['Steps up', `after every ${st.g} ${uw(U, st.g)} in a row`], ['Counts as in a row', st.w === 1 ? `if ${again} by the end of the next ${U}` : `if ${again} within ${st.w} ${uw(U, st.w)}`],
+      [`${Q > 1 ? 'Not counted' : 'Not done'} for ${st.b} ${uw(U, st.b)}`, st.brk === 'reset' ? 'Bonus resets' : st.brk === 'decay' ? `Bonus drops ${st.k} step${st.k === 1 ? '' : 's'}` : 'Bonus stays']);
   }
   if (m.mode === 'sched') {
     facts.push(['Schedule', scheduleText(m)], ['Time to finish', cap1(winText(m))], ['Reminder', remText(m.rem)]);
@@ -1691,10 +1719,11 @@ function editMission(id) {
       <div class="curve" id="f-stcurve"></div>
       <div class="curve-l">${Array.from({length: 10}, (_, i) => `<span>${i + 1}</span>`).join('')}</div>
       <div class="f"><span class="lab">Count it in</span>${segHtml('f-stu', [['day', 'Days'], ['week', 'Weeks'], ['month', 'Months']], F.st.u)}<p class="hint" id="f-stuh"></p></div>
+      <div class="f"><label for="f-stq" id="f-stql">A day counts when you do it at least</label><div class="rowf"><input class="in" id="f-stq" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.st.q)}" style="flex:0 0 84px"><span class="hint" id="f-stqh"></span></div></div>
       <div class="f"><label for="f-stg">It steps up after every</label><div class="rowf"><input class="in" id="f-stg" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.st.g)}" style="flex:0 0 84px"><span class="hint" id="f-stgl"></span></div></div>
-      <div class="f"><label for="f-stw">It counts as in a row if you do it again within</label><div class="rowf"><input class="in" id="f-stw" type="number" inputmode="numeric" min="1" max="365" value="${esc(F.st.w)}" style="flex:0 0 84px"><span class="hint" id="f-stwl"></span></div><p class="hint" id="f-stwh"></p></div>
+      <div class="f"><label for="f-stw" id="f-stwlab">It counts as in a row if you do it again within</label><div class="rowf"><input class="in" id="f-stw" type="number" inputmode="numeric" min="1" max="365" value="${esc(F.st.w)}" style="flex:0 0 84px"><span class="hint" id="f-stwl"></span></div><p class="hint" id="f-stwh"></p></div>
       <div class="f"><label for="f-stcap">It stops growing at step</label><input class="in" id="f-stcap" type="number" inputmode="numeric" min="1" max="30" value="${esc(F.st.cap)}" style="max-width:110px"></div>
-      <div class="f"><label for="f-stb">If you don’t do it for</label><div class="rowf"><input class="in" id="f-stb" type="number" inputmode="numeric" min="1" max="365" value="${esc(F.st.b)}" style="flex:0 0 84px"><span class="hint" id="f-stbl"></span></div>
+      <div class="f"><label for="f-stb" id="f-stblab">If you don’t do it for</label><div class="rowf"><input class="in" id="f-stb" type="number" inputmode="numeric" min="1" max="365" value="${esc(F.st.b)}" style="flex:0 0 84px"><span class="hint" id="f-stbl"></span></div>
         ${segHtml('f-stbrk', [['stay', 'It stays'], ['decay', 'Steps down'], ['reset', 'Resets']], F.st.brk)}
         <div class="rowf" id="g-stk" style="margin-top:10px"><input class="in" id="f-stk" type="number" inputmode="numeric" min="1" max="30" value="${esc(F.st.k)}" style="flex:0 0 84px" aria-label="Steps down"><span class="hint" id="f-stkl"></span></div></div>
       <p class="pen" id="f-stex"></p>
@@ -1721,7 +1750,7 @@ function editMission(id) {
       F.fail = $('#f-fail', root).checked; F.imp = intIn($('#f-imp', root).value, 1, 10, 5);
       F.note = $('#f-note', root).value.trim();
       const p = $('#f-paused', root); if (p) F.paused = p.checked;
-      F.st = {on: $('#f-st', root).checked, imp: intIn($('#f-stimp', root).value, 1, 10, 3), u: segVal(root, 'f-stu') || 'day', g: intIn($('#f-stg', root).value, 1, 99, 1),
+      F.st = {on: $('#f-st', root).checked, imp: intIn($('#f-stimp', root).value, 1, 10, 3), u: segVal(root, 'f-stu') || 'day', q: intIn($('#f-stq', root).value, 1, 99, 1), g: intIn($('#f-stg', root).value, 1, 99, 1),
         w: intIn($('#f-stw', root).value, 1, 365, 1), b: intIn($('#f-stb', root).value, 1, 365, 1),
         brk: segVal(root, 'f-stbrk') || 'reset', k: intIn($('#f-stk', root).value, 1, 30, 1), cap: intIn($('#f-stcap', root).value, 1, 30, 5)};
     };
@@ -1734,8 +1763,23 @@ function editMission(id) {
       return n != null ? `Next one opens ${when(n, now)}, due ${when(endOf(tmp, n), now)}.` : 'That time has already passed.';
     };
     // A streak that this mission's rhythm can never keep going.
+    // Most times it can be done in one day, week or month.
+    const maxIn = () => {
+      const U = F.st.u, len = {day: 1, week: 7, month: 28};
+      if (F.mode === 'sched') {
+        const r = F.sch.rep;
+        if (r === 'once' || r === 'monthly') return 1;
+        if (r === 'daily') return len[U];
+        return U === 'day' ? 1 : (U === 'week' ? 1 : 4) * F.sch.days.length;
+      }
+      if (F.lim.t === 'once') return 1;
+      if (F.lim.t === 'per') return F.lim.n * Math.max(1, Math.floor(len[U] / len[F.lim.per]));
+      return Infinity;
+    };
     const stWarn = () => {
-      const U = F.st.u, W = F.st.w;
+      const U = F.st.u, W = F.st.w, mx = maxIn();
+      if (F.st.q > mx && mx > 1) return `It can be done at most ${mx} times a ${U}, so no ${U} can reach ${F.st.q}.`;
+      if (F.st.q > mx && !(F.mode === 'sched' && F.sch.rep === 'once') && F.lim.t !== 'once') return `It can be done only once a ${U}, so no ${U} can reach ${F.st.q}.`;
       if (F.mode === 'sched') {
         if (F.sch.rep === 'once') return 'It only happens once, so a streak can’t build up.';
         if (F.sch.rep === 'monthly' && (U === 'day' ? W < 31 : U === 'week' && W < 5)) return 'It comes once a month, so count the streak in months.';
@@ -1773,10 +1817,16 @@ function editMission(id) {
       $('#f-stv', root).textContent = F.st.imp;
       $('#f-stcurve', root).innerHTML = curveHtml(F.st.imp);
       const U = F.st.u, ws = S.set.week ?? 1, wdL = d => new Date(2024, 0, 7 + d).toLocaleDateString(undefined, {weekday: 'long'});
-      $('#f-stuh', root).textContent = U === 'week' ? `A week runs ${wdL(ws)} to ${wdL((ws + 6) % 7)}. More than once a week counts once.` : U === 'month' ? 'Calendar months. More than once a month counts once.' : 'More than once a day counts once.';
+      const Q = F.st.q, extra = Q === 1 ? `More than once a ${U} counts once.` : `More than ${Q} times a ${U} doesn’t count extra.`;
+      $('#f-stuh', root).textContent = (U === 'week' ? `A week runs ${wdL(ws)} to ${wdL((ws + 6) % 7)}. ` : U === 'month' ? 'Calendar months. ' : '') + extra;
+      $('#f-stql', root).textContent = `A ${U} counts when you do it at least`;
+      $('#f-stqh', root).textContent = Q === 1 ? 'time' : 'times';
+      $('#f-stblab', root).textContent = Q === 1 ? 'If you don’t do it for' : 'If it doesn’t count for';
+      $('#f-stwlab', root).textContent = Q === 1 ? 'It counts as in a row if you do it again within' : `It counts as in a row if the next ${U} that counts comes within`;
       $('#f-stgl', root).textContent = `${uw(U, F.st.g)} in a row`;
       $('#f-stwl', root).textContent = uw(U, F.st.w);
-      $('#f-stwh', root).textContent = F.st.w === 1 ? `So by the end of the next ${U} at the latest.` : `So you can skip up to ${F.st.w - 1} ${uw(U, F.st.w - 1)} in between.`;
+      $('#f-stwh', root).textContent = Q > 1 ? (F.st.w === 1 ? `So every ${U} needs its ${Q} times, no gaps.` : `So up to ${F.st.w - 1} ${uw(U, F.st.w - 1)} in between can fall short.`)
+        : F.st.w === 1 ? `So by the end of the next ${U} at the latest.` : `So you can skip up to ${F.st.w - 1} ${uw(U, F.st.w - 1)} in between.`;
       $('#f-stbl', root).textContent = `${uw(U, typedB)}, the bonus:`;
       $('#g-stk', root).hidden = F.st.brk !== 'decay';
       $('#f-stkl', root).textContent = `step${pl(F.st.k)} down for every ${F.st.b} ${uw(U, F.st.b)} without it`;
@@ -1856,27 +1906,44 @@ function editTreat(id) {
       <div class="curve" id="f-repcurve"></div>
       <div class="curve-l">${Array.from({length: 10}, (_, i) => `<span>${i + 1}</span>`).join('')}</div>
       <div class="f"><span class="lab">How the penalty goes away</span>${segHtml('f-repmode', [['reset', 'All at once'], ['step', 'Step by step']], F.rep.mode)}</div>
-      <div class="rowf" style="margin-top:10px"><input class="in" id="f-repk" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.rep.k)}" aria-label="Steps down" style="flex:0 0 84px"><span class="hint" id="f-repw"></span><select class="in" id="f-repper" aria-label="Period">${optsHtml([['day', 'day'], ['week', 'week'], ['month', 'month']], F.rep.per)}</select></div>
+      <div class="rowf" id="g-repk" style="margin-top:10px"><input class="in" id="f-repk" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.rep.k)}" aria-label="Steps down" style="flex:0 0 84px"><span class="hint" id="f-repw"></span></div>
+      <div class="rowf" style="margin-top:10px"><span class="hint" id="f-repa"></span><input class="in" id="f-repn" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.rep.n)}" aria-label="How many days, weeks or months" style="flex:0 0 72px"><select class="in" id="f-repper" aria-label="Days, weeks or months">${optsHtml([['day', 'day'], ['week', 'week'], ['month', 'month']], F.rep.per)}</select></div>
       <p class="pen" id="f-repex"></p>
+      <p class="hint stwarn" id="f-repwarn"></p>
     </div>
   </div>
   <div class="f"><label for="f-note">Note <span class="hint">(optional)</span></label><textarea class="in" id="f-note" maxlength="300" placeholder="Any rules for this treat?">${esc(F.note)}</textarea></div>
   <p class="err" id="f-err" role="alert"></p>
   <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="f-save">${src ? 'Save changes' : 'Create treat'}</button></div>
   ${src ? `<button class="btn line wide dtext" type="button" id="f-del" style="margin-top:10px">${ic('trash')} Delete treat</button>` : ''}`, root => {
+    // A penalty that a limit of once per day, week or month never lets kick in.
+    const repWarn = () => {
+      if (F.lim.t === 'once') return 'It can be redeemed only once, so the price never goes up.';
+      if (F.lim.t !== 'per' || F.lim.n !== 1) return '';
+      const len = {day: 1, week: 7, month: 30}, per = F.rep.per;
+      if (F.rep.n * len[per] > len[F.lim.per]) return '';
+      const need = Math.floor(len[F.lim.per] / len[per]) + 1;
+      return `It can be redeemed only once a ${F.lim.per}, so it steps down before you can redeem it again and never costs more. Let it step down after ${need} ${uw(per, need)} or more.`;
+    };
     const upd = () => {
       F.name = $('#f-name', root).value.trim(); F.cost = intIn($('#f-cost', root).value, 1, 1e7, 1);
       F.lim = {t: segVal(root, 'f-limt'), n: intIn($('#f-limn', root).value, 1, 99, 1), per: $('#f-limp', root).value};
       F.note = $('#f-note', root).value.trim();
       $('#g-per', root).hidden = F.lim.t !== 'per';
-      F.rep = {on: $('#f-rep', root).checked, imp: intIn($('#f-repimp', root).value, 1, 10, 3), mode: segVal(root, 'f-repmode') || 'step', k: intIn($('#f-repk', root).value, 1, 99, 1), per: $('#f-repper', root).value};
+      F.rep = {on: $('#f-rep', root).checked, imp: intIn($('#f-repimp', root).value, 1, 10, 3), mode: segVal(root, 'f-repmode') || 'step', k: intIn($('#f-repk', root).value, 1, 99, 1),
+        n: intIn($('#f-repn', root).value, 1, 99, 1), per: $('#f-repper', root).value};
       $('#g-rep', root).hidden = !F.rep.on;
       $('#f-repv', root).textContent = F.rep.imp;
       $('#f-repcurve', root).innerHTML = curveHtml(F.rep.imp);
-      $('#f-repk', root).hidden = F.rep.mode !== 'step';
-      $('#f-repw', root).textContent = F.rep.mode === 'step' ? `step${F.rep.k === 1 ? '' : 's'} down each new` : 'Back to normal each new';
-      const R = {cost: F.cost, rep: F.rep}, p = [0, 1, 2].map(l => priceAt(R, l));
-      $('#f-repex', root).textContent = `Redeem it 3 times in a row: ${num(p[0])}, ${num(p[1])}, then ${num(p[2])} points (${multTxt(F.rep.imp)} each time). The next ${F.rep.per} it costs ${num(priceAt(R, F.rep.mode === 'reset' ? 0 : Math.max(0, 2 - F.rep.k)))}.`;
+      const N = F.rep.n, per = F.rep.per, step = F.rep.mode === 'step';
+      $('#g-repk', root).hidden = !step;
+      $('#f-repw', root).textContent = `step${F.rep.k === 1 ? '' : 's'} down`;
+      $('#f-repa', root).textContent = step ? 'for every' : 'Back to normal after';
+      $$('#f-repper option', root).forEach(o => { o.textContent = uw(o.value, N); });
+      const R = {cost: F.cost, rep: F.rep}, P = l => num(priceAt(R, l));
+      $('#f-repex', root).textContent = `Redeem it again ${N === 1 ? `in the same ${per}` : `within ${N} ${uw(per, N)} of the last time`} and it costs ${multTxt(F.rep.imp)} more each time: ${P(0)}, ${P(1)}, ${P(2)}… `
+        + `If you then leave it ${N === 1 ? `until the next ${per}` : `for ${N} ${uw(per, N)}`}, it ${step ? `costs ${P(Math.max(0, 2 - F.rep.k))}` : `is back to ${P(0)}`}.`;
+      $('#f-repwarn', root).textContent = repWarn();
     };
     bindEmoji(root, F, EMO_T); bindSteppers(root, upd); bindSegs(root, upd);
     const keepGroup = bindGroupSelect(root, F, 't');
@@ -2323,7 +2390,7 @@ function start(hot) {
   connect();
   setInterval(tick, 20000);
 }
-if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, rewardNow, streakPts, undoEntry, canUndo};
+if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo};
 const H = window.claude && window.claude.hot;
 if (H && typeof H.ready === 'function') H.ready(start); else start((H && H.data) || {});
 }
