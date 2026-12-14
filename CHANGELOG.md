@@ -2,7 +2,7 @@
 
 ## Next update (on the `next-update` branch, not live yet)
 
-Nothing yet.
+- New: "Work it out from time and effort" in the mission and treat editors. Put in the minutes and how hard it is (Easy ×1, Normal ×2, Hard ×3, Very hard ×5), and Use fills in the points or the cost. For treats, it's how much work they're worth; fun time like gaming at Easy is 1 point a minute. The details then show how it was priced (for example "40 min × 3 (hard)"), as long as you don't change the number by hand.
 
 ## 14 December 2026
 

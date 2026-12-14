@@ -147,6 +147,18 @@ select.in{appearance:none;-webkit-appearance:none;padding-right:38px;background:
 input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0}
 .pen{margin-top:10px;font-weight:700}
 .stwarn{margin-top:8px;color:var(--warn);font-weight:700}.stwarn:empty{display:none}
+.calc{margin-top:10px;border-radius:16px;background:var(--soft);padding:0 14px}
+.calc[open]{padding-bottom:14px}
+.calc summary{list-style:none;min-height:46px;display:flex;align-items:center;gap:10px;font-weight:700;color:var(--hi);cursor:pointer}
+.calc summary::-webkit-details-marker{display:none}
+.calc summary::after{content:'+';margin-left:auto;font-size:22px;line-height:1}
+.calc[open] summary::after{content:'−'}
+.calc .hint{margin:0 0 10px}
+.calc .seg{flex-wrap:wrap;margin-top:10px;background:var(--bg)}
+.calc .seg [aria-pressed=true]{background:var(--pink);color:#fff;box-shadow:none}
+.calc .seg button{flex:1 0 40%}
+.calc-out{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700;min-height:44px}
+.calc-out .btn{margin-left:auto;min-height:42px;padding:0 18px;font-size:15px;flex:none}
 .failbox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 14px 14px}
 </style>
 </head>
@@ -505,9 +517,15 @@ const curveHtml = sel => Array.from({length: 10}, (_, i) => `<i class="${i + 1 =
 const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], groups: [], set: {theme: 'auto', pin: '', week: 1}});
 const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, grp: null, st: {on: false, imp: 3, u: 'day', q: 1, g: 1, w: 1, b: 1, brk: 'reset', k: 1, cap: 5}, sk: null, made: Date.now()});
 const defReward = () => ({id: uid(), name: '', emoji: '🍫', cost: 50, note: '', lim: {t: 'none', n: 1, per: 'week'}, rep: {on: false, imp: 3, mode: 'step', k: 1, n: 1, per: 'day'}, rs: null, grp: null, log: [], total: 0, made: Date.now()});
+/* Pricing by time and effort: minutes × how hard it is (Easy ×1, Normal ×2, Hard ×3, Very hard ×5). */
+const EFFORT = [[1, 'Easy'], [2, 'Normal'], [3, 'Hard'], [5, 'Very hard']];
+const effortName = e => (EFFORT.find(x => x[0] === e) || EFFORT[1])[1];
+const normCalc = c => c && +c.min >= 1 && EFFORT.some(x => x[0] === +c.eff) ? {min: intIn(c.min, 1, 1440, 1), eff: +c.eff} : null;
+const calcText = c => `${c.min} min × ${c.eff} (${effortName(c.eff).toLowerCase()})`;
 function normMission(x) {
   x = x || {};
   const m = Object.assign(defMission(), x);
+  m.calc = normCalc(m.calc);
   m.lim = Object.assign(defMission().lim, x.lim);
   m.sch = Object.assign(defMission().sch, x.sch);
   m.sch.win = Object.assign({n: 2, u: 'h'}, x.sch && x.sch.win);
@@ -527,6 +545,7 @@ function normMission(x) {
 function normReward(x) {
   x = x || {};
   const r = Object.assign(defReward(), x);
+  r.calc = normCalc(r.calc);
   r.lim = Object.assign(defReward().lim, x.lim);
   r.rep = Object.assign(defReward().rep, x.rep);
   r.rep.imp = intIn(r.rep.imp, 1, 10, 3); r.rep.k = intIn(r.rep.k, 1, 99, 1); r.rep.n = intIn(r.rep.n, 1, 99, 1);
@@ -1075,6 +1094,27 @@ function burst(rect) {
 const segHtml = (id, items, val) => `<div class="seg" id="${id}" role="group">${items.map(([v, l]) => `<button type="button" data-v="${esc(v)}" aria-pressed="${String(v) === String(val)}">${esc(l)}</button>`).join('')}</div>`;
 const optsHtml = (items, val) => items.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(l)}</option>`).join('');
 const stepper = (id, v, step) => `<div class="step"><button type="button" data-step="-${step}" data-for="${id}" aria-label="Less">−</button><input class="in" id="${id}" type="number" inputmode="numeric" min="1" value="${esc(v)}"><button type="button" data-step="${step}" data-for="${id}" aria-label="More">+</button></div>`;
+const calcHtml = (c, open, treat) => `<details class="calc"${open ? ' open' : ''}><summary>Work it out from time and effort</summary>
+  <p class="hint">${treat ? 'How much work would make it a fair trade? For fun time like gaming, put in how long it lasts with Easy: 1 point a minute.' : 'The minutes it takes, times how hard it is for you.'}</p>
+  <div class="rowf"><input class="in" id="f-cmin" type="number" inputmode="numeric" min="1" max="1440" value="${c ? c.min : ''}" placeholder="0" aria-label="Minutes" style="flex:0 0 84px"><span class="hint">minutes</span></div>
+  ${segHtml('f-ceff', EFFORT.map(([v, l]) => [v, `${l} ×${v}`]), c ? c.eff : 2)}
+  <div class="calc-out"><span id="f-cres"></span><button class="btn" type="button" id="f-cuse">Use</button></div></details>`;
+// Fills the points (or cost) field from minutes × effort. Returns a function that gives what to keep on saving.
+function bindCalc(root, field, after) {
+  const read = () => { const mn = intIn($('#f-cmin', root).value, 0, 1440, 0), ef = +(segVal(root, 'f-ceff') || 2); return {min: mn, eff: ef, pts: mn * ef}; };
+  const show = () => {
+    const c = read(), use = $('#f-cuse', root);
+    $('#f-cres', root).textContent = c.min ? `${c.min} min × ${c.eff} = ${num(c.pts)} points` : 'Put in the minutes first.';
+    use.hidden = !c.min; use.textContent = `Use ${num(c.pts)}`;
+  };
+  root.addEventListener('input', e => { if (e.target.id === 'f-cmin') show(); });
+  root.addEventListener('click', e => {
+    if (e.target.closest('#f-ceff')) setTimeout(show);
+    if (e.target.closest('#f-cuse')) { const c = read(); if (c.pts) { $('#' + field, root).value = c.pts; after(); show(); } }
+  });
+  show();
+  return () => { const c = read(); return c.min && c.pts === +$('#' + field, root).value ? {min: c.min, eff: c.eff} : null; };
+}
 const segVal = (root, id) => { const b = $(`#${id} [aria-pressed="true"]`, root); return b ? b.dataset.v : null; };
 const REM_OPTS = [[-1, 'Off'], [0, 'When it opens'], [5, '5 min early'], [10, '10 min early'], [15, '15 min early'], [30, '30 min early'], [60, '1 hour early']];
 const WARN_OPTS = [[0, 'Off'], [15, '15 min left'], [30, '30 min left'], [60, '1 hour left'], [120, '2 hours left']];
@@ -1656,6 +1696,7 @@ function openMission(id) {
     if (m.warn) facts.push(['Last call', warnText(m.warn)]);
     facts.push(['If missed', m.fail ? `−${num(penalty(m))} points (importance ${m.imp}, ${multTxt(m.imp)})` : 'Nothing happens']);
   } else facts.push(['Counts', limText(m.lim)]);
+  if (m.calc) facts.push(['Priced as', calcText(m.calc)]);
   facts.push(['Done so far', `${m.total || 0}×` + (m.fails ? `, missed ${m.fails}×` : '')]);
   const lastDone = UI.editor ? lastEntry('done', m.id) : null;
   openSheet(`<div class="grab"></div>
@@ -1686,7 +1727,7 @@ function editMission(id) {
   <h2 class="sh-t">${src ? 'Edit mission' : 'New mission'}</h2>
   <div class="namerow"><button class="emo-btn" type="button" id="f-emo" aria-label="Choose an icon">${esc(F.emoji)}</button><input class="in" id="f-name" maxlength="60" placeholder="e.g. Morning workout" value="${esc(F.name)}" aria-label="Mission name"></div>
   <div id="f-emos" hidden></div>
-  <div class="f"><span class="lab">Points it earns</span>${stepper('f-pts', F.pts, 5)}</div>
+  <div class="f"><span class="lab">Points it earns</span>${stepper('f-pts', F.pts, 5)}${calcHtml(F.calc, !src || !!F.calc, false)}</div>
   <div class="f"><label for="f-grp">Group</label><select class="in" id="f-grp">${groupOptions('m', F.grp)}</select></div>
   <div class="f"><span class="lab">When can it be done?</span>${segHtml('f-mode', [['any', 'Anytime'], ['sched', 'On a schedule']], F.mode)}<p class="hint" id="f-mode-h"></p></div>
   <div id="g-any">
@@ -1839,6 +1880,7 @@ function editMission(id) {
     root.addEventListener('click', e => { const d = e.target.closest('#f-days button'); if (d) { d.setAttribute('aria-pressed', String(d.getAttribute('aria-pressed') !== 'true')); upd(); } });
     root.addEventListener('input', upd); root.addEventListener('change', upd);
     upd();
+    const calcOf = bindCalc(root, 'f-pts', upd);
     $('#f-save', root).onclick = () => {
       upd();
       const err = !F.name ? 'Give the mission a name.' : F.mode === 'sched' && F.sch.rep === 'weekly' && !F.sch.days.length ? 'Pick at least one day.' : F.mode === 'sched' && winHint() === 'That time has already passed.' ? 'That time has already passed. Pick a later date or time.' : '';
@@ -1849,7 +1891,7 @@ function editMission(id) {
       const oldSig = m ? JSON.stringify([m.mode, m.sch, m.fail]) : null, wasPaused = m && m.paused, oldCal = m ? schedSig(m) : null;
       if (!m) { m = normMission({}); S.missions.push(m); }
       keepGroup();
-      Object.assign(m, {name: F.name, emoji: F.emoji, pts: F.pts, mode: F.mode, lim: F.lim, sch: F.sch, rem: F.rem, warn: F.warn, fail: F.fail, imp: F.imp, note: F.note, paused: !!F.paused, st: F.st, grp: F.grp || null});
+      Object.assign(m, {name: F.name, emoji: F.emoji, pts: F.pts, mode: F.mode, lim: F.lim, sch: F.sch, rem: F.rem, warn: F.warn, fail: F.fail, imp: F.imp, note: F.note, paused: !!F.paused, st: F.st, grp: F.grp || null, calc: calcOf()});
       if (!src || JSON.stringify([m.mode, m.sch, m.fail]) !== oldSig || (wasPaused && !m.paused)) m.from = now;
       commit(); closeSheet(); toast(src ? 'Mission saved' : 'Mission created');
       if (src && m.cal && schedSig(m) !== oldCal) setTimeout(() => toast('Update its Google Calendar event too?', {action: 'Open', fn: () => openMission(m.id), ms: 8000}), 400);
@@ -1871,6 +1913,7 @@ function openTreat(id) {
   const status = !ok ? (r.lim.t === 'once' ? 'Already redeemed.' : `Used up. It’s back ${when(a.resets)}.`) : afford ? 'You can redeem it now.' : `You need ${num(price - S.pts)} more points.`;
   const facts = [[r.rep.on ? 'Costs now' : 'Costs', `${num(price)} points`]];
   if (r.rep.on) facts.push(['Normal price', `${num(r.cost)} points`], ['Repeat penalty', `${multTxt(r.rep.imp)} each time (strength ${r.rep.imp})`], ['Penalty goes away', repText(r.rep)], ['Next prices', [0, 1, 2].map(i => num(priceAt(r, lvl + i))).join(' → ')]);
+  if (r.calc) facts.push(['Worth', calcText(r.calc)]);
   facts.push(['Can be redeemed', r.lim.t === 'once' ? 'Once only' : r.lim.t === 'per' ? `Up to ${r.lim.n}× a ${r.lim.per}` : 'Any time'], ['Redeemed so far', `${r.total || 0}×`]);
   const lastRed = UI.editor ? lastEntry('redeem', r.id) : null;
   openSheet(`<div class="grab"></div>
@@ -1894,7 +1937,7 @@ function editTreat(id) {
   <h2 class="sh-t">${src ? 'Edit treat' : 'New treat'}</h2>
   <div class="namerow"><button class="emo-btn" type="button" id="f-emo" aria-label="Choose an icon">${esc(F.emoji)}</button><input class="in" id="f-name" maxlength="60" placeholder="e.g. Bubble tea" value="${esc(F.name)}" aria-label="Treat name"></div>
   <div id="f-emos" hidden></div>
-  <div class="f"><span class="lab">Cost in points</span>${stepper('f-cost', F.cost, 10)}</div>
+  <div class="f"><span class="lab">Cost in points</span>${stepper('f-cost', F.cost, 10)}${calcHtml(F.calc, !src || !!F.calc, true)}</div>
   <div class="f"><label for="f-grp">Group</label><select class="in" id="f-grp">${groupOptions('t', F.grp)}</select></div>
   <div class="f"><span class="lab">How often can you redeem it?</span>${segHtml('f-limt', [['none', 'No limit'], ['once', 'Once ever'], ['per', 'Limited']], F.lim.t)}
     <div class="rowf" id="g-per"><input class="in" id="f-limn" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.lim.n)}" aria-label="How many times"><span class="hint">times a</span><select class="in" id="f-limp" aria-label="Period">${optsHtml([['day', 'day'], ['week', 'week'], ['month', 'month']], F.lim.per)}</select></div></div>
@@ -1948,6 +1991,7 @@ function editTreat(id) {
     bindEmoji(root, F, EMO_T); bindSteppers(root, upd); bindSegs(root, upd);
     const keepGroup = bindGroupSelect(root, F, 't');
     root.addEventListener('input', upd); root.addEventListener('change', upd); upd();
+    const calcOf = bindCalc(root, 'f-cost', upd);
     $('#f-save', root).onclick = () => {
       upd();
       if (!F.name) { $('#f-err', root).textContent = 'Give the treat a name.'; return; }
@@ -1955,7 +1999,7 @@ function editTreat(id) {
       if (src && !r) { closeSheet(); return toast('This treat was deleted on another device'); }
       if (!r) { r = normReward({}); S.rewards.push(r); }
       keepGroup();
-      Object.assign(r, {name: F.name, emoji: F.emoji, cost: F.cost, lim: F.lim, rep: F.rep, note: F.note, grp: F.grp || null});
+      Object.assign(r, {name: F.name, emoji: F.emoji, cost: F.cost, lim: F.lim, rep: F.rep, note: F.note, grp: F.grp || null, calc: calcOf()});
       commit(); closeSheet(); toast(src ? 'Treat saved' : 'Treat created');
     };
     const del = $('#f-del', root);
@@ -2390,7 +2434,7 @@ function start(hot) {
   connect();
   setInterval(tick, 20000);
 }
-if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo};
+if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo, normCalc, calcText};
 const H = window.claude && window.claude.hot;
 if (H && typeof H.ready === 'function') H.ready(start); else start((H && H.data) || {});
 }
