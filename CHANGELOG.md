@@ -4,6 +4,12 @@
 
 Nothing yet.
 
+## 14 December 2026, third update
+
+- New: "Must do" missions for things that simply have to happen, like showering or feeding the cat. They give no points; instead they have to be done at least N times a day, week or month, and if a day (week, month) ends with fewer, you lose the points you set, once or for each missing time. Counting starts with the first full day (week, month) after you set it up.
+- New: a must-do can count other missions instead of being marked itself, for example "Workout at least 2× a week" counting every Leg workout or Core workout (and follow-ups that replace them). Those missions show what they count toward, and completing them says how far along it is.
+- New: must-dos that still need doing show up on the Hub with how many are done and how long is left.
+
 ## 14 December 2026, second update
 
 - New: "Work it out from time and effort" in the mission and treat editors. Put in the minutes and how hard it is (Easy ×1, Normal ×2, Hard ×3, Very hard ×5), and Use fills in the points or the cost. For treats, it's how much work they're worth; fun time like gaming at Easy is 1 point a minute. The details then show how it was priced (for example "40 min × 3 (hard)"), as long as you don't change the number by hand.

@@ -525,7 +525,7 @@ const curveHtml = sel => Array.from({length: 10}, (_, i) => `<i class="${i + 1 =
 
 /* ---------- state ---------- */
 const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], items: [], groups: [], set: {theme: 'auto', pin: '', week: 1}});
-const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, grp: null, st: {on: false, imp: 3, u: 'day', q: 1, g: 1, w: 1, b: 1, brk: 'reset', k: 1, cap: 5}, sk: null, ul: defUL(), lk: defLK(), hid: false, hz: null, made: Date.now()});
+const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, must: {n: 1, per: 'day', pen: 10, each: false, tg: []}, mchk: 0, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, grp: null, st: {on: false, imp: 3, u: 'day', q: 1, g: 1, w: 1, b: 1, brk: 'reset', k: 1, cap: 5}, sk: null, ul: defUL(), lk: defLK(), hid: false, hz: null, made: Date.now()});
 /* Follow-up missions: locked until other missions are done often enough. */
 const defUL = () => ({on: false, src: [], stk: false, mode: 'add', dl: {on: false, n: 5, per: 'day', pen: 0, lock: true}, own: false, old: false});
 const defLK = () => ({open: false, at: null, base: {}, start: false, dlDone: false});
@@ -575,7 +575,13 @@ function normMission(x) {
   if (!Array.isArray(m.sch.days)) m.sch.days = [];
   if (!Array.isArray(m.log)) m.log = [];
   if (!m.occ || typeof m.occ !== 'object') m.occ = {};
-  m.pts = intIn(m.pts, 1, 1e6, 10); m.imp = intIn(m.imp, 1, 10, 5);
+  if (!['any', 'sched', 'must'].includes(m.mode)) m.mode = 'any';
+  m.must = Object.assign(defMission().must, x.must);
+  m.must.n = intIn(m.must.n, 1, 99, 1); m.must.pen = intIn(m.must.pen, 0, 1e6, 10); m.must.each = !!m.must.each;
+  if (!['day', 'week', 'month'].includes(m.must.per)) m.must.per = 'day';
+  m.must.tg = (Array.isArray(m.must.tg) ? m.must.tg : []).map(String).filter((v, i, a) => v && v !== m.id && a.indexOf(v) === i);
+  m.mchk = +m.mchk || 0;
+  m.pts = m.mode === 'must' ? 0 : intIn(m.pts, 1, 1e6, 10); m.imp = intIn(m.imp, 1, 10, 5);
   m.st = Object.assign(defMission().st, x.st);
   m.st.imp = intIn(m.st.imp, 1, 10, 3); m.st.w = intIn(m.st.w, 1, 365, 1); m.st.b = Math.max(m.st.w, intIn(m.st.b, 1, 365, 1));
   m.st.k = intIn(m.st.k, 1, 30, 1); m.st.cap = intIn(m.st.cap, 1, 30, 5); m.st.g = intIn(m.st.g, 1, 99, 1); m.st.q = intIn(m.st.q, 1, 99, 1);
@@ -686,9 +692,47 @@ function occsEnding(m, a, b) {
   }
   return out;
 }
+/* Must-do missions give no points, but have to be done at least n times each day (week, month);
+   if a day ends with fewer, points are taken away (once, or for each missing time).
+   They're marked done themselves, or count completions of other missions picked as targets
+   (and of the follow-ups that replace those). Counting starts with the first full day after it's set up. */
+function mustIds(m) {
+  if (!m.must.tg.length) return [m.id];
+  const ids = new Set(m.must.tg);
+  for (let grew = true; grew;) { grew = false; for (const x of S.missions) if (!ids.has(x.id) && x.ul && x.ul.on && x.ul.mode === 'replace' && x.ul.src.some(v => ids.has(v.id))) { ids.add(x.id); grew = true; } }
+  return [...ids];
+}
+function doneIn(ids, a, b) {
+  let n = 0;
+  for (const k of new Set([monthKey(a), monthKey(b - 1)])) for (const e of (L[k] ? L[k].e : [])) if (e.k === 'done' && e.t >= a && e.t < b && ids.includes(e.ref)) n++;
+  return n;
+}
+const mustDone = (m, now) => doneIn(mustIds(m), periodStart(m.must.per, now), periodEnd(m.must.per, now));
+const mustPen = (m, done) => m.must.each ? m.must.pen * Math.max(0, m.must.n - done) : m.must.pen;
+const mustNames = m => m.must.tg.map(id => mById(id)).filter(Boolean).map(x => x.name);
+// The day (week, month) it was set up in doesn't count yet.
+const mustLive = (m, now) => periodStart(m.must.per, now) >= (m.from || 0);
+const NEXTW = {day: 'tomorrow', week: 'next week', month: 'next month'};
+function processMust(m, now, res) {
+  const per = m.must.per, from = Math.max(m.from || 0, now - 45 * DAY);
+  let a = periodStart(per, Math.max(from, m.mchk || 0));
+  if (a < from) a = periodEnd(per, a);   // only whole days (weeks, months) that began after it was set up
+  for (let i = 0; i < 400; i++) {
+    const b = periodEnd(per, a); if (b > now) break;
+    const done = doneIn(mustIds(m), a, b);
+    if (done < m.must.n) {
+      const pen = mustPen(m, done);
+      m.fails = (m.fails || 0) + 1; S.pts -= pen;
+      addLog({t: b, k: 'fail', n: m.name, e: m.emoji, p: -pen, x: `done ${done} of ${m.must.n}`, ref: m.id});
+      res.push({m, s: a, e: b, pen});
+    }
+    m.mchk = b; a = b;
+  }
+}
 function processFails(now) {
   const res = [];
   for (const m of S.missions) {
+    if (m.mode === 'must') { if (!m.paused && !hiddenM(m)) processMust(m, now, res); continue; }
     if (m.mode !== 'sched' || !m.fail || m.paused || hiddenM(m)) continue;
     const from = Math.max(m.from || 0, now - 45 * DAY);
     for (const [s, e] of occsEnding(m, from, now)) {
@@ -899,6 +943,7 @@ const timeTxt = hm => fTime(at(dayStart(Date.now()), hm));
 const weekOrder = () => S.set.week === 0 ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 0];
 function limText(l) { return l.t === 'once' ? 'Once only' : l.t === 'per' ? `Up to ${l.n}× a ${l.per}` : 'No limit'; }
 function scheduleText(m) {
+  if (m.mode === 'must') { const nm = mustNames(m); return `Must do, ${m.must.n}× a ${m.must.per}${nm.length ? ': ' + nm.join(' or ') : ''}`; }
   if (m.mode !== 'sched') return limText(m.lim);
   const s = m.sch, t = timeTxt(s.time);
   if (s.rep === 'once') return `Once, ${fDate(parseYmd(s.date))} at ${t}`;
@@ -1388,14 +1433,20 @@ function welcomeHtml() {
 function renderNext(now) {
   const items = [];
   for (const m of S.missions) {
-    if (m.paused || m.mode !== 'sched' || hiddenM(m)) continue;
+    if (m.paused || hiddenM(m)) continue;
+    if (m.mode === 'must') {
+      const done = mustDone(m, now), end = periodEnd(m.must.per, now);
+      if (done < m.must.n && mustLive(m, now)) items.push({m, t: end, txt: `${done} of ${m.must.n} ${perWord[m.must.per]}, ${dur(end - now)} left`, hot: end - now < 2 * HOUR, amt: `${done}/${m.must.n}`});
+      continue;
+    }
+    if (m.mode !== 'sched') continue;
     const i = schedInfo(m, now), c = i.cur;
     if (c && c.open && !m.occ[c.s]) items.push({m, t: c.e, txt: `${dur(c.e - now)} left, due ${when(c.e, now)}`, hot: c.e - now < HOUR});
     else if (i.next && i.next.s - now < 2 * DAY) items.push({m, t: i.next.s + 1, txt: `Opens ${when(i.next.s, now)}`});
   }
   items.sort((a, b) => a.t - b.t);
   const anyN = S.missions.filter(m => !m.paused && !hiddenM(m) && m.mode === 'any' && limInfo(m.lim, m.log, m.total, now).left > 0).length;
-  let h = items.slice(0, 4).map(x => `<button class="row-i" type="button" data-open="${esc(x.m.id)}"><span class="emo">${esc(x.m.emoji)}</span><span><b>${esc(x.m.name)}</b><small class="${x.hot ? 'hot' : ''}">${esc(x.txt)}</small></span><span class="amt" style="color:var(--hi)">+${num(rewardNow(x.m, now))}</span></button>`).join('');
+  let h = items.slice(0, 4).map(x => `<button class="row-i" type="button" data-open="${esc(x.m.id)}"><span class="emo">${esc(x.m.emoji)}</span><span><b>${esc(x.m.name)}</b><small class="${x.hot ? 'hot' : ''}">${esc(x.txt)}</small></span><span class="amt" style="color:var(--hi)">${x.amt || '+' + num(rewardNow(x.m, now))}</span></button>`).join('');
   if (anyN) h += `<button class="row-i" type="button" data-go="missions"><span class="emo">${ic('sparkle')}</span><span><b>${anyN} anytime mission${anyN > 1 ? 's' : ''}</b><small>Ready whenever you are</small></span><span class="amt" style="color:var(--mute)">${ic('chev')}</span></button>`;
   const on = S.items.filter(it => boostOn(it, now));
   if (on.length) h = `<button class="row-i" type="button" data-go="inventory"><span class="emo">⚡</span><span><b>Boost on: ${on.map(it => esc(it.emoji + ' ' + it.name)).join(', ')}</b><small>${esc(dur(Math.min(...on.map(it => it.bu)) - now))} left${on.length > 1 ? ' on the first to end' : ''}</small></span><span class="amt" style="color:var(--mute)">${ic('chev')}</span></button>` + h;
@@ -1447,6 +1498,13 @@ function mRow(m, now) {
   const meta = scheduleText(m);
   if (hiddenM(m)) { cls = 'paused'; st = lockedM(m) ? `🔒 ${esc(lockText(m, now))}` : `Replaced by ${esc(replacedBy(m).name)}`; }
   else if (m.paused) { cls = 'paused'; st = 'Paused'; }
+  else if (m.mode === 'must') {
+    const done = mustDone(m, now), need = m.must.n, left = periodEnd(m.must.per, now) - now, hot = left < 2 * HOUR;
+    can = !m.must.tg.length;
+    if (!mustLive(m, now)) st = `Counting starts ${NEXTW[m.must.per]}`;
+    else if (done < need) { if (hot) cls = 'urgent'; st = `<span class="${hot ? 'hot' : 'due'}">${done} of ${need} ${perWord[m.must.per]}, ${esc(dur(left))} left</span><br><span class="risk">−${num(mustPen(m, done))} if not done</span>`; }
+    else { cls = 'done'; st = `Done ${perWord[m.must.per]}${done > need ? ` (${done}×)` : ''}`; }
+  }
   else if (m.mode === 'sched') {
     const i = schedInfo(m, now), c = i.cur;
     if (c && c.open && !m.occ[c.s]) {
@@ -1474,7 +1532,7 @@ function mRow(m, now) {
   const bits = [runTxt, sl ? `${runTxt ? 'step' : 'Streak step'} ${sl} (${esc(totalMult(m, sl))})` : '', Q > 1 && so < Q ? `${so} of ${Q} ${m.st.u === 'day' ? 'today' : 'this ' + m.st.u}` : '', bp ? `⚡ +${bp}% boost` : ''].filter(Boolean);
   if (bits.length) st += `${st ? '<br>' : ''}<span class="stk">${bits.join(', ')}</span>`;
   return swWrap('m', m, `<article class="m sw-row ${cls}"><button class="open" type="button" data-open="${esc(m.id)}"><span class="emo">${esc(m.emoji)}</span><span><b class="mt">${esc(m.name)}</b><span class="meta">${esc(meta)}</span>${st ? `<span class="st">${st}</span>` : ''}</span></button>
-  <div class="side"><span class="pts">+${num(rewardNow(m, now))}</span><button class="do" type="button" data-do="${esc(m.id)}" aria-label="Complete ${esc(m.name)}"${can ? '' : ' disabled'}>${ic('check')}</button></div></article>`);
+  <div class="side"><span class="pts">${m.mode === 'must' ? `${mustDone(m, now)}/${m.must.n}` : `+${num(rewardNow(m, now))}`}</span>${m.mode === 'must' && m.must.tg.length ? '' : `<button class="do" type="button" data-do="${esc(m.id)}" aria-label="Complete ${esc(m.name)}"${can ? '' : ' disabled'}>${ic('check')}</button>`}</div></article>`);
 }
 /* groups: folders for missions and treats, listed first */
 const groupOptions = (k, sel, extra = []) => optsHtml([['', 'No group'], ...S.groups.filter(g => g.kind === k).concat(extra).map(g => [g.id, `${g.emoji} ${g.name}`]), ['__new', '+ New group…']], sel || '');
@@ -1602,6 +1660,7 @@ function emptyHtml(kind) {
 }
 function missionSec(m, now) {
   if (m.paused) return ['paused', m.made];
+  if (m.mode === 'must') return !mustLive(m, now) ? ['soon', periodEnd(m.must.per, now)] : [mustDone(m, now) < m.must.n ? 'due' : 'done', periodEnd(m.must.per, now)];
   if (m.mode === 'sched') {
     const i = schedInfo(m, now), c = i.cur;
     if (c && c.open && !m.occ[c.s]) return ['due', c.e];
@@ -1731,6 +1790,7 @@ function doMission(id, btn) {
   if (!ready) return loading();
   const m = S.missions.find(x => x.id === id); if (!m || m.paused) return;
   if (hiddenM(m)) return toast(lockedM(m) ? 'This mission is still locked' : 'This mission was replaced by a follow-up');
+  if (m.mode === 'must' && m.must.tg.length) return toast(`It counts when you complete ${mustNames(m).join(' or ')}`);
   const now = Date.now();
   let occ = null;
   if (m.mode === 'sched') {
@@ -1753,7 +1813,8 @@ function doMission(id, btn) {
   const ev = processLocks(now), un = ev.filter(e => e.k === 'unlock').map(e => e.m.id);
   if (un.length) en.ul = un;   // undo locks these again
   commit(); burst(rect);
-  toast(`+${num(reward)} points for ${m.name}${sx ? ` (${sx})` : ''}`, {undo: true});
+  const musts = S.missions.filter(x => x.mode === 'must' && !x.paused && (x === m || mustIds(x).includes(m.id))).map(x => `${x === m ? '' : x.name + ' '}${mustDone(x, now)} of ${x.must.n} ${perWord[x.must.per]}`);
+  toast(m.mode === 'must' ? `${m.emoji} ${m.name} done (${musts[0] || ''})` : `+${num(reward)} points for ${m.name}${sx ? ` (${sx})` : ''}${musts.length ? `. ${musts.join(', ')}` : ''}`, {undo: true});
   if (ev.length) setTimeout(() => showLockEvents(ev), 700);
 }
 async function doRedeem(id, btn) {
@@ -1916,6 +1977,7 @@ function dependsOn(x, id, seen = new Set()) {
   seen.add(x.id);
   return x.ul.src.some(v => v.id === id || dependsOn(mById(v.id), id, seen));
 }
+const tgRowHtml = (id, selfId) => `<div class="rowf tgrow" style="margin-top:8px"><select class="in" data-tgm aria-label="Mission that counts">${optsHtml([['', 'Pick a mission…'], ...S.missions.filter(x => x.id !== selfId && x.mode !== 'must').map(x => [x.id, `${x.emoji} ${x.name}`])], id)}</select><button class="ibtn" type="button" data-tgrm aria-label="Remove">${ic('trash')}</button></div>`;
 const bstRowHtml = v => `<div class="rowf srcrow bstrow" style="margin-top:8px"><select class="in" data-bsti aria-label="Item that boosts it">${optsHtml([['', 'Pick an item…'], ...S.items.map(it => [it.id, `${it.emoji} ${it.name}`])], v.id)}</select><span class="hint">+</span><input class="in" data-bstp type="number" inputmode="numeric" min="1" max="1000" value="${esc(v.pct)}" style="flex:0 0 76px" aria-label="Percent more points"><span class="hint">% more points</span><button class="ibtn" type="button" data-bstrm aria-label="Remove">${ic('trash')}</button></div>`;
 const ulOpts = (selfId, sel) => optsHtml([['', 'Pick a mission…'], ...S.missions.filter(x => x.id !== selfId && !dependsOn(x, selfId)).map(x => [x.id, `${x.emoji} ${x.name}`])], sel);
 const ulRowHtml = (v, selfId) => `<div class="rowf srcrow ulrow" style="margin-top:8px"><select class="in" data-ulsrc aria-label="Mission that unlocks it">${ulOpts(selfId, v.id)}</select><input class="in" data-uln type="number" inputmode="numeric" min="1" max="9999" value="${esc(v.n)}" style="flex:0 0 76px" aria-label="Times"><span class="hint">times</span><button class="ibtn" type="button" data-ulrm aria-label="Remove">${ic('trash')}</button></div>`;
@@ -1936,6 +1998,13 @@ function openMission(id) {
   const now = Date.now();
   let status, can = false;
   if (m.paused) status = 'Paused. It can’t be done or missed right now.';
+  else if (m.mode === 'must') {
+    const done = mustDone(m, now), end = periodEnd(m.must.per, now);
+    can = !m.must.tg.length;
+    status = !mustLive(m, now) ? `Counting starts ${NEXTW[m.must.per]}, so nothing can be lost ${perWord[m.must.per]}.`
+      : done < m.must.n ? `${done} of ${m.must.n} done ${perWord[m.must.per]}. ${dur(end - now)} left, until ${when(end - 1, now)}.` : `Done ${perWord[m.must.per]}. Next check ${when(end - 1, now)}.`;
+    if (m.must.tg.length) status += ' It counts when you complete ' + mustNames(m).join(' or ') + '.';
+  }
   else if (m.mode === 'sched') {
     const i = schedInfo(m, now), c = i.cur;
     if (c && c.open && !m.occ[c.s]) { can = true; status = `Open now. ${dur(c.e - now)} left, due ${when(c.e, now)}.`; }
@@ -1947,7 +2016,11 @@ function openMission(id) {
     else status = m.lim.t === 'once' ? 'Completed.' : `Limit reached. It resets ${when(a.resets, now)}.`;
   }
   const rw = rewardNow(m, now), sl = m.st.on ? streakLevel(m, now) : 0;
-  const facts = [['Earns', `+${num(rw)} points${rw > m.pts ? ` (normally ${num(m.pts)})` : ''}`]];
+  const facts = m.mode === 'must' ? [['Must be done', `${m.must.n}× a ${m.must.per}`], ['If not done', `−${num(m.must.pen)} points${m.must.each ? ' for each missing time' : ''}`]]
+    : [['Earns', `+${num(rw)} points${rw > m.pts ? ` (normally ${num(m.pts)})` : ''}`]];
+  if (m.mode === 'must' && m.must.tg.length) facts.push(['What counts', mustNames(m).join(', ') || 'No mission picked']);
+  // Must-dos this mission counts toward.
+  for (const x of S.missions) if (x.mode === 'must' && x !== m && mustIds(x).includes(m.id)) facts.push(['Counts toward', `${x.name}: ${mustDone(x, now)} of ${x.must.n} ${perWord[x.must.per]}`]);
   if (m.st.on) {
     const st = m.st, U = st.u, run = streakRun(m, now), up = streakNextUp(m, now);
     const Q = st.q || 1, again = Q > 1 ? 'counted again' : 'done again';
@@ -1962,11 +2035,11 @@ function openMission(id) {
     facts.push(['Schedule', scheduleText(m)], ['Time to finish', cap1(winText(m))], ['Reminder', remText(m.rem)]);
     if (m.warn) facts.push(['Last call', warnText(m.warn)]);
     facts.push(['If missed', m.fail ? `−${num(penalty(m))} points (importance ${m.imp}, ${multTxt(m.imp)})` : 'Nothing happens']);
-  } else facts.push(['Counts', limText(m.lim)]);
+  } else if (m.mode !== 'must') facts.push(['Counts', limText(m.lim)]);
   if (m.calc) facts.push(['Priced as', calcText(m.calc)]);
   const bl = (m.boost || []).map(v => ({v, it: itemById(v.id)})).filter(o => o.it);
   if (bl.length) facts.push(['Boosted by', bl.map(({v, it}) => `${it.emoji} ${it.name} +${v.pct}%${boostOn(it, now) ? ` (on, ${dur(it.bu - now)} left)` : ''}`).join(', ')]);
-  facts.push(['Done so far', `${m.total || 0}×` + (m.fails ? `, missed ${m.fails}×` : '')]);
+  facts.push(m.mode === 'must' && m.must.tg.length ? ['Missed so far', `${m.fails || 0}×`] : ['Done so far', `${m.total || 0}×` + (m.fails ? `, missed ${m.fails}×` : '')]);
   if (m.ul.on) {
     const pr = lockProgress(m, now), rb = m.ul.mode === 'replace' ? m.ul.src.map(v => mById(v.id)).filter(Boolean) : [];
     facts.push(['Unlocks after', pr.rows.map(r => `${r.x ? r.x.name : 'a deleted mission'}: ${Math.min(r.have, r.need)} of ${r.need}`).join(', ') + (m.ul.stk ? ', with the streak going' : '') || 'No mission picked']);
@@ -1987,7 +2060,7 @@ function openMission(id) {
   <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd${k === 'If missed' && m.fail ? ' class="minus"' : ''}>${esc(v)}</dd></div>`).join('')}</dl>
   ${m.note ? `<p class="note">${esc(m.note)}</p>` : ''}
   ${m.mode === 'sched' && !m.paused ? calBox(m) : ''}
-  ${can ? `<button class="btn wide" type="button" id="d-do" style="margin-top:18px">${ic('check')} Complete for +${num(rw)} points</button>` : ''}
+  ${can ? `<button class="btn wide" type="button" id="d-do" style="margin-top:18px">${ic('check')} ${m.mode === 'must' ? 'Mark it done' : `Complete for +${num(rw)} points`}</button>` : ''}
   ${UI.editor ? `<div class="sh-actions"><button class="btn ghost" type="button" id="d-edit">${ic('pencil')} Edit</button><button class="btn ghost" type="button" id="d-pause">${ic(m.paused ? 'play' : 'pause')} ${m.paused ? 'Resume' : 'Pause'}</button></div>` : ''}
   ${lastDone ? `<button class="btn line wide" type="button" id="d-undo" style="margin-top:10px">${ic('undo')} Undo the last time (${esc(dayLabel(lastDone.t) === 'Today' ? fTime(lastDone.t) : fDate(lastDone.t))})</button>` : ''}
   ${UI.editor && m.ul.on ? `<button class="btn line wide" type="button" id="d-lock" style="margin-top:10px">${m.lk.open ? '🔒 Lock it again' : '🔓 Unlock it now'}</button>` : ''}
@@ -2017,12 +2090,23 @@ function editMission(id) {
   <h2 class="sh-t">${src ? 'Edit mission' : 'New mission'}</h2>
   <div class="namerow"><button class="emo-btn" type="button" id="f-emo" aria-label="Choose an icon">${esc(F.emoji)}</button><input class="in" id="f-name" maxlength="60" placeholder="e.g. Morning workout" value="${esc(F.name)}" aria-label="Mission name"></div>
   <div id="f-emos" hidden></div>
-  <div class="f"><span class="lab">Points it earns</span>${stepper('f-pts', F.pts, 5)}${calcHtml(F.calc, !src || !!F.calc, false)}</div>
+  <div class="f" id="g-pts"><span class="lab">Points it earns</span>${stepper('f-pts', F.mode === 'must' ? 10 : F.pts, 5)}${calcHtml(F.calc, !src || !!F.calc, false)}</div>
   <div class="f"><label for="f-grp">Group</label><select class="in" id="f-grp">${groupOptions('m', F.grp)}</select></div>
-  <div class="f"><span class="lab">When can it be done?</span>${segHtml('f-mode', [['any', 'Anytime'], ['sched', 'On a schedule']], F.mode)}<p class="hint" id="f-mode-h"></p></div>
+  <div class="f"><span class="lab">When can it be done?</span>${segHtml('f-mode', [['any', 'Anytime'], ['sched', 'On a schedule'], ['must', 'Must do']], F.mode)}<p class="hint" id="f-mode-h"></p></div>
   <div id="g-any">
     <div class="f"><span class="lab">How often does it count?</span>${segHtml('f-limt', [['none', 'No limit'], ['once', 'Once ever'], ['per', 'Limited']], F.lim.t)}
       <div class="rowf" id="g-per"><input class="in" id="f-limn" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.lim.n)}" aria-label="How many times"><span class="hint">times a</span><select class="in" id="f-limp" aria-label="Period">${optsHtml([['day', 'day'], ['week', 'week'], ['month', 'month']], F.lim.per)}</select></div></div>
+  </div>
+  <div id="g-must">
+    <div class="f"><span class="lab">It has to be done</span><div class="rowf"><span class="hint">at least</span><input class="in" id="f-mn" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.must.n)}" style="flex:0 0 72px" aria-label="How many times"><span class="hint" id="f-mnl">time a</span><select class="in" id="f-mper" aria-label="Day, week or month">${optsHtml([['day', 'day'], ['week', 'week'], ['month', 'month']], F.must.per)}</select></div></div>
+    <div class="f"><span class="lab">What counts</span>${segHtml('f-mwho', [['self', 'Marking it done'], ['tg', 'Other missions']], F.must.tg.length ? 'tg' : 'self')}</div>
+    <div id="g-mtg">
+      <div id="f-mtg">${(F.must.tg.length ? F.must.tg : ['']).map(id => tgRowHtml(id, F.id)).join('')}</div>
+      <button class="btn line" type="button" id="f-mtgadd" style="min-height:42px;margin-top:10px">${ic('plus')} Another mission</button>
+    </div>
+    <div class="f"><label for="f-mpen">If not, you lose</label><div class="rowf"><input class="in" id="f-mpen" type="number" inputmode="numeric" min="0" value="${esc(F.must.pen)}" style="flex:0 0 96px"><span class="hint">points</span></div></div>
+    <label class="sw" id="r-mech"><span class="grow">For each missing time<small class="hint" id="f-meh"></small></span><input type="checkbox" id="f-mech"${F.must.each ? ' checked' : ''}><i></i></label>
+    <p class="pen" id="f-mex"></p>
   </div>
   <div id="g-sched">
     <div class="f"><span class="lab">Repeats</span>${segHtml('f-rep', [['once', 'Once'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']], F.sch.rep)}</div>
@@ -2042,7 +2126,7 @@ function editMission(id) {
       </div>
     </div>
   </div>
-  <div class="f failbox">
+  <div class="f failbox" id="g-stbox">
     <label class="sw"><span class="grow">Streak bonus<small class="hint">Keep doing it and it pays more each time.</small></span><input type="checkbox" id="f-st"${F.st.on ? ' checked' : ''}><i></i></label>
     <div id="g-st">
       <div class="rowf" style="margin-top:8px"><span class="lab grow">Strength</span><b id="f-stv" style="font-family:var(--disp);font-size:22px">${F.st.imp}</b></div>
@@ -2061,7 +2145,7 @@ function editMission(id) {
       <p class="hint stwarn" id="f-stwarn"></p>
     </div>
   </div>
-  <div class="f failbox">
+  <div class="f failbox" id="g-bbox">
     <span class="lab" style="margin-top:6px">Boosted by items</span>
     <p class="hint">${S.items.length ? 'While one of these items’ boost is on, this mission pays more.' : 'Items from your inventory can boost a mission. Add some first.'}</p>
     <div id="f-bst">${F.boost.map(bstRowHtml).join('')}</div>
@@ -2099,6 +2183,10 @@ function editMission(id) {
       F.name = $('#f-name', root).value.trim();
       F.pts = intIn($('#f-pts', root).value, 1, 1e6, 1);
       F.mode = segVal(root, 'f-mode');
+      const who = segVal(root, 'f-mwho') || 'self';
+      F.must = {n: intIn($('#f-mn', root).value, 1, 99, 1), per: $('#f-mper', root).value, pen: intIn($('#f-mpen', root).value, 0, 1e6, 10), each: $('#f-mech', root).checked,
+        tg: who === 'tg' ? $$('.tgrow [data-tgm]', root).map(x => x.value).filter((v, i, a) => v && a.indexOf(v) === i) : []};
+      F.mwho = who;
       F.lim = {t: segVal(root, 'f-limt'), n: intIn($('#f-limn', root).value, 1, 99, 1), per: $('#f-limp', root).value};
       F.sch.rep = segVal(root, 'f-rep');
       F.sch.days = $$('#f-days [aria-pressed="true"]', root).map(b => +b.dataset.d);
@@ -2173,8 +2261,19 @@ function editMission(id) {
       read();
       $('#g-any', root).hidden = F.mode !== 'any';
       $('#g-sched', root).hidden = F.mode !== 'sched';
+      const must = F.mode === 'must';
+      $('#g-must', root).hidden = !must; $('#g-pts', root).hidden = must; $('#g-stbox', root).hidden = must; $('#g-bbox', root).hidden = must;
+      if (must) {
+        const M = F.must, nm = M.tg.map(id => mById(id)).filter(Boolean).map(x => x.name), per = M.per;
+        $('#g-mtg', root).hidden = F.mwho !== 'tg';
+        $('#f-mnl', root).textContent = M.n === 1 ? 'time a' : 'times a';
+        $('#r-mech', root).hidden = M.n === 1;
+        $('#f-meh', root).textContent = M.each ? `Missing all ${M.n} costs ${num(M.pen * M.n)}.` : `Off: ${num(M.pen)} points once, however many are missing.`;
+        const what = F.mwho === 'tg' ? (nm.length ? `Complete ${nm.join(' or ')}` : 'Pick the missions that count') : 'Do it';
+        $('#f-mex', root).textContent = `${what} at least ${M.n === 1 ? 'once' : M.n + ' times'} a ${per}${F.mwho === 'tg' && nm.length > 1 ? ' in total' : ''}. It gives no points, but if a ${per} ends with fewer, you lose ${num(M.pen)} points${M.each && M.n > 1 ? ' for each missing time' : ''}. Counting starts with the next full ${per}.`;
+      }
       $('#g-per', root).hidden = F.lim.t !== 'per';
-      $('#f-mode-h', root).textContent = F.mode === 'any' ? 'Do it whenever you like.' : 'It opens at a set time and has to be done in time.';
+      $('#f-mode-h', root).textContent = F.mode === 'any' ? 'Do it whenever you like.' : F.mode === 'must' ? 'For things that just have to be done, like showering. No points, but skipping it costs.' : 'It opens at a set time and has to be done in time.';
       $('#g-days', root).hidden = F.sch.rep !== 'weekly';
       $('#g-mday', root).hidden = F.sch.rep !== 'monthly';
       $('#f-date-l', root).textContent = F.sch.rep === 'once' ? 'On' : 'Starting';
@@ -2227,6 +2326,13 @@ function editMission(id) {
     root.addEventListener('input', upd); root.addEventListener('change', upd);
     upd();
     const calcOf = bindCalc(root, 'f-pts', upd);
+    $('#f-mtgadd', root).onclick = () => { $('#f-mtg', root).insertAdjacentHTML('beforeend', tgRowHtml('', F.id)); upd(); };
+    $('#f-mtg', root).addEventListener('click', e => {
+      const b = e.target.closest('[data-tgrm]'); if (!b) return;
+      const rows = $$('.tgrow', root);
+      if (rows.length > 1) b.closest('.tgrow').remove(); else $('[data-tgm]', rows[0]).value = '';
+      upd();
+    });
     const ba = $('#f-bstadd', root); if (ba) ba.onclick = () => { $('#f-bst', root).insertAdjacentHTML('beforeend', bstRowHtml({id: '', pct: 10})); upd(); };
     $('#f-bst', root).addEventListener('click', e => { const b = e.target.closest('[data-bstrm]'); if (b) { b.closest('.bstrow').remove(); upd(); } });
     $('#f-uladd', root).onclick = () => { $('#f-ulsrc', root).insertAdjacentHTML('beforeend', ulRowHtml({id: '', n: 10}, F.id)); upd(); };
@@ -2238,19 +2344,20 @@ function editMission(id) {
     });
     $('#f-save', root).onclick = () => {
       upd();
-      const err = !F.name ? 'Give the mission a name.' : F.ul.on && !F.ul.src.length ? 'Pick the mission that unlocks it.' : F.mode === 'sched' && F.sch.rep === 'weekly' && !F.sch.days.length ? 'Pick at least one day.' : F.mode === 'sched' && winHint() === 'That time has already passed.' ? 'That time has already passed. Pick a later date or time.' : '';
+      const err = !F.name ? 'Give the mission a name.' : F.mode === 'must' && F.mwho === 'tg' && !F.must.tg.length ? 'Pick the missions that count.' : F.ul.on && !F.ul.src.length ? 'Pick the mission that unlocks it.' : F.mode === 'sched' && F.sch.rep === 'weekly' && !F.sch.days.length ? 'Pick at least one day.' : F.mode === 'sched' && winHint() === 'That time has already passed.' ? 'That time has already passed. Pick a later date or time.' : '';
       if (err) { $('#f-err', root).textContent = err; return; }
       const now = Date.now();
       let m = src ? S.missions.find(x => x.id === src.id) : null;
       if (src && !m) { closeSheet(); return toast('This mission was deleted on another device'); }
-      const oldSig = m ? JSON.stringify([m.mode, m.sch, m.fail]) : null, wasPaused = m && m.paused, oldCal = m ? schedSig(m) : null;
+      const oldSig = m ? JSON.stringify([m.mode, m.sch, m.fail, m.must]) : null, wasPaused = m && m.paused, oldCal = m ? schedSig(m) : null;
       if (!m) { m = normMission({}); S.missions.push(m); }
       keepGroup();
-      Object.assign(m, {name: F.name, emoji: F.emoji, pts: F.pts, mode: F.mode, lim: F.lim, sch: F.sch, rem: F.rem, warn: F.warn, fail: F.fail, imp: F.imp, note: F.note, paused: !!F.paused, st: F.st, grp: F.grp || null, calc: calcOf(), boost: F.boost});
+      if (F.mode === 'must') { F.pts = 0; F.lim = {t: 'none', n: 1, per: 'day'}; F.fail = false; F.st.on = false; F.boost = []; }
+      Object.assign(m, {name: F.name, emoji: F.emoji, pts: F.pts, mode: F.mode, must: F.must, lim: F.lim, sch: F.sch, rem: F.rem, warn: F.warn, fail: F.fail, imp: F.imp, note: F.note, paused: !!F.paused, st: F.st, grp: F.grp || null, calc: calcOf(), boost: F.boost});
       const wasUL = !!(src && src.ul && src.ul.on);
       m.ul = normMission({ul: F.ul}).ul;
       if (!m.ul.on || !wasUL) m.lk = defLK();   // newly locked: times already done count too
-      if (!src || JSON.stringify([m.mode, m.sch, m.fail]) !== oldSig || (wasPaused && !m.paused)) m.from = now;
+      if (!src || JSON.stringify([m.mode, m.sch, m.fail, m.must]) !== oldSig || (wasPaused && !m.paused)) m.from = now;
       commit(); closeSheet();
       const ev = processLocks(Date.now());
       if (ev.length) { commit(); showLockEvents(ev); }
@@ -2945,7 +3052,7 @@ function start(hot) {
   connect();
   setInterval(tick, 20000);
 }
-if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo, normCalc, calcText, processLocks, lockProgress, hiddenM, lockedM, replacedBy, streakBroken, dlAt, ulSummary, lockText, normItem, itemById, boostPct, withBoost, itemEffects, lowItem};
+if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo, normCalc, calcText, processLocks, lockProgress, hiddenM, lockedM, replacedBy, streakBroken, dlAt, ulSummary, lockText, normItem, itemById, boostPct, withBoost, itemEffects, lowItem, mustDone, mustIds, processFails};
 const H = window.claude && window.claude.hot;
 if (H && typeof H.ready === 'function') H.ready(start); else start((H && H.data) || {});
 }
