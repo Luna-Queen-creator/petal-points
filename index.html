@@ -63,9 +63,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .ibtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);display:grid;place-items:center;flex:none}
 main{max-width:600px;margin:0 auto;padding:4px max(16px,env(safe-area-inset-right,0px)) calc(130px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
-.tabs div{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tabs div{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 .tabs button{border:0;background:none;color:var(--mute);display:grid;justify-items:center;gap:2px;padding:4px 0;font-size:13px;font-weight:700;min-height:56px}
-.tabs b{display:grid;place-items:center;width:58px;height:32px;border-radius:999px;transition:background .2s}
+.tabs b{display:grid;place-items:center;width:54px;height:32px;border-radius:999px;transition:background .2s}
 .tabs [aria-current=page]{color:var(--ink)}
 .tabs [aria-current=page] b{background:var(--soft);color:var(--hi)}
 .ph{margin:12px 2px 18px}
@@ -147,7 +147,7 @@ select.in{appearance:none;-webkit-appearance:none;padding-right:38px;background:
 input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0}
 .pen{margin-top:10px;font-weight:700}
 .stwarn{margin-top:8px;color:var(--warn);font-weight:700}.stwarn:empty{display:none}
-.ulrow select.in{flex:1 0 100%}.ulrow [data-ulrm]{margin-left:auto}
+.srcrow select.in{flex:1 0 100%}.srcrow .ibtn{margin-left:auto}
 .calc{margin-top:10px;border-radius:16px;background:var(--soft);padding:0 14px}
 .calc[open]{padding-bottom:14px}
 .calc summary{list-style:none;min-height:46px;display:flex;align-items:center;gap:10px;font-weight:700;color:var(--hi);cursor:pointer}
@@ -271,6 +271,9 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 .do svg.i{width:26px;height:26px;stroke-width:2.6}
 .do:disabled{border-color:var(--line);color:var(--line);cursor:default}
 .m.done{background:transparent}
+.do.use{width:auto;min-width:64px;height:44px;border-radius:999px;padding:0 14px;font-weight:700;font-size:15px}
+.shop,.boosts{display:grid;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:4px 14px;margin-bottom:6px}
+.shop .btn.sm{min-height:40px;padding:0 16px}
 .m.done .do{background:var(--pink);border-color:var(--pink);color:#fff}
 .m.urgent{border-color:var(--bad)}
 .m.paused{opacity:.6}
@@ -324,6 +327,11 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 <section class="tab" id="v-treats" hidden>
   <div class="ph"><h1>Treat shop</h1><p id="t-sub">Spend your points on things you love.</p><p class="hint ed" hidden>Editor mode: swipe a treat to the left to delete it.</p></div>
   <div id="t-list"></div>
+</section>
+<section class="tab" id="v-inventory" hidden>
+  <div class="ph"><h1>Inventory</h1><p id="i-sub">Things you have.</p><p class="hint ed" hidden>Editor mode: swipe an item to the left to delete it.</p></div>
+  <div class="rowf" style="margin:-4px 0 18px"><button class="btn sm" type="button" id="i-buy"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Log a purchase</button></div>
+  <div id="i-list"></div>
 </section>
 
 <style>
@@ -415,6 +423,7 @@ body.lock #toasts{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto}
   <button type="button" data-tab="hub"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg></b>Hub</button>
   <button type="button" data-tab="missions"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg></b>Missions</button>
   <button type="button" data-tab="treats"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></b>Treats</button>
+  <button type="button" data-tab="inventory"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5L12 3l9 4.5-9 4.5z"/><path d="M3 7.5v9L12 21l9-4.5v-9"/><path d="M12 12v9"/></svg></b>Inventory</button>
   <button type="button" data-tab="exchange"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4"/><path d="M17 17H4l4 4"/></svg></b>Exchange</button>
 </div></nav>
 
@@ -438,7 +447,7 @@ const LS = 'petal-points:v1', LS_SENT = 'petal-points:sent', LS_UI = 'petal-poin
 const BUILD = 'local'; // the installable phone app is built with 'local': data stays on the phone only
 const LOCAL = BUILD === 'local';
 const APP_URL = LOCAL ? location.origin + location.pathname : 'https://claude.ai/artifact/WrVtUysGaiV7Toxqv2hZPo';
-const TABS = ['hub', 'missions', 'treats', 'exchange'];
+const TABS = ['hub', 'missions', 'treats', 'inventory', 'exchange'];
 
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -515,7 +524,7 @@ const penalty = m => Math.max(1, Math.floor(m.pts * mult(m.imp))); // whole poin
 const curveHtml = sel => Array.from({length: 10}, (_, i) => `<i class="${i + 1 === sel ? 'on' : ''}" style="height:${Math.round(mult(i + 1) / 5 * 100)}%"></i>`).join('');
 
 /* ---------- state ---------- */
-const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], groups: [], set: {theme: 'auto', pin: '', week: 1}});
+const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], items: [], groups: [], set: {theme: 'auto', pin: '', week: 1}});
 const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, grp: null, st: {on: false, imp: 3, u: 'day', q: 1, g: 1, w: 1, b: 1, brk: 'reset', k: 1, cap: 5}, sk: null, ul: defUL(), lk: defLK(), hid: false, hz: null, made: Date.now()});
 /* Follow-up missions: locked until other missions are done often enough. */
 const defUL = () => ({on: false, src: [], stk: false, mode: 'add', dl: {on: false, n: 5, per: 'day', pen: 0, lock: true}, own: false, old: false});
@@ -526,10 +535,29 @@ const EFFORT = [[1, 'Easy'], [2, 'Normal'], [3, 'Hard'], [5, 'Very hard']];
 const effortName = e => (EFFORT.find(x => x[0] === e) || EFFORT[1])[1];
 const normCalc = c => c && +c.min >= 1 && EFFORT.some(x => x[0] === +c.eff) ? {min: intIn(c.min, 1, 1440, 1), eff: +c.eff} : null;
 const calcText = c => `${c.min} min × ${c.eff} (${effortName(c.eff).toLowerCase()})`;
+/* Inventory items: bought with money (or added in editor mode). Used up when used, or kept.
+   Using one can earn points and start a boost for missions; the limit caps how often that happens.
+   An item whose last one was used up is remembered (gone) so buying it again brings it back. */
+const defItem = () => ({id: uid(), name: '', emoji: '🛍️', note: '', grp: null, qty: 1, eat: false, pts: 0, lim: {t: 'none', n: 1, per: 'day'}, low: 0, bh: 0, bu: 0, log: [], total: 0, gone: false, price: 0, made: Date.now()});
+function normItem(x) {
+  x = x || {};
+  const it = Object.assign(defItem(), x);
+  it.lim = Object.assign(defItem().lim, x.lim);
+  if (!['none', 'once', 'per'].includes(it.lim.t)) it.lim.t = 'none';
+  if (!['day', 'week', 'month'].includes(it.lim.per)) it.lim.per = 'day';
+  it.lim.n = intIn(it.lim.n, 1, 99, 1);
+  it.id = String(it.id); it.name = String(it.name || 'Item'); it.emoji = String(it.emoji || '🛍️');
+  it.qty = intIn(it.qty, 0, 1e6, 0); it.pts = intIn(it.pts, 0, 1e6, 0); it.low = intIn(it.low, 0, 999, 0); it.bh = intIn(it.bh, 0, 720, 0);
+  it.eat = !!it.eat; it.gone = !!it.gone; it.bu = +it.bu || 0; it.price = intIn(it.price, 0, 1e9, 0); it.total = intIn(it.total, 0, 1e9, 0);
+  if (!Array.isArray(it.log)) it.log = [];
+  return it;
+}
 function normMission(x) {
   x = x || {};
   const m = Object.assign(defMission(), x);
   m.calc = normCalc(m.calc);
+  m.boost = (Array.isArray(m.boost) ? m.boost : []).filter(v => v && v.id).map(v => ({id: String(v.id), pct: intIn(v.pct, 1, 1000, 10)}))
+    .filter((v, i, a) => a.findIndex(w => w.id === v.id) === i);
   const ux = x.ul || {};
   m.ul = Object.assign(defUL(), ux); m.ul.dl = Object.assign(defUL().dl, ux.dl);
   m.ul.on = !!m.ul.on; m.ul.stk = !!m.ul.stk; m.ul.own = !!m.ul.own; m.ul.old = !!m.ul.old;
@@ -579,7 +607,8 @@ function normState(o) {
   s.set = Object.assign(blank().set, o.set);
   s.missions = (o.missions || []).map(normMission);
   s.rewards = (o.rewards || []).map(normReward);
-  s.groups = (Array.isArray(o.groups) ? o.groups : []).filter(g => g && g.id && (g.kind === 'm' || g.kind === 't'))
+  s.items = (Array.isArray(o.items) ? o.items : []).map(normItem);
+  s.groups = (Array.isArray(o.groups) ? o.groups : []).filter(g => g && g.id && (g.kind === 'm' || g.kind === 't' || g.kind === 'i'))
     .map(g => ({id: String(g.id), name: String(g.name || 'Group'), emoji: String(g.emoji || '📁'), kind: g.kind, made: +g.made || 0}));
   s.pts = Math.floor(+s.pts || 0); s.cents = Math.round(+s.cents || 0); s.u = +s.u || 0;
   return s;
@@ -837,7 +866,7 @@ function streakSummary(pts, st) {
   return s + (st.brk === 'reset' ? ` Skip ${B} ${uw(U, B)} and it starts over.` : ` For every ${B} ${uw(U, B)} you skip, it drops ${st.k} step${st.k === 1 ? '' : 's'}.`) + tail;
 }
 const streakPts = (m, lvl) => Math.min(1e9, Math.floor(m.pts * Math.pow(mult(m.st.imp), lvl)));
-const rewardNow = (m, now) => m.st && m.st.on ? streakPts(m, streakLevel(m, now)) : m.pts;
+const rewardNow = (m, now) => withBoost(m, (m.st && m.st.on ? streakPts(m, streakLevel(m, now)) : m.pts), now);
 const totalMult = (m, lvl) => nf1.format(Math.floor(Math.pow(mult(m.st.imp), lvl) * 10) / 10) + '×';
 
 /* Repeat penalty for treats. Redeeming again in the same day (or week, month) costs one step more than
@@ -1035,10 +1064,60 @@ function undo(token) {
   commit(); toast('Undone');
 }
 
+/* ---------- inventory: using, throwing away, boosts ---------- */
+const itemById = id => S.items.find(x => x.id === id) || null;
+const lowItem = it => it.low > 0 && it.qty <= it.low;
+const boostOn = (it, now) => it.bh > 0 && it.bu > now;
+// Boosts from items in use right now, added up for this mission (in %).
+const boostPct = (m, now) => (m.boost || []).reduce((a, v) => { const it = itemById(v.id); return a + (it && boostOn(it, now) ? v.pct : 0); }, 0);
+const withBoost = (m, pts, now) => { const b = boostPct(m, now); return b ? Math.floor(pts * (100 + b) / 100) : pts; };
+// What using it does right now: its points and boost work only within its limit.
+function itemEffects(it, now) {
+  const has = it.pts > 0 || it.bh > 0;
+  const left = has ? limInfo(it.lim, it.log, it.total, now).left : 0;
+  return {has, ok: has && left > 0, left};
+}
+function useItem(id) {
+  if (!ready) return loading();
+  const it = itemById(id); if (!it || it.gone || it.qty <= 0) return toast('None left');
+  const now = Date.now(), fx = itemEffects(it, now);
+  const go = () => {
+    snap();
+    const en = {t: now, k: 'use', n: it.name, e: it.emoji, p: 0, x: '', ref: it.id, bu0: it.bu, eat: it.eat};
+    if (fx.ok) {
+      it.log.push(now);
+      if (it.pts) { S.pts += it.pts; en.p = it.pts; }
+      if (it.bh) { it.bu = now + it.bh * HOUR; en.x = `boost for ${it.bh} h`; }
+    }
+    it.total += 1;
+    if (it.eat) { it.qty -= 1; if (it.qty <= 0) { it.qty = 0; it.gone = true; } }
+    addLog(en);
+    commit();
+    const bits = [en.p ? `+${num(en.p)} points` : '', it.bh && fx.ok ? `boost on for ${it.bh} h` : ''].filter(Boolean);
+    toast(`${it.emoji} ${it.name} used${bits.length ? ': ' + bits.join(', ') : ''}${it.eat ? (it.gone ? '. That was the last one' : `. ${it.qty} left`) : ''}`, {undo: true});
+  };
+  if (fx.has && !fx.ok) return ask({title: `Use ${it.name} anyway?`, text: `Its points and boost have reached their limit (${esc(limText(it.lim).toLowerCase())}), so this time it does nothing extra.`, ok: 'Use it'}).then(y => { if (y) go(); });
+  go();
+}
+async function tossItem(id) {
+  const it = itemById(id); if (!it || it.qty <= 0) return;
+  let q = 1;
+  if (it.qty > 1) {
+    const v = await inputDialog({title: `Throw away ${it.name}`, text: `How many? You have ${it.qty}.`, type: 'number', mode: 'numeric', max: 6, ok: 'Throw away'});
+    if (v == null || v === '') return;
+    q = intIn(v, 1, it.qty, 1);
+  } else if (!(await ask({title: `Throw away ${it.name}?`, text: 'It leaves your inventory. You can buy it again any time.', ok: 'Throw away', danger: true}))) return;
+  snap();
+  it.qty -= q; if (it.qty <= 0) { it.qty = 0; it.gone = true; }
+  addLog({k: 'toss', n: it.name, e: it.emoji, p: 0, x: `${q}×`, ref: it.id});
+  commit(); toast(`${q > 1 ? q + '× ' : ''}${it.name} thrown away`, {undo: true});
+  if (!$('#sheet').hidden) closeSheet();
+}
+
 /* Editor mode: take back a mission that was marked done, or a treat that was redeemed, from the activity.
    The points go back, the limit and schedule round open up again, and for the most recent one of that
    mission or treat the streak or repeat price goes back to how it was before. */
-const canUndo = e => !!e && (e.k === 'done' || e.k === 'redeem');
+const canUndo = e => !!e && (e.k === 'done' || e.k === 'redeem' || e.k === 'use');
 function findEntry(id) { for (const k in L) { const i = L[k].e.findIndex(x => x.id === id); if (i >= 0) return {k, i, e: L[k].e[i]}; } return null; }
 const lastEntry = (k, ref) => allLogs().find(x => x.k === k && x.ref === ref) || null;
 // The schedule round a completion filled. Entries from before this update don't name it, so look it up.
@@ -1081,6 +1160,13 @@ function undoEntry(id) {
       const k = monthKey(e.t);
       if (L[k]) { L[k].e = L[k].e.filter(y => !(y.k === 'unlock' && y.ref === id && y.t === e.t)); L[k].u = Date.now(); dirty.add('log-' + k); }
     }
+  } else if (e.k === 'use') {
+    const it = itemById(e.ref);
+    if (it) {
+      dropStamp(it.log, e.t); it.total = Math.max(0, it.total - 1);
+      if (e.eat) { it.qty += 1; it.gone = false; }
+      if ('bu0' in e && latest) it.bu = e.bu0;
+    }
   } else {
     const r = S.rewards.find(x => x.id === e.ref);
     if (r) {
@@ -1102,6 +1188,7 @@ async function askUndo(id) {
   const miss = missAfterUndo(e, now);
   const text = isM ? `Done ${esc(on)}. This takes back the <b>${esc(num(e.p))} points</b> it gave you.`
       + (miss ? ` Its time is already over, so it then counts as missed: <b class="minus">−${esc(num(miss))} points</b>.` : '')
+    : e.k === 'use' ? `Used ${esc(on)}.${e.p ? ` This takes back the <b>${esc(num(e.p))} points</b> it gave you.` : ''}${e.eat ? ' It goes back into your inventory.' : ''}`
     : `Redeemed ${esc(on)}. You get the <b>${esc(num(-e.p))} points</b> back.`;
   if (!(await ask({title: `Undo ${e.e ? e.e + ' ' : ''}${e.n}?`, text, ok: 'Undo', cancel: 'Keep it'}))) return false;
   const cur = findEntry(id); if (!cur) return false;
@@ -1110,7 +1197,7 @@ async function askUndo(id) {
   undoEntry(id);
   const pen = processFails(now).filter(x => x.m.id === e.ref).reduce((a, x) => a + x.pen, 0);
   commit();
-  toast(isM ? (pen ? `Undone. It counts as missed: −${num(pen)} points` : `Undone. ${num(e.p)} points taken back`) : `Undone. ${num(-e.p)} points are back`, {undo: true});
+  toast(isM ? (pen ? `Undone. It counts as missed: −${num(pen)} points` : `Undone. ${num(e.p)} points taken back`) : e.k === 'use' ? `Undone${e.p ? `. ${num(e.p)} points taken back` : ''}` : `Undone. ${num(-e.p)} points are back`, {undo: true});
   return true;
 }
 
@@ -1259,10 +1346,10 @@ function render() {
   $('#edit-pill').hidden = !ed;
   document.body.classList.toggle('editing', ed);
   $$('.ed').forEach(x => { x.hidden = !ed; });
-  $('#fab').hidden = !(ed && ready && (tab === 'missions' || tab === 'treats'));
+  $('#fab').hidden = !(ed && ready && (tab === 'missions' || tab === 'treats' || tab === 'inventory'));
   document.body.classList.toggle('fab-on', !$('#fab').hidden);
-  $('#fab span').textContent = tab === 'treats' ? 'New treat' : 'New mission';
-  if (tab === 'hub') renderHub(); else if (tab === 'missions') renderMissions(); else if (tab === 'treats') renderTreats(); else renderExchange();
+  $('#fab span').textContent = tab === 'treats' ? 'New treat' : tab === 'inventory' ? 'New item' : 'New mission';
+  if (tab === 'hub') renderHub(); else if (tab === 'missions') renderMissions(); else if (tab === 'treats') renderTreats(); else if (tab === 'inventory') renderInventory(); else renderExchange();
   renderBanner();
   $('#boot').hidden = ready || S.u > 0;
 }
@@ -1310,6 +1397,8 @@ function renderNext(now) {
   const anyN = S.missions.filter(m => !m.paused && !hiddenM(m) && m.mode === 'any' && limInfo(m.lim, m.log, m.total, now).left > 0).length;
   let h = items.slice(0, 4).map(x => `<button class="row-i" type="button" data-open="${esc(x.m.id)}"><span class="emo">${esc(x.m.emoji)}</span><span><b>${esc(x.m.name)}</b><small class="${x.hot ? 'hot' : ''}">${esc(x.txt)}</small></span><span class="amt" style="color:var(--hi)">+${num(rewardNow(x.m, now))}</span></button>`).join('');
   if (anyN) h += `<button class="row-i" type="button" data-go="missions"><span class="emo">${ic('sparkle')}</span><span><b>${anyN} anytime mission${anyN > 1 ? 's' : ''}</b><small>Ready whenever you are</small></span><span class="amt" style="color:var(--mute)">${ic('chev')}</span></button>`;
+  const on = S.items.filter(it => boostOn(it, now));
+  if (on.length) h = `<button class="row-i" type="button" data-go="inventory"><span class="emo">⚡</span><span><b>Boost on: ${on.map(it => esc(it.emoji + ' ' + it.name)).join(', ')}</b><small>${esc(dur(Math.min(...on.map(it => it.bu)) - now))} left${on.length > 1 ? ' on the first to end' : ''}</small></span><span class="amt" style="color:var(--mute)">${ic('chev')}</span></button>` + h;
   $('#next').innerHTML = h || `<p class="emptyline">${S.missions.length ? 'Nothing due in the next two days.' : 'No missions yet.'}</p>`;
 }
 function renderWeek(now) {
@@ -1331,7 +1420,8 @@ function renderWeek(now) {
 }
 function actRow(e) {
   const t = fTime(e.t);
-  const sub = {done: `Mission done${e.x ? ` (${e.x})` : ''} at ${t}`, fail: `Ran out of time${e.x ? ` (${e.x})` : ''} at ${t}`, redeem: `Treat redeemed${e.x ? ` (${e.x})` : ''} at ${t}`, exchange: `${num(e.p)} points to ${eur(e.c)} at ${t}`, expense: `Expense at ${t}`, adjust: `${e.x || 'Changed in editor mode'} at ${t}`, unlock: `Unlocked at ${t}`, lock: `Locked again${e.x ? ` (${e.x})` : ''} at ${t}`, late: `Not started in time, due ${t}`}[e.k] || t;
+  const sub = {done: `Mission done${e.x ? ` (${e.x})` : ''} at ${t}`, fail: `Ran out of time${e.x ? ` (${e.x})` : ''} at ${t}`, redeem: `Treat redeemed${e.x ? ` (${e.x})` : ''} at ${t}`, exchange: `${num(e.p)} points to ${eur(e.c)} at ${t}`, expense: e.inv ? `Bought for your inventory at ${t}` : `Expense at ${t}`, adjust: `${e.x || 'Changed in editor mode'} at ${t}`, unlock: `Unlocked at ${t}`, lock: `Locked again${e.x ? ` (${e.x})` : ''} at ${t}`, late: `Not started in time, due ${t}`,
+    use: `Used${e.x ? ` (${e.x})` : ''} at ${t}`, toss: `Thrown away${e.x ? ` (${e.x})` : ''} at ${t}`}[e.k] || t;
   const icon = e.e ? esc(e.e) : ic(e.k === 'exchange' ? 'swap' : e.k === 'expense' ? 'receipt' : 'pencil');
   const amts = [];
   if (e.p) amts.push(`<span class="${e.p > 0 ? 'plus' : 'minus'}">${sgn(e.p)} pts</span>`);
@@ -1380,7 +1470,8 @@ function mRow(m, now) {
   }
   const sl = m.st && m.st.on ? streakLevel(m, now) : 0, run = m.st && m.st.on ? streakRun(m, now) : 0;
   const runTxt = run > 1 ? `${run} ${uw(m.st.u, run)} in a row` : '', Q = m.st && m.st.on ? m.st.q || 1 : 1, so = Q > 1 ? streakSoFar(m, now) : 0;
-  const bits = [runTxt, sl ? `${runTxt ? 'step' : 'Streak step'} ${sl} (${esc(totalMult(m, sl))})` : '', Q > 1 && so < Q ? `${so} of ${Q} ${m.st.u === 'day' ? 'today' : 'this ' + m.st.u}` : ''].filter(Boolean);
+  const bp = hiddenM(m) ? 0 : boostPct(m, now);
+  const bits = [runTxt, sl ? `${runTxt ? 'step' : 'Streak step'} ${sl} (${esc(totalMult(m, sl))})` : '', Q > 1 && so < Q ? `${so} of ${Q} ${m.st.u === 'day' ? 'today' : 'this ' + m.st.u}` : '', bp ? `⚡ +${bp}% boost` : ''].filter(Boolean);
   if (bits.length) st += `${st ? '<br>' : ''}<span class="stk">${bits.join(', ')}</span>`;
   return swWrap('m', m, `<article class="m sw-row ${cls}"><button class="open" type="button" data-open="${esc(m.id)}"><span class="emo">${esc(m.emoji)}</span><span><b class="mt">${esc(m.name)}</b><span class="meta">${esc(meta)}</span>${st ? `<span class="st">${st}</span>` : ''}</span></button>
   <div class="side"><span class="pts">+${num(rewardNow(m, now))}</span><button class="do" type="button" data-do="${esc(m.id)}" aria-label="Complete ${esc(m.name)}"${can ? '' : ' disabled'}>${ic('check')}</button></div></article>`);
@@ -1406,12 +1497,12 @@ function groupBlock(g, items, summary, rows) {
 function toggleGroup(id) { UI.gOpen = UI.gOpen || {}; if (UI.gOpen[id]) delete UI.gOpen[id]; else UI.gOpen[id] = 1; saveUI(); render(); }
 function openGroup(id) {
   const g = S.groups.find(x => x.id === id); if (!g || !UI.editor) return;
-  const F = {emoji: g.emoji}, isM = g.kind === 'm';
-  const items = (isM ? S.missions : S.rewards).filter(x => x.grp === id);
+  const F = {emoji: g.emoji}, isM = g.kind === 'm', isI = g.kind === 'i';
+  const items = (isM ? S.missions : isI ? S.items : S.rewards).filter(x => x.grp === id);
   openSheet(`<div class="grab"></div><h2 class="sh-t">Edit group</h2>
   <div class="namerow"><button class="emo-btn" type="button" id="f-emo" aria-label="Choose an icon">${esc(g.emoji)}</button><input class="in" id="f-name" maxlength="40" value="${esc(g.name)}" aria-label="Group name"></div>
   <div id="f-emos" hidden></div>
-  <p class="hint" style="margin-top:14px">${items.length ? `In this group: ${items.map(x => esc(x.name)).join(', ')}.` : 'This group is empty.'} To move ${isM ? 'a mission' : 'a treat'} in or out, edit it and change its group.</p>
+  <p class="hint" style="margin-top:14px">${items.length ? `In this group: ${items.map(x => esc(x.name)).join(', ')}.` : 'This group is empty.'} To move ${isM ? 'a mission' : isI ? 'an item' : 'a treat'} in or out, edit it and change its group.</p>
   <p class="err" id="f-err" role="alert"></p>
   <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="f-save">Save</button></div>
   <button class="btn line wide dtext" type="button" id="f-del" style="margin-top:10px">${ic('trash')} Delete group</button>`, root => {
@@ -1422,9 +1513,9 @@ function openGroup(id) {
       cur.name = n; cur.emoji = F.emoji; commit(); closeSheet(); toast('Group saved');
     };
     $('#f-del', root).onclick = async () => {
-      if (!(await ask({title: `Delete the group “${g.name}”?`, text: `Its ${isM ? 'missions' : 'treats'} stay, just without a group.`, ok: 'Delete group', danger: true}))) return;
+      if (!(await ask({title: `Delete the group “${g.name}”?`, text: `Its ${isM ? 'missions' : isI ? 'items' : 'treats'} stay, just without a group.`, ok: 'Delete group', danger: true}))) return;
       S.groups = S.groups.filter(x => x.id !== id);
-      for (const x of S.missions.concat(S.rewards)) if (x.grp === id) x.grp = null;
+      for (const x of S.missions.concat(S.rewards, S.items)) if (x.grp === id) x.grp = null;
       commit(); closeSheet(); toast('Group deleted');
     };
   });
@@ -1491,12 +1582,12 @@ function swipeClick(e) {
   return false;
 }
 async function askDelete(key, fromLift) {
-  const isM = key.startsWith('m:'), id = key.slice(2);
-  const item = (isM ? S.missions : S.rewards).find(x => x.id === id); if (!item) return;
-  const ok = await ask({title: `Delete “${item.name}”?`, text: isM ? 'Its past points stay in your activity.' : 'Past redemptions stay in your activity.', ok: 'Delete', danger: true, guard: fromLift ? 400 : 0});
+  const isM = key.startsWith('m:'), isI = key.startsWith('i:'), id = key.slice(2);
+  const item = (isM ? S.missions : isI ? S.items : S.rewards).find(x => x.id === id); if (!item) return;
+  const ok = await ask({title: `Delete “${item.name}”?`, text: isM ? 'Its past points stay in your activity.' : isI ? 'It leaves your inventory for good, and missions it boosts lose that boost. Its history stays in your activity.' : 'Past redemptions stay in your activity.', ok: 'Delete', danger: true, guard: fromLift ? 400 : 0});
   if (!ok) { closeSwipes(); return; }
   snap();
-  if (isM) S.missions = S.missions.filter(x => x.id !== id); else S.rewards = S.rewards.filter(x => x.id !== id);
+  if (isM) S.missions = S.missions.filter(x => x.id !== id); else if (isI) { S.items = S.items.filter(x => x.id !== id); for (const m of S.missions) m.boost = (m.boost || []).filter(v => v.id !== id); } else S.rewards = S.rewards.filter(x => x.id !== id);
   openSwipe = null;
   commit();
   toast(`${item.name} deleted`, {undo: true});
@@ -1582,6 +1673,43 @@ function renderTreats() {
     + (avail.length ? `${gs.length ? '<div class="sec"><h2>Other treats</h2></div>' : ''}<div class="tgrid">${avail.map(tile).join('')}</div>` : '')
     + (used.length ? `<div class="sec"><h2>Used up for now</h2><span>${used.length}</span></div><div class="tgrid">${used.map(tile).join('')}</div>` : '');
 }
+/* ---------- inventory tab ---------- */
+// Missions an item boosts, as "+20% on Japanese".
+const boostTargets = it => S.missions.filter(m => (m.boost || []).some(v => v.id === it.id)).map(m => `+${m.boost.find(v => v.id === it.id).pct}% on ${m.name}`);
+function iRow(it, now) {
+  const fx = itemEffects(it, now), tags = [it.eat ? 'Used up when used' : 'Stays when used'];
+  if (it.pts) tags.push(`+${num(it.pts)} points when used`);
+  if (it.bh) tags.push(`${it.bh} h boost`);
+  const st = [];
+  if (boostOn(it, now)) st.push(`<span class="stk">Boost on, ${esc(dur(it.bu - now))} left</span>`);
+  else if (fx.has && it.lim.t !== 'none') st.push(fx.ok ? `${fx.left} of ${it.lim.t === 'once' ? 1 : it.lim.n} left${it.lim.t === 'per' ? ' ' + perWord[it.lim.per] : ''}` : `Limit reached${it.lim.t === 'per' ? ' ' + perWord[it.lim.per] : ''}`);
+  if (lowItem(it)) st.push('<span class="due">Running low</span>');
+  return swWrap('i', it, `<article class="m sw-row"><button class="open" type="button" data-iopen="${esc(it.id)}"><span class="emo">${esc(it.emoji)}</span><span><b class="mt">${esc(it.name)}</b><span class="meta">${esc(tags.join(', '))}</span>${st.length ? `<span class="st">${st.join('<br>')}</span>` : ''}</span></button>
+  <div class="side"><span class="pts">×${num(it.qty)}</span><button class="do use" type="button" data-use="${esc(it.id)}" aria-label="Use ${esc(it.name)}">Use</button></div></article>`);
+}
+function renderInventory() {
+  const now = Date.now(), el = $('#i-list'), gs = S.groups.filter(x => x.kind === 'i');
+  const have = S.items.filter(it => !it.gone && it.qty > 0), shop = S.items.filter(lowItem).sort((a, b) => a.qty - b.qty || a.name.localeCompare(b.name));
+  const all = have.reduce((a, it) => a + it.qty, 0);
+  $('#i-sub').textContent = have.length ? `${have.length} item${have.length === 1 ? '' : 's'}${all > have.length ? `, ${all} in all` : ''}.` : 'Things you buy show up here.';
+  if (!have.length && !shop.length && !gs.length) {
+    el.innerHTML = `<div class="empty">${FLOWER}<h2>Nothing here yet</h2><p>Log a purchase and switch on “Add to inventory”, and it shows up here. Drinks and snacks can be used up, other things stay.</p>${UI.editor ? `<div class="rowf"><button class="btn" type="button" data-act="new-i">${ic('plus')} Add an item</button></div>` : ''}</div>`;
+    return;
+  }
+  const act = S.items.filter(it => boostOn(it, now));
+  const boostHtml = act.length ? `<div class="sec"><h2>Boosts on now</h2></div><div class="boosts">${act.map(it => { const tg = boostTargets(it);
+    return `<div class="row-i"><span class="emo">${esc(it.emoji)}</span><span><b>${esc(it.name)}</b><small>${esc(dur(it.bu - now))} left${tg.length ? ': ' + esc(tg.join(', ')) : ', but no mission uses it yet'}</small></span><span class="amt" style="color:var(--hi)">⚡</span></div>`; }).join('')}</div>` : '';
+  const shopHtml = shop.length ? `<div class="sec"><h2>Shopping list</h2><span>${shop.length}</span></div><div class="shop">${shop.map(it => `<div class="row-i"><span class="emo">${esc(it.emoji)}</span><span><b>${esc(it.name)}</b><small>${it.qty ? `${it.qty} left` : 'All used up'}</small></span><button class="btn sm" type="button" data-ibuy="${esc(it.id)}">Bought</button></div>`).join('')}</div>` : '';
+  const sortI = list => list.slice().sort((a, b) => a.name.localeCompare(b.name));
+  const grouped = it => gs.some(g => g.id === it.grp);
+  const groupsHtml = gs.map(gr => {
+    const items = sortI(have.filter(it => it.grp === gr.id)), n = items.reduce((a, it) => a + it.qty, 0), low = items.filter(lowItem).length;
+    return groupBlock(gr, items, `${items.length} item${items.length === 1 ? '' : 's'}${n > items.length ? `, ${n} in all` : ''}${low ? `, <span class="due">${low} running low</span>` : ''}`, list => `<div class="mlist">${list.map(it => iRow(it, now)).join('')}</div>`);
+  }).join('');
+  const rest = sortI(have.filter(it => !grouped(it)));
+  el.innerHTML = boostHtml + shopHtml + (gs.length ? `<div class="grps">${groupsHtml}</div>` : '')
+    + (rest.length ? `${gs.length || shop.length || act.length ? `<div class="sec"><h2>${gs.length ? 'Other items' : 'Your items'}</h2><span>${rest.length}</span></div>` : ''}<div class="mlist">${rest.map(it => iRow(it, now)).join('')}</div>` : '');
+}
 function renderExchange() {
   $('#rate-eq').innerHTML = `${esc(num(S.rate.pts))} <span>points =</span> ${esc(eur(S.rate.cents))}`;
   $('#rate-lock').hidden = UI.editor;
@@ -1612,7 +1740,8 @@ function doMission(id, btn) {
   } else if (limInfo(m.lim, m.log, m.total, now).left <= 0) return toast('Limit reached for now');
   const rect = btn && btn.getBoundingClientRect();
   const on = !!(m.st && m.st.on), nx = on ? streakNext(m, now) : {pay: 0}, lvl = nx.pay;
-  const reward = on ? streakPts(m, lvl) : m.pts, sx = lvl ? `streak ${totalMult(m, lvl)}` : '';
+  const bp = boostPct(m, now), reward = withBoost(m, on ? streakPts(m, lvl) : m.pts, now);
+  const sx = [lvl ? `streak ${totalMult(m, lvl)}` : '', bp ? `boost +${bp}%` : ''].filter(Boolean).join(', ');
   snap();
   // What undo needs later: the schedule round it filled and the streak as it was before.
   const en = {t: now, k: 'done', n: m.name, e: m.emoji, p: reward, x: sx, ref: m.id};
@@ -1787,8 +1916,9 @@ function dependsOn(x, id, seen = new Set()) {
   seen.add(x.id);
   return x.ul.src.some(v => v.id === id || dependsOn(mById(v.id), id, seen));
 }
+const bstRowHtml = v => `<div class="rowf srcrow bstrow" style="margin-top:8px"><select class="in" data-bsti aria-label="Item that boosts it">${optsHtml([['', 'Pick an item…'], ...S.items.map(it => [it.id, `${it.emoji} ${it.name}`])], v.id)}</select><span class="hint">+</span><input class="in" data-bstp type="number" inputmode="numeric" min="1" max="1000" value="${esc(v.pct)}" style="flex:0 0 76px" aria-label="Percent more points"><span class="hint">% more points</span><button class="ibtn" type="button" data-bstrm aria-label="Remove">${ic('trash')}</button></div>`;
 const ulOpts = (selfId, sel) => optsHtml([['', 'Pick a mission…'], ...S.missions.filter(x => x.id !== selfId && !dependsOn(x, selfId)).map(x => [x.id, `${x.emoji} ${x.name}`])], sel);
-const ulRowHtml = (v, selfId) => `<div class="rowf ulrow" style="margin-top:8px"><select class="in" data-ulsrc aria-label="Mission that unlocks it">${ulOpts(selfId, v.id)}</select><input class="in" data-uln type="number" inputmode="numeric" min="1" max="9999" value="${esc(v.n)}" style="flex:0 0 76px" aria-label="Times"><span class="hint">times</span><button class="ibtn" type="button" data-ulrm aria-label="Remove">${ic('trash')}</button></div>`;
+const ulRowHtml = (v, selfId) => `<div class="rowf srcrow ulrow" style="margin-top:8px"><select class="in" data-ulsrc aria-label="Mission that unlocks it">${ulOpts(selfId, v.id)}</select><input class="in" data-uln type="number" inputmode="numeric" min="1" max="9999" value="${esc(v.n)}" style="flex:0 0 76px" aria-label="Times"><span class="hint">times</span><button class="ibtn" type="button" data-ulrm aria-label="Remove">${ic('trash')}</button></div>`;
 // The unlock rules in plain sentences.
 function ulSummary(u) {
   const xs = u.src.map(v => ({x: mById(v.id), n: v.n})).filter(o => o.x);
@@ -1834,6 +1964,8 @@ function openMission(id) {
     facts.push(['If missed', m.fail ? `−${num(penalty(m))} points (importance ${m.imp}, ${multTxt(m.imp)})` : 'Nothing happens']);
   } else facts.push(['Counts', limText(m.lim)]);
   if (m.calc) facts.push(['Priced as', calcText(m.calc)]);
+  const bl = (m.boost || []).map(v => ({v, it: itemById(v.id)})).filter(o => o.it);
+  if (bl.length) facts.push(['Boosted by', bl.map(({v, it}) => `${it.emoji} ${it.name} +${v.pct}%${boostOn(it, now) ? ` (on, ${dur(it.bu - now)} left)` : ''}`).join(', ')]);
   facts.push(['Done so far', `${m.total || 0}×` + (m.fails ? `, missed ${m.fails}×` : '')]);
   if (m.ul.on) {
     const pr = lockProgress(m, now), rb = m.ul.mode === 'replace' ? m.ul.src.map(v => mById(v.id)).filter(Boolean) : [];
@@ -1930,6 +2062,13 @@ function editMission(id) {
     </div>
   </div>
   <div class="f failbox">
+    <span class="lab" style="margin-top:6px">Boosted by items</span>
+    <p class="hint">${S.items.length ? 'While one of these items’ boost is on, this mission pays more.' : 'Items from your inventory can boost a mission. Add some first.'}</p>
+    <div id="f-bst">${F.boost.map(bstRowHtml).join('')}</div>
+    ${S.items.length ? `<button class="btn line" type="button" id="f-bstadd" style="min-height:42px;margin-top:10px">${ic('plus')} Add an item</button>` : ''}
+    <p class="hint stwarn" id="f-bstwarn"></p>
+  </div>
+  <div class="f failbox">
     <label class="sw"><span class="grow">Locked until earned<small class="hint">Hidden until other missions are done often enough, like a next level.</small></span><input type="checkbox" id="f-ul"${F.ul.on ? ' checked' : ''}><i></i></label>
     <div id="g-ul">
       <p class="pen" id="f-ulstat" style="margin-top:4px"></p>
@@ -1974,6 +2113,7 @@ function editMission(id) {
       F.st = {on: $('#f-st', root).checked, imp: intIn($('#f-stimp', root).value, 1, 10, 3), u: segVal(root, 'f-stu') || 'day', q: intIn($('#f-stq', root).value, 1, 99, 1), g: intIn($('#f-stg', root).value, 1, 99, 1),
         w: intIn($('#f-stw', root).value, 1, 365, 1), b: intIn($('#f-stb', root).value, 1, 365, 1),
         brk: segVal(root, 'f-stbrk') || 'reset', k: intIn($('#f-stk', root).value, 1, 30, 1), cap: intIn($('#f-stcap', root).value, 1, 30, 5)};
+      F.boost = $$('.bstrow', root).map(r => ({id: $('[data-bsti]', r).value, pct: intIn($('[data-bstp]', r).value, 1, 1000, 10)})).filter(v => v.id).filter((v, i, a) => a.findIndex(w => w.id === v.id) === i);
       F.ul = {on: $('#f-ul', root).checked, stk: $('#f-ulstk', root).checked, mode: segVal(root, 'f-ulmode') || 'add', own: $('#f-ulown', root).checked, old: $('#f-ulold', root).checked,
         src: $$('.ulrow', root).map(r => ({id: $('[data-ulsrc]', r).value, n: intIn($('[data-uln]', r).value, 1, 9999, 10)})).filter(v => v.id).filter((v, i, a) => a.findIndex(w => w.id === v.id) === i),
         dl: {on: $('#f-uldl', root).checked, n: intIn($('#f-uldln', root).value, 1, 99, 5), per: $('#f-uldlper', root).value, pen: intIn($('#f-uldlpen', root).value, 0, 1e7, 0), lock: $('#f-uldllock', root).checked}};
@@ -2059,6 +2199,8 @@ function editMission(id) {
       $('#f-ulstat', root).textContent = !F.ul.src.length ? '' : lkNow.open ? `Unlocked ${when(lkNow.at)}.` : `${lockText(tmpU, Date.now())}.`;
       $('#f-ulsum', root).textContent = ulSummary(F.ul);
       $('#f-ulwarn', root).textContent = ulWarn();
+      const nb = F.boost.map(v => itemById(v.id)).find(it => it && !it.bh);
+      $('#f-bstwarn', root).textContent = nb ? `${nb.name} has no boost time yet, so it can’t boost anything. Set its hours in the item’s editor.` : '';
       $('#f-stv', root).textContent = F.st.imp;
       $('#f-stcurve', root).innerHTML = curveHtml(F.st.imp);
       const U = F.st.u, ws = S.set.week ?? 1, wdL = d => new Date(2024, 0, 7 + d).toLocaleDateString(undefined, {weekday: 'long'});
@@ -2085,6 +2227,8 @@ function editMission(id) {
     root.addEventListener('input', upd); root.addEventListener('change', upd);
     upd();
     const calcOf = bindCalc(root, 'f-pts', upd);
+    const ba = $('#f-bstadd', root); if (ba) ba.onclick = () => { $('#f-bst', root).insertAdjacentHTML('beforeend', bstRowHtml({id: '', pct: 10})); upd(); };
+    $('#f-bst', root).addEventListener('click', e => { const b = e.target.closest('[data-bstrm]'); if (b) { b.closest('.bstrow').remove(); upd(); } });
     $('#f-uladd', root).onclick = () => { $('#f-ulsrc', root).insertAdjacentHTML('beforeend', ulRowHtml({id: '', n: 10}, F.id)); upd(); };
     $('#f-ulsrc', root).addEventListener('click', e => {
       const b = e.target.closest('[data-ulrm]'); if (!b) return;
@@ -2102,7 +2246,7 @@ function editMission(id) {
       const oldSig = m ? JSON.stringify([m.mode, m.sch, m.fail]) : null, wasPaused = m && m.paused, oldCal = m ? schedSig(m) : null;
       if (!m) { m = normMission({}); S.missions.push(m); }
       keepGroup();
-      Object.assign(m, {name: F.name, emoji: F.emoji, pts: F.pts, mode: F.mode, lim: F.lim, sch: F.sch, rem: F.rem, warn: F.warn, fail: F.fail, imp: F.imp, note: F.note, paused: !!F.paused, st: F.st, grp: F.grp || null, calc: calcOf()});
+      Object.assign(m, {name: F.name, emoji: F.emoji, pts: F.pts, mode: F.mode, lim: F.lim, sch: F.sch, rem: F.rem, warn: F.warn, fail: F.fail, imp: F.imp, note: F.note, paused: !!F.paused, st: F.st, grp: F.grp || null, calc: calcOf(), boost: F.boost});
       const wasUL = !!(src && src.ul && src.ul.on);
       m.ul = normMission({ul: F.ul}).ul;
       if (!m.ul.on || !wasUL) m.lk = defLK();   // newly locked: times already done count too
@@ -2144,6 +2288,95 @@ function openTreat(id) {
     const red = $('#d-red', root); if (red) red.onclick = () => { const rect = red.getBoundingClientRect(); closeSheet(); doRedeem(id, {getBoundingClientRect: () => rect}); };
     const un = $('#d-undo', root); if (un) un.onclick = async () => { if (await askUndo(lastRed.id) && !$('#sheet').hidden) openTreat(id); };
     const ed = $('#d-edit', root); if (ed) ed.onclick = () => editTreat(id);
+  });
+}
+const ITEM_EMO = ['🛍️', '🥤', '⚡', '☕', '🍫', '🍪', '🍿', '🍎', '💊', '🧴', '📚', '🎮', '🎧', '👟', '🧘', '🏋️', '🧸', '🎁', '🍵', '🥛'];
+function openItem(id) {
+  const it = itemById(id); if (!it) return;
+  const now = Date.now(), fx = itemEffects(it, now), tg = boostTargets(it), has = it.qty > 0 && !it.gone;
+  const status = has ? `You have ${num(it.qty)}.${lowItem(it) ? ' Running low.' : ''}` : 'All used up.';
+  const facts = [['When used', it.eat ? 'One gets used up' : 'It stays']];
+  if (it.pts) facts.push(['Points when used', `+${num(it.pts)}`]);
+  if (it.bh) facts.push(['Boost', `${it.bh} h${tg.length ? ': ' + tg.join(', ') : ', no mission uses it yet'}`]);
+  if (boostOn(it, now)) facts.push(['Boost on', `${dur(it.bu - now)} left`]);
+  if (fx.has) facts.push(['Points and boost', it.lim.t === 'none' ? 'Every time' : `${limText(it.lim)}${fx.ok ? `, ${fx.left} left` : ', limit reached for now'}`]);
+  if (it.low) facts.push(['Shopping list at', `${it.low} left`]);
+  if (it.price) facts.push(['Last price', `${eur(it.price)} each`]);
+  facts.push(['Used so far', `${it.total}×`]);
+  openSheet(`<div class="grab"></div>
+  <div class="dh"><span class="emo">${esc(it.emoji)}</span><h2>${esc(it.name)}</h2></div>
+  <p class="status">${esc(status)}</p>
+  <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+  ${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}
+  ${has ? `<button class="btn wide" type="button" id="d-use" style="margin-top:18px">Use it${fx.ok && it.pts ? ` for +${num(it.pts)} points` : ''}</button>` : ''}
+  <div class="sh-actions"><button class="btn ghost" type="button" id="d-buy">${ic('receipt')} Bought more</button>${has ? `<button class="btn ghost" type="button" id="d-toss">${ic('trash')} Throw away</button>` : ''}</div>
+  ${UI.editor ? `<button class="btn line wide" type="button" id="d-edit" style="margin-top:10px">${ic('pencil')} Edit</button>` : ''}
+  <div class="sh-actions"><button class="btn line" type="button" data-close>Close</button></div>`, root => {
+    const u = $('#d-use', root); if (u) u.onclick = () => { closeSheet(); useItem(id); };
+    $('#d-buy', root).onclick = () => openExpense({item: id});
+    const t = $('#d-toss', root); if (t) t.onclick = () => tossItem(id);
+    const e = $('#d-edit', root); if (e) e.onclick = () => editItem(id);
+  });
+}
+function editItem(id) {
+  const src = id ? itemById(id) : null;
+  if (!UI.editor) return toast('Turn on editor mode to change items');
+  const F = JSON.parse(JSON.stringify(src || normItem({})));
+  openSheet(`<div class="grab"></div>
+  <h2 class="sh-t">${src ? 'Edit item' : 'New item'}</h2>
+  <div class="namerow"><button class="emo-btn" type="button" id="f-emo" aria-label="Choose an icon">${esc(F.emoji)}</button><input class="in" id="f-name" maxlength="60" placeholder="e.g. Red Bull" value="${src ? esc(F.name) : ''}" aria-label="Item name"></div>
+  <div id="f-emos" hidden></div>
+  <div class="f"><label for="f-qty">How many you have</label><input class="in" id="f-qty" type="number" inputmode="numeric" min="0" max="999999" value="${esc(F.gone ? 0 : F.qty)}" style="max-width:140px"></div>
+  <div class="f"><label for="f-grp">Group</label><select class="in" id="f-grp">${groupOptions('i', F.grp)}</select></div>
+  <label class="sw"><span class="grow">Used up when used<small class="hint">Like drinks or snacks: using one takes it off.</small></span><input type="checkbox" id="f-eat"${F.eat ? ' checked' : ''}><i></i></label>
+  <div class="f"><label for="f-low">Put it on the shopping list at</label><div class="rowf"><input class="in" id="f-low" type="number" inputmode="numeric" min="0" max="999" value="${esc(F.low)}" style="flex:0 0 84px"><span class="hint" id="f-lowh"></span></div></div>
+  <div class="f failbox">
+    <span class="lab" style="margin-top:6px">When you use it</span>
+    <div class="f"><label for="f-ipts">It earns</label><div class="rowf"><input class="in" id="f-ipts" type="number" inputmode="numeric" min="0" value="${esc(F.pts)}" style="flex:0 0 96px"><span class="hint">points (0 = none)</span></div></div>
+    <div class="f"><label for="f-bh">It boosts missions for</label><div class="rowf"><input class="in" id="f-bh" type="number" inputmode="numeric" min="0" max="720" value="${esc(F.bh)}" style="flex:0 0 84px"><span class="hint">hours (0 = no boost)</span></div><p class="hint" id="f-bhh"></p></div>
+    <div class="f" id="g-ilim"><span class="lab">How often points and boost work</span>${segHtml('f-limt', [['none', 'Every time'], ['once', 'Once ever'], ['per', 'Limited']], F.lim.t)}
+      <div class="rowf" id="g-per"><input class="in" id="f-limn" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.lim.n)}" aria-label="How many times"><span class="hint">times a</span><select class="in" id="f-limp" aria-label="Period">${optsHtml([['day', 'day'], ['week', 'week'], ['month', 'month']], F.lim.per)}</select></div>
+      <p class="hint">Using it more often still works, just without points or a boost.</p></div>
+  </div>
+  <div class="f"><label for="f-note">Note <span class="hint">(optional)</span></label><textarea class="in" id="f-note" maxlength="300" placeholder="Anything to remember about it?">${esc(F.note)}</textarea></div>
+  <p class="err" id="f-err" role="alert"></p>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="f-save">${src ? 'Save changes' : 'Add item'}</button></div>
+  ${src ? `<button class="btn line wide dtext" type="button" id="f-del" style="margin-top:10px">${ic('trash')} Delete item</button>` : ''}`, root => {
+    bindEmoji(root, F, ITEM_EMO);
+    const keepGroup = bindGroupSelect(root, F, 'i');
+    const read = () => {
+      F.name = $('#f-name', root).value.trim(); F.qty = intIn($('#f-qty', root).value, 0, 999999, 0); F.eat = $('#f-eat', root).checked;
+      F.low = intIn($('#f-low', root).value, 0, 999, 0); F.pts = intIn($('#f-ipts', root).value, 0, 1e6, 0); F.bh = intIn($('#f-bh', root).value, 0, 720, 0);
+      F.lim = {t: segVal(root, 'f-limt') || 'none', n: intIn($('#f-limn', root).value, 1, 99, 1), per: $('#f-limp', root).value}; F.note = $('#f-note', root).value.trim();
+    };
+    const upd = () => {
+      read();
+      $('#g-per', root).hidden = F.lim.t !== 'per';
+      $('#g-ilim', root).hidden = !(F.pts > 0 || F.bh > 0);
+      $('#f-lowh', root).textContent = F.low ? `left (it shows up when you have ${F.low} or fewer)` : 'left (0 = never)';
+      const tg = src ? boostTargets(src) : [];
+      $('#f-bhh', root).textContent = !F.bh ? 'How much it boosts each mission is set in that mission’s editor.' : tg.length ? `It boosts ${tg.join(', ')}.` : 'Now pick the missions it boosts, and by how much, in each mission’s editor.';
+    };
+    bindSegs(root, upd);
+    root.addEventListener('input', upd); root.addEventListener('change', upd); upd();
+    $('#f-save', root).onclick = () => {
+      upd();
+      if (!F.name) { $('#f-err', root).textContent = 'Give the item a name.'; return; }
+      let it = src ? itemById(src.id) : null;
+      if (src && !it) { closeSheet(); return toast('This item was deleted on another device'); }
+      if (!it) { it = normItem({}); S.items.push(it); }
+      keepGroup();
+      Object.assign(it, {name: F.name, emoji: F.emoji, qty: F.qty, gone: F.qty <= 0, eat: F.eat, low: F.low, pts: F.pts, bh: F.bh, lim: F.lim, note: F.note, grp: F.grp || null});
+      if (!it.bh) it.bu = 0;
+      commit(); closeSheet(); toast(src ? 'Item saved' : 'Item added');
+    };
+    const del = $('#f-del', root);
+    if (del) del.onclick = async () => {
+      if (!(await ask({title: `Delete “${src.name}”?`, text: 'It leaves your inventory for good, and missions it boosts lose that boost. Its history stays in your activity.', ok: 'Delete', danger: true}))) return;
+      S.items = S.items.filter(x => x.id !== src.id);
+      for (const m of S.missions) m.boost = (m.boost || []).filter(v => v.id !== src.id);
+      commit(); closeSheet(); toast('Item deleted');
+    };
   });
 }
 function editTreat(id) {
@@ -2228,30 +2461,62 @@ function editTreat(id) {
 }
 
 /* ---------- sheets: money, balances, rate ---------- */
-function openExpense() {
+// Logging an expense; it can also put what was bought into the inventory (opt.item: buying more of an item).
+function openExpense(opt = {}) {
   if (!ready) return loading();
+  const pre = opt.item ? itemById(opt.item) : null, F = {emoji: pre ? pre.emoji : '🛍️'};
   const recent = [...new Set(allLogs().filter(e => e.k === 'expense').map(e => e.n))].slice(0, 6);
-  openSheet(`<div class="grab"></div><h2 class="sh-t">Log an expense</h2>
+  const known = S.items.slice().sort((x, y) => (x.gone - y.gone) || x.name.localeCompare(y.name));
+  openSheet(`<div class="grab"></div><h2 class="sh-t">${pre ? `Bought more ${esc(pre.name)}` : 'Log an expense'}</h2>
   <p class="hint">It comes off your money balance.</p>
   <div class="f"><label for="x-amt">How much?</label><div class="bigin"><input id="x-amt" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div></div>
-  <div class="f"><label for="x-what">What was it?</label><input class="in" id="x-what" maxlength="80" autocomplete="off" placeholder="e.g. Cinema ticket">
-  ${recent.length ? `<div class="chips">${recent.map(n => `<button type="button" class="chip" data-r="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}</div>
+  <div class="f"><label for="x-what">What was it?</label><input class="in" id="x-what" maxlength="80" autocomplete="off" placeholder="e.g. Cinema ticket" value="${pre ? esc(pre.name) : ''}">
+  ${recent.length && !pre ? `<div class="chips">${recent.map(n => `<button type="button" class="chip" data-r="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}</div>
+  <div class="f failbox">
+    <label class="sw"><span class="grow">Add to inventory<small class="hint">It shows up under Inventory.</small></span><input type="checkbox" id="x-inv"${pre || opt.inv ? ' checked' : ''}><i></i></label>
+    <div id="x-invbox">
+      <div class="f"><label for="x-item">Which item?</label><select class="in" id="x-item">${optsHtml([['', 'A new item'], ...known.map(it => [it.id, `${it.emoji} ${it.name} (${it.gone || !it.qty ? 'used up' : 'you have ' + it.qty})`])], pre ? pre.id : '')}</select></div>
+      <div id="x-new">
+        <div class="namerow"><button class="emo-btn" type="button" id="f-emo" aria-label="Choose an icon">${esc(F.emoji)}</button><input class="in" id="x-iname" maxlength="60" placeholder="Name (if different)" aria-label="Item name"></div>
+        <div id="f-emos" hidden></div>
+        <label class="sw" style="margin-top:8px"><span class="grow">Used up when used<small class="hint">Like drinks or snacks: using one takes it off.</small></span><input type="checkbox" id="x-eat"><i></i></label>
+      </div>
+      <div class="f"><span class="lab">How many?</span>${stepper('x-qty', 1, 1)}</div>
+    </div>
+  </div>
   <p class="hint" id="x-after" style="margin-top:14px"></p>
   <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="x-save" disabled>Take it off</button></div>`, root => {
-    const amt = $('#x-amt', root), what = $('#x-what', root), save = $('#x-save', root), after = $('#x-after', root);
+    const amt = $('#x-amt', root), what = $('#x-what', root), save = $('#x-save', root), after = $('#x-after', root), inv = $('#x-inv', root), sel = $('#x-item', root);
+    let picked = !!pre;   // once you pick an item yourself, typing the name no longer changes it
+    if (pre && pre.price) amt.value = (pre.price / 100).toFixed(2).replace('.', ',');
+    bindEmoji(root, F, ITEM_EMO);
     const upd = () => {
       const c = parseMoney(amt.value);
+      $('#x-invbox', root).hidden = !inv.checked; $('#x-new', root).hidden = !!sel.value;
+      if (inv.checked && !picked && !sel.value) { const k = known.find(it => it.name.toLowerCase() === what.value.trim().toLowerCase()); if (k) { sel.value = k.id; $('#x-new', root).hidden = true; } }
       save.disabled = !(c > 0 && what.value.trim());
       after.innerHTML = c > 0 ? `Money left after this: <b class="${S.cents - c < 0 ? 'minus' : ''}">${esc(eurS(S.cents - c))}</b>` : `You have ${esc(eurS(S.cents))}.`;
     };
-    root.addEventListener('input', upd);
+    bindSteppers(root, upd);
+    root.addEventListener('input', upd); root.addEventListener('change', e => { if (e.target === sel) picked = true; upd(); });
     root.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { what.value = b.dataset.r; upd(); } });
     save.onclick = async () => {
       const c = parseMoney(amt.value), n = what.value.trim();
       if (!(c > 0) || !n) return;
       if (S.cents - c < 0 && !(await ask({title: 'Go below zero?', text: `This takes your money to <b>${esc(eurS(S.cents - c))}</b>.`, ok: 'Log it anyway'}))) return;
-      snap(); S.cents -= c; addLog({k: 'expense', n, p: 0, c: -c});
-      commit(); closeSheet(); toast(`−${eur(c)} for ${n}`, {undo: true});
+      snap(); S.cents -= c;
+      const en = {k: 'expense', n, p: 0, c: -c};
+      let it = null, q = 0;
+      if (inv.checked) {
+        q = intIn($('#x-qty', root).value, 1, 9999, 1);
+        it = sel.value ? itemById(sel.value) : null;
+        if (it) { it.qty = (it.gone ? 0 : it.qty) + q; it.gone = false; }
+        else { it = normItem({name: $('#x-iname', root).value.trim() || n, emoji: F.emoji, eat: $('#x-eat', root).checked, qty: q}); S.items.push(it); }
+        it.price = Math.round(c / q); en.inv = {id: it.id, q};
+      }
+      addLog(en);
+      commit(); closeSheet();
+      toast(`−${eur(c)} for ${n}${it ? `. ${q > 1 ? q + '× ' : ''}${it.name} added to your inventory` : ''}`, {undo: true});
     };
     upd();
   });
@@ -2602,6 +2867,7 @@ document.addEventListener('click', e => {
   else if (k === 'editor-on') setEditor(true);
   else if (k === 'new-m') editMission();
   else if (k === 'new-t') editTreat();
+  else if (k === 'new-i') editItem();
   else if (k === 'ex-m') addExamples('m');
   else if (k === 'ex-t') addExamples('t');
 });
@@ -2617,6 +2883,14 @@ $('#m-list').addEventListener('click', e => {
 });
 bindSwipe($('#m-list'));
 bindSwipe($('#t-list'));
+bindSwipe($('#i-list'));
+$('#i-list').addEventListener('click', e => {
+  if (swipeClick(e) || groupClick(e)) return;
+  const u = e.target.closest('[data-use]'); if (u) return useItem(u.dataset.use);
+  const b = e.target.closest('[data-ibuy]'); if (b) return openExpense({item: b.dataset.ibuy});
+  const o = e.target.closest('[data-iopen]'); if (o) openItem(o.dataset.iopen);
+});
+$('#i-buy').onclick = () => openExpense({inv: true});
 $('#next').addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openMission(o.dataset.open); });
 $('#t-list').addEventListener('click', e => {
   if (swipeClick(e) || groupClick(e)) return;
@@ -2625,8 +2899,8 @@ $('#t-list').addEventListener('click', e => {
 });
 $('#gear').onclick = openSettings;
 $('#edit-pill').onclick = () => setEditor(false);
-$('#fab').onclick = () => tab === 'treats' ? editTreat() : editMission();
-$('#expense').onclick = openExpense;
+$('#fab').onclick = () => tab === 'treats' ? editTreat() : tab === 'inventory' ? editItem() : editMission();
+$('#expense').onclick = () => openExpense();
 $('#go-ex').onclick = () => go('exchange');
 $('#edit-pts').onclick = () => openAdjust('pts');
 $('#edit-money').onclick = () => openAdjust('money');
@@ -2671,7 +2945,7 @@ function start(hot) {
   connect();
   setInterval(tick, 20000);
 }
-if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo, normCalc, calcText, processLocks, lockProgress, hiddenM, lockedM, replacedBy, streakBroken, dlAt, ulSummary, lockText};
+if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo, normCalc, calcText, processLocks, lockProgress, hiddenM, lockedM, replacedBy, streakBroken, dlAt, ulSummary, lockText, normItem, itemById, boostPct, withBoost, itemEffects, lowItem};
 const H = window.claude && window.claude.hot;
 if (H && typeof H.ready === 'function') H.ready(start); else start((H && H.data) || {});
 }
