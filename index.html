@@ -271,6 +271,17 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 .do svg.i{width:26px;height:26px;stroke-width:2.6}
 .do:disabled{border-color:var(--line);color:var(--line);cursor:default}
 .m.done{background:transparent}
+.wheelbox{position:relative;width:min(300px,78vw);margin:14px auto 6px}
+.wheelbox .ptr{position:absolute;left:50%;top:-6px;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:24px solid var(--hi);transform:translateX(-50%);z-index:1;filter:drop-shadow(0 2px 2px rgba(74,14,42,.25))}
+.wheel{display:block;width:100%;height:auto}
+.wheel text{font-size:8.6px;font-weight:700;text-anchor:middle;dominant-baseline:middle}
+#sp-rot{transform-origin:0 0}
+.spinres{min-height:3.2em;text-align:center;margin:6px 0 12px}.spinres b{display:block;font-size:18px;line-height:1.3}.spinres small{display:block;color:var(--mute);margin-top:4px}
+.slice{border:1px solid var(--line);border-radius:18px;padding:4px 12px 12px;margin-top:10px;background:var(--card)}
+.slice .rowf{margin-top:8px}.slice .slpct{flex:0 0 42px;text-align:right;font-weight:700;color:var(--hi)}
+.slices{list-style:none;margin:6px 0 4px;padding:0;display:grid;gap:8px}.slices li{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:baseline}.slices b{color:var(--hi);text-align:right}
+.banline{background:var(--soft);border-radius:16px;padding:10px 14px;font-weight:700;margin:0 0 12px}
+.link.back{display:inline-flex;align-items:center;gap:2px;margin:-6px 0 2px -6px;padding:6px;font-weight:700}
 .do.use{width:auto;min-width:64px;height:44px;border-radius:999px;padding:0 14px;font-weight:700;font-size:15px}
 .shop,.boosts{display:grid;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:4px 14px;margin-bottom:6px}
 .shop .btn.sm{min-height:40px;padding:0 16px}
@@ -350,7 +361,12 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 .get{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:12px;border-top:1.5px dashed var(--line);font-weight:700}
 .get strong{font-family:var(--disp);font-weight:600;font-size:34px;color:var(--good)}
 </style>
+<section class="tab" id="v-wheels" hidden>
+  <div class="ph"><h1>Wheels</h1><p id="w-sub">A little luck for your days.</p><p class="hint ed" hidden>Editor mode: swipe a wheel to the left to delete it.</p></div>
+  <div id="w-list"></div>
+</section>
 <section class="tab" id="v-exchange" hidden>
+  <button class="link back" type="button" data-go="hub"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Hub</button>
   <div class="ph"><h1>Exchange</h1><p>Turn points into euros.</p></div>
   <div class="rate">
     <span class="lab2">Exchange rate</span>
@@ -424,7 +440,7 @@ body.lock #toasts{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto}
   <button type="button" data-tab="missions"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg></b>Missions</button>
   <button type="button" data-tab="treats"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></b>Treats</button>
   <button type="button" data-tab="inventory"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5L12 3l9 4.5-9 4.5z"/><path d="M3 7.5v9L12 21l9-4.5v-9"/><path d="M12 12v9"/></svg></b>Inventory</button>
-  <button type="button" data-tab="exchange"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4"/><path d="M17 17H4l4 4"/></svg></b>Exchange</button>
+  <button type="button" data-tab="wheels"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.6"/><path d="M12 3.5v7M12 13.5v7M3.5 12h7M13.5 12h7M6 6l4.9 4.9M13.1 13.1L18 18M18 6l-4.9 4.9M10.9 13.1L6 18"/></svg></b>Wheels</button>
 </div></nav>
 
 <div id="toasts" aria-live="polite"></div>
@@ -447,7 +463,7 @@ const LS = 'petal-points:v1', LS_SENT = 'petal-points:sent', LS_UI = 'petal-poin
 const BUILD = 'local'; // the installable phone app is built with 'local': data stays on the phone only
 const LOCAL = BUILD === 'local';
 const APP_URL = LOCAL ? location.origin + location.pathname : 'https://claude.ai/artifact/WrVtUysGaiV7Toxqv2hZPo';
-const TABS = ['hub', 'missions', 'treats', 'inventory', 'exchange'];
+const TABS = ['hub', 'missions', 'treats', 'inventory', 'wheels', 'exchange'];
 
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -524,7 +540,7 @@ const penalty = m => Math.max(1, Math.floor(m.pts * mult(m.imp))); // whole poin
 const curveHtml = sel => Array.from({length: 10}, (_, i) => `<i class="${i + 1 === sel ? 'on' : ''}" style="height:${Math.round(mult(i + 1) / 5 * 100)}%"></i>`).join('');
 
 /* ---------- state ---------- */
-const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], items: [], groups: [], set: {theme: 'auto', pin: '', week: 1}});
+const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], items: [], groups: [], wheels: [], spins: [], tasks: [], ban: 0, set: {theme: 'auto', pin: '', week: 1, pwc: 5, rwc: 5}});
 const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, must: {n: 1, per: 'day', pen: 10, each: false, tg: []}, mchk: 0, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, grp: null, st: {on: false, imp: 3, u: 'day', q: 1, g: 1, w: 1, b: 1, brk: 'reset', k: 1, cap: 5}, sk: null, ul: defUL(), lk: defLK(), hid: false, hz: null, made: Date.now()});
 /* Follow-up missions: locked until other missions are done often enough. */
 const defUL = () => ({on: false, src: [], stk: false, mode: 'add', dl: {on: false, n: 5, per: 'day', pen: 0, lock: true}, own: false, old: false});
@@ -548,6 +564,7 @@ function normItem(x) {
   it.lim.n = intIn(it.lim.n, 1, 99, 1);
   it.id = String(it.id); it.name = String(it.name || 'Item'); it.emoji = String(it.emoji || '🛍️');
   it.qty = intIn(it.qty, 0, 1e6, 0); it.pts = intIn(it.pts, 0, 1e6, 0); it.low = intIn(it.low, 0, 999, 0); it.bh = intIn(it.bh, 0, 720, 0);
+  it.vou = intIn(it.vou, 0, 1e9, 0);   // a voucher worth this many cents (won on a wheel)
   it.eat = !!it.eat; it.gone = !!it.gone; it.bu = +it.bu || 0; it.price = intIn(it.price, 0, 1e9, 0); it.total = intIn(it.total, 0, 1e9, 0);
   if (!Array.isArray(it.log)) it.log = [];
   return it;
@@ -581,6 +598,7 @@ function normMission(x) {
   if (!['day', 'week', 'month'].includes(m.must.per)) m.must.per = 'day';
   m.must.tg = (Array.isArray(m.must.tg) ? m.must.tg : []).map(String).filter((v, i, a) => v && v !== m.id && a.indexOf(v) === i);
   m.mchk = +m.mchk || 0;
+  m.pw = String(m.pw || ''); m.rw = String(m.rw || '');   // penalty wheel and reward wheel, if picked
   m.pts = m.mode === 'must' ? 0 : intIn(m.pts, 1, 1e6, 10); m.imp = intIn(m.imp, 1, 10, 5);
   m.st = Object.assign(defMission().st, x.st);
   m.st.imp = intIn(m.st.imp, 1, 10, 3); m.st.w = intIn(m.st.w, 1, 365, 1); m.st.b = Math.max(m.st.w, intIn(m.st.b, 1, 365, 1));
@@ -611,6 +629,11 @@ function normState(o) {
   const s = Object.assign(blank(), o);
   s.rate = Object.assign({pts: 100, cents: 100}, o.rate);
   s.set = Object.assign(blank().set, o.set);
+  s.set.pwc = intIn(s.set.pwc, 0, 100, 5); s.set.rwc = intIn(s.set.rwc, 0, 100, 5);
+  s.wheels = (Array.isArray(o.wheels) ? o.wheels : []).map(normWheel);
+  s.spins = (Array.isArray(o.spins) ? o.spins : []).filter(x => x && x.id && x.wid);
+  s.tasks = (Array.isArray(o.tasks) ? o.tasks : []).filter(x => x && x.id && +x.until > 0);
+  s.ban = +o.ban || 0;
   s.missions = (o.missions || []).map(normMission);
   s.rewards = (o.rewards || []).map(normReward);
   s.items = (Array.isArray(o.items) ? o.items : []).map(normItem);
@@ -713,6 +736,17 @@ const mustNames = m => m.must.tg.map(id => mById(id)).filter(Boolean).map(x => x
 // The day (week, month) it was set up in doesn't count yet.
 const mustLive = (m, now) => periodStart(m.must.per, now) >= (m.from || 0);
 const NEXTW = {day: 'tomorrow', week: 'next week', month: 'next month'};
+function chargePenalty(m, pen, at, x, why, kind = 'fail') {
+  const w = pen > 0 ? wheelFor(m, 'penalty') : null;
+  if (w && rollChance(S.set.pwc)) {
+    queueSpin('penalty', w, m, pen, why);
+    addLog({t: at, k: kind, n: m.name, e: m.emoji, p: 0, x: `penalty wheel instead of −${num(pen)}`, ref: m.id});
+    return {pen: 0, wheel: true};
+  }
+  S.pts -= pen;
+  addLog({t: at, k: kind, n: m.name, e: m.emoji, p: -pen, x, ref: m.id});
+  return {pen, wheel: false};
+}
 function processMust(m, now, res) {
   const per = m.must.per, from = Math.max(m.from || 0, now - 45 * DAY);
   let a = periodStart(per, Math.max(from, m.mchk || 0));
@@ -721,10 +755,9 @@ function processMust(m, now, res) {
     const b = periodEnd(per, a); if (b > now) break;
     const done = doneIn(mustIds(m), a, b);
     if (done < m.must.n) {
-      const pen = mustPen(m, done);
-      m.fails = (m.fails || 0) + 1; S.pts -= pen;
-      addLog({t: b, k: 'fail', n: m.name, e: m.emoji, p: -pen, x: `done ${done} of ${m.must.n}`, ref: m.id});
-      res.push({m, s: a, e: b, pen});
+      m.fails = (m.fails || 0) + 1;
+      const c = chargePenalty(m, mustPen(m, done), b, `done ${done} of ${m.must.n}`, `${m.name}: only ${done} of ${m.must.n} ${per === 'day' ? 'on ' + fWd(a) : per === 'week' ? 'in the week of ' + fDate(a) : 'in ' + new Date(a).toLocaleDateString(undefined, {month: 'long'})}`);
+      res.push({m, s: a, e: b, pen: c.pen, wheel: c.wheel});
     }
     m.mchk = b; a = b;
   }
@@ -737,10 +770,9 @@ function processFails(now) {
     const from = Math.max(m.from || 0, now - 45 * DAY);
     for (const [s, e] of occsEnding(m, from, now)) {
       if (m.occ[s]) continue;
-      const pen = penalty(m);
-      m.occ[s] = 'f'; m.fails = (m.fails || 0) + 1; S.pts -= pen;
-      addLog({t: e, k: 'fail', n: m.name, e: m.emoji, p: -pen, x: multTxt(m.imp), ref: m.id});
-      res.push({m, s, e, pen});
+      m.occ[s] = 'f'; m.fails = (m.fails || 0) + 1;
+      const c = chargePenalty(m, penalty(m), e, multTxt(m.imp), `${m.name} was missed (due ${when(e - 1)})`);
+      res.push({m, s, e, pen: c.pen, wheel: c.wheel});
     }
   }
   return res;
@@ -808,8 +840,8 @@ function processLocks(now) {
       if (u.dl.on && !m.lk.start && !m.lk.dlDone && now >= dlAt(m)) {
         const at = dlAt(m);
         m.lk.dlDone = true;
-        if (u.dl.pen) { S.pts -= u.dl.pen; addLog({t: at, k: 'late', n: m.name, e: m.emoji, p: -u.dl.pen, x: '', ref: m.id}); }
-        ev.push({k: 'late', m, pen: u.dl.pen});
+        const c = u.dl.pen ? chargePenalty(m, u.dl.pen, at, '', `${m.name} wasn’t started in time`, 'late') : {pen: 0, wheel: false};
+        ev.push({k: 'late', m, pen: c.pen});
         if (u.dl.lock) { lockM(m, now, 'not started in time'); ev.push({k: 'lock', m, why: 'not started in time'}); changed = true; }
         continue;
       }
@@ -1003,6 +1035,7 @@ function prune(now) {
   const cut = now - 70 * DAY, cut2 = now - 40 * DAY;
   for (const m of S.missions) { for (const k in m.occ) if (+k < cut) delete m.occ[k]; m.log = m.log.filter(t => t >= cut2); }
   for (const r of S.rewards) r.log = r.log.filter(t => t >= cut2);
+  for (const w of S.wheels) w.log = w.log.filter(t => t >= cut2);
 }
 function commit() {
   prune(Date.now()); syncHidden(Date.now());
@@ -1109,6 +1142,203 @@ function undo(token) {
   commit(); toast('Undone');
 }
 
+/* ---------- wheels ----------
+   Reward wheels: spun by hand (free with a limit, or for points), or as a bonus after a mission at the reward chance.
+   Penalty wheels: spun instead of a mission's normal penalty, at the penalty chance (both chances are in Settings).
+   Slices have weights; each slice's share is its weight over the total. A slice can give or take points (on penalty
+   wheels also as a multiple of the penalty), give a reward (a voucher if it has a money value), set a task with a
+   deadline, or ban treats for some hours. The result is picked with secure randomness and saved the moment you spin. */
+const defWheel = () => ({id: uid(), name: '', emoji: '🎡', kind: 'reward', cost: 0, lim: {t: 'per', n: 1, per: 'day'}, log: [], total: 0, slices: [], made: Date.now()});
+function normSlice(x, kind) {
+  const s = Object.assign({id: uid(), w: 10, type: 'pts', text: '', emoji: '', amt: 10, pm: 'fixed', mul: 1, eur: 0, h: 2, pts: 0}, x || {});
+  s.id = String(s.id); s.w = intIn(s.w, 1, 10000, 10);
+  if (!['pts', 'reward', 'task', 'ban'].includes(s.type)) s.type = 'pts';
+  s.text = String(s.text || '').slice(0, 80); s.emoji = String(s.emoji || '').slice(0, 8);
+  s.amt = Math.max(-1e6, Math.min(1e6, Math.trunc(+s.amt || 0)));
+  s.pm = kind === 'penalty' && s.pm === 'mul' ? 'mul' : 'fixed';
+  s.mul = Math.max(0, Math.min(10, Math.round((+s.mul || 0) * 2) / 2));
+  s.eur = intIn(s.eur, 0, 1e7, 0); s.h = intIn(s.h, 1, 720, 2); s.pts = intIn(s.pts, 0, 1e6, 0);
+  return s;
+}
+function normWheel(x) {
+  x = x || {};
+  const w = Object.assign(defWheel(), x);
+  w.id = String(w.id); w.name = String(w.name || 'Wheel'); w.emoji = String(w.emoji || '🎡');
+  if (!['reward', 'penalty'].includes(w.kind)) w.kind = 'reward';
+  w.cost = intIn(w.cost, 0, 1e6, 0);
+  w.lim = Object.assign(defWheel().lim, x.lim);
+  if (!['none', 'once', 'per'].includes(w.lim.t)) w.lim.t = 'per';
+  if (!['day', 'week', 'month'].includes(w.lim.per)) w.lim.per = 'day';
+  w.lim.n = intIn(w.lim.n, 1, 99, 1);
+  if (!Array.isArray(w.log)) w.log = [];
+  w.total = intIn(w.total, 0, 1e9, 0);
+  w.slices = (Array.isArray(w.slices) ? w.slices : []).map(v => normSlice(v, w.kind));
+  return w;
+}
+const wheelById = id => S.wheels.find(w => w.id === id) || null;
+const wTotal = w => w.slices.reduce((a, v) => a + v.w, 0);
+const nfh = new Intl.NumberFormat(undefined, {maximumFractionDigits: 1});
+const pctTxt = p => p >= 10 ? `${Math.round(p)}%` : `${nfh.format(Math.round(p * 10) / 10)}%`;
+// A secure random whole number from 0 to n − 1.
+function rnd(n) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+const rollChance = pct => pct > 0 && rnd(10000) < pct * 100;
+function pickSlice(w) { let r = rnd(wTotal(w)); for (const v of w.slices) { if (r < v.w) return v; r -= v.w; } return w.slices[w.slices.length - 1]; }
+// The wheel a mission uses for this kind, if it's still there and has slices.
+const wheelFor = (m, kind) => { const w = wheelById(kind === 'penalty' ? m.pw : m.rw); return w && w.kind === kind && w.slices.length ? w : null; };
+const mulTxt = x => `${nfh.format(x)}×`;
+// Short label on the wheel, and the full meaning of a slice (base = the penalty it stands in for).
+function sliceLabel(v) {
+  if (v.type === 'pts') return v.pm === 'mul' ? (v.mul ? `${mulTxt(v.mul)} penalty` : 'Off the hook') : v.amt ? `${v.amt > 0 ? '+' : '−'}${num(Math.abs(v.amt))}` : 'Nothing';
+  if (v.type === 'ban') return `🚫 ${v.h} h`;
+  return `${v.emoji || (v.type === 'task' ? '📝' : '🎁')} ${v.text || (v.type === 'task' ? 'Task' : 'Reward')}`;
+}
+function sliceText(v, kind, base) {
+  if (v.type === 'pts') {
+    if (v.pm === 'mul') return !v.mul ? 'Off the hook: nothing lost' : base == null ? `Lose ${mulTxt(v.mul)} the penalty` : `−${num(Math.floor(base * v.mul))} points (${mulTxt(v.mul)} the penalty)`;
+    return v.amt > 0 ? `+${num(v.amt)} points` : v.amt < 0 ? `−${num(-v.amt)} points` : 'Nothing this time';
+  }
+  if (v.type === 'reward') return `${v.emoji ? v.emoji + ' ' : ''}${v.text || 'A reward'}${v.eur ? `. A voucher worth ${eur(v.eur)} is in your inventory` : ''}`;
+  if (v.type === 'task') return `${v.emoji ? v.emoji + ' ' : ''}${v.text || 'A task'}, within ${v.h} h${v.pts ? `. Done: +${num(v.pts)} points` : ''}${kind === 'penalty' ? `${v.pts ? '' : '. Done: nothing lost'}. Not done: ${base == null ? `${mulTxt(v.mul)} the penalty` : `−${num(Math.floor(base * v.mul))} points (${mulTxt(v.mul)} the penalty)`}` : ''}`;
+  return `No treats for ${v.h} hours`;
+}
+// What a spin does on average, for the editor.
+function wheelAvgText(w) {
+  const W = wTotal(w); if (!W) return 'Add slices to see what a spin does on average.';
+  if (w.kind === 'reward') {
+    const avg = w.slices.reduce((a, v) => a + v.w * (v.type === 'pts' ? v.amt : v.type === 'task' ? v.pts : 0), 0) / W;
+    const extra = w.slices.some(v => v.type === 'reward' || v.type === 'ban') ? ', plus its rewards' : '';
+    return `On average a spin gives ${avg >= 0 ? '+' : '−'}${num(Math.abs(Math.round(avg)))} points${extra}${w.slices.some(v => v.type === 'task') ? ' (tasks counted as done)' : ''}.${w.cost ? ` A spin costs ${num(w.cost)}.` : ''}`;
+  }
+  const P = 100, loss = done => w.slices.reduce((a, v) => a + v.w * (v.type === 'pts' ? (v.pm === 'mul' ? P * v.mul : -v.amt) : v.type === 'task' ? (done ? -v.pts : P * v.mul) : 0), 0) / W;
+  const r = x => Math.round(x / P * 10) / 10, ra = r(loss(false)), rb = r(loss(true)), hasTask = w.slices.some(v => v.type === 'task');
+  const fixed = w.slices.some(v => (v.type === 'pts' && v.pm !== 'mul' && v.amt) || (v.type === 'task' && v.pts));
+  const say = x => x < 0 ? 'gives you points' : x === 0 ? 'costs nothing' : `costs ${mulTxt(x)} the normal penalty`;
+  const sayT = x => x < 0 ? 'you even gain points' : x === 0 ? 'nothing' : mulTxt(x);
+  return `On average a spin ${say(ra)}${hasTask && rb !== ra ? `, or ${sayT(rb)} if you do the tasks` : ''}.${fixed ? ' Fixed points are compared with a 100-point penalty.' : ''}`;
+}
+function queueSpin(kind, w, m, base, why) { const id = uid(); S.spins.push({id, kind, wid: w.id, mid: m ? m.id : '', base, why, t: Date.now()}); return id; }
+// Carry out a slice: points, a voucher, a task or a treat ban. Returns the points it changed right away.
+function applySlice(v, kind, w, base, why, now) {
+  let d = 0;
+  if (v.type === 'pts') { d = (v.pm === 'mul' ? -Math.floor(base * v.mul) : v.amt) || 0; S.pts += d; }
+  else if (v.type === 'reward' && v.eur) S.items.push(normItem({name: v.text || 'Voucher', emoji: v.emoji || '🎟️', qty: 1, eat: true, vou: v.eur}));
+  else if (v.type === 'task') S.tasks.push({id: uid(), text: v.text || 'Task', emoji: v.emoji || '📝', until: now + v.h * HOUR, pts: v.pts, loss: kind === 'penalty' ? Math.floor(base * v.mul) : 0, wid: w.id, why, t: now});
+  else if (v.type === 'ban') S.ban = Math.max(S.ban || 0, now) + v.h * HOUR;
+  addLog({t: now, k: 'spin', n: w.name, e: w.emoji, p: d, x: sliceText(v, kind, base), why, ref: w.id});
+  return d;
+}
+// Wheel tasks: done in time pays its points; running out costs its loss (penalty wheels only).
+function doTask(id) {
+  const tk = S.tasks.find(x => x.id === id); if (!tk) return;
+  const now = Date.now();
+  if (now > tk.until) return toast('Too late for that one');
+  S.tasks = S.tasks.filter(x => x !== tk);
+  if (tk.pts) S.pts += tk.pts;
+  addLog({t: now, k: 'task', n: tk.text, e: tk.emoji, p: tk.pts, x: 'done', ref: tk.wid});
+  undoSnap = null; commit();
+  toast(`${tk.emoji} ${tk.text} done${tk.pts ? `: +${num(tk.pts)} points` : tk.loss ? '. Nothing lost' : ''}`);
+}
+function processTasks(now) {
+  const gone = S.tasks.filter(x => now > x.until);
+  for (const tk of gone) {
+    if (tk.loss) S.pts -= tk.loss;
+    addLog({t: tk.until, k: 'task', n: tk.text, e: tk.emoji, p: -tk.loss, x: 'not done', ref: tk.wid});
+  }
+  if (gone.length) S.tasks = S.tasks.filter(x => now <= x.until);
+  return gone;
+}
+const banned = now => (S.ban || 0) > now;
+// Spin for real (or as a test): picks the slice, pays for a hand spin, carries it out and saves at once.
+function doSpin(ctx, now) {
+  const w = wheelById(ctx.wid), v = pickSlice(w);
+  if (ctx.test) return {v, d: 0};
+  if (ctx.pending) S.spins = S.spins.filter(x => x.id !== ctx.pending);
+  let cost = 0;
+  if (ctx.manual) { cost = w.cost; S.pts -= cost; w.log.push(now); w.total += 1; }
+  const d = applySlice(v, ctx.kind, w, ctx.base || 0, ctx.why || '', now);
+  if (cost) { const k = monthKey(now), e = L[k] && L[k].e[L[k].e.length - 1]; if (e && e.k === 'spin') { e.p = d - cost; e.x += ` (spin cost ${num(cost)})`; } }
+  undoSnap = null;   // a spin can't be undone, so it can't be rerolled either
+  commit();
+  return {v, d};
+}
+const WPAL = [['#EC407A', '#fff'], ['#F8BBD0', '#4A0E2A'], ['#AD1457', '#fff'], ['#F48FB1', '#4A0E2A'], ['#880E4F', '#fff'], ['#FCE4EC', '#4A0E2A']];
+// The wheel: slices sized by weight, starting at the top and going clockwise.
+function wheelSvg(w) {
+  const W = wTotal(w), pt = a => `${(100 * Math.sin(a * Math.PI / 180)).toFixed(2)} ${(-100 * Math.cos(a * Math.PI / 180)).toFixed(2)}`;
+  let a0 = 0, h = '';
+  w.slices.forEach((v, i) => {
+    const span = 360 * v.w / W, a1 = a0 + span, mid = a0 + span / 2;
+    let c = i % WPAL.length; if (i === w.slices.length - 1 && i > 0 && c === 0) c = 2;
+    const [fill, ink] = WPAL[c];
+    h += span >= 359.99 ? `<circle r="100" fill="${fill}"/>` : `<path d="M0 0L${pt(a0)}A100 100 0 ${span > 180 ? 1 : 0} 1 ${pt(a1)}Z" fill="${fill}"/>`;
+    if (span >= 11) { const lab = sliceLabel(v); h += `<text transform="rotate(${(mid - 90).toFixed(2)}) translate(60 0)${mid > 180 ? ' rotate(180)' : ''}" fill="${ink}">${esc(lab.length > 15 ? lab.slice(0, 14) + '…' : lab)}</text>`; }
+    a0 = a1;
+  });
+  return `<svg class="wheel" viewBox="-104 -104 208 208" role="img" aria-label="${esc(w.name)} wheel with ${w.slices.length} slices"><g id="sp-rot">${h}</g><circle r="100" fill="none" stroke="var(--card)" stroke-width="3"/><circle r="13" fill="var(--card)"/><circle r="6" fill="var(--hi)"/></svg>`;
+}
+// Turn the wheel so the picked slice ends under the pointer at the top.
+function spinTo(root, w, v, done) {
+  const W = wTotal(w); let a0 = 0;
+  for (const x of w.slices) { if (x === v) break; a0 += 360 * x.w / W; }
+  const span = 360 * v.w / W, t = a0 + span / 2 + (rnd(1000) / 1000 - 0.5) * span * 0.7;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, g = $('#sp-rot', root);
+  g.style.transition = `transform ${calm ? 0.6 : 4.4}s cubic-bezier(.1,.7,.12,1)`;
+  requestAnimationFrame(() => { g.style.transform = `rotate(${(calm ? 360 : 360 * 6) - t}deg)`; });
+  let fired = false; const fin = () => { if (!fired) { fired = true; done(); } };
+  g.addEventListener('transitionend', fin, {once: true}); setTimeout(fin, calm ? 900 : 4800);
+}
+const spinCtx = sp => ({pending: sp.id, kind: sp.kind, wid: sp.wid, base: sp.base, why: sp.why});
+function openSpin(ctx) {
+  const w = wheelById(ctx.wid);
+  if (!w || !w.slices.length) {
+    if (ctx.pending) { S.spins = S.spins.filter(x => x.id !== ctx.pending); commit(); }
+    return toast('That wheel has no slices');
+  }
+  const kind = ctx.kind || w.kind;
+  const head = ctx.test ? 'A test spin. Nothing happens, it only shows what you’d get.'
+    : ctx.pending ? (kind === 'penalty' ? `${esc(ctx.why)}. Instead of the usual <b class="minus">−${esc(num(ctx.base))} points</b>, the wheel decides.` : `${esc(ctx.why)}`)
+    : w.cost ? `A spin costs <b>${esc(num(w.cost))} points</b>. You have ${esc(num(S.pts))}.` : 'A free spin.';
+  openSheet(`<div class="grab"></div><h2 class="sh-t">${esc(w.emoji)} ${esc(w.name)}</h2>
+  <p class="hint spinhead">${head}</p>
+  <div class="wheelbox"><span class="ptr" aria-hidden="true"></span>${wheelSvg(w)}</div>
+  <p class="spinres" id="sp-res" aria-live="polite"></p>
+  <button class="btn wide" type="button" id="sp-go">${ctx.test ? 'Test spin' : 'Spin'}</button>
+  <div class="sh-actions" id="sp-after" hidden></div>`, root => {
+    const go = $('#sp-go', root); let spun = false;
+    go.onclick = () => {
+      if (spun) return;
+      const now = Date.now(), cur = wheelById(w.id);
+      if (!cur) return closeSheet();
+      if (ctx.manual) {
+        const li = limInfo(cur.lim, cur.log, cur.total, now);
+        if (li.left <= 0) return toast(cur.lim.t === 'once' ? 'That wheel can only be spun once' : `No spins left. Back ${when(li.resets, now)}`);
+        if (S.pts < cur.cost) return toast(`Not enough points. A spin costs ${num(cur.cost)}`);
+      }
+      if (ctx.pending && !S.spins.some(x => x.id === ctx.pending)) return closeSheet();
+      spun = true; go.disabled = true; go.textContent = 'Spinning…';
+      const res = doSpin(Object.assign({kind}, ctx), now);
+      spinTo(root, w, res.v, () => {
+        const good = res.v.type === 'reward' || (res.v.type === 'pts' && (res.v.pm === 'mul' ? res.v.mul === 0 : res.v.amt > 0)) || (res.v.type === 'task' && kind === 'reward');
+        $('#sp-res', root).innerHTML = `<b>${esc(sliceText(res.v, kind, ctx.base || 0))}</b>${ctx.test ? '<small>Test spin, nothing changed.</small>' : res.v.type === 'task' ? '<small>It’s in your missions with a countdown.</small>' : res.v.type === 'ban' ? `<small>Treats are off until ${esc(when(S.ban, Date.now()))}.</small>` : ''}`;
+        if (good && !ctx.test) burst($('#sp-res', root).getBoundingClientRect());
+        go.hidden = true;
+        const next = S.spins[0], after = $('#sp-after', root);
+        after.innerHTML = next && !ctx.test ? `<button class="btn line" type="button" data-close>Later</button><button class="btn" type="button" id="sp-next">Next wheel (${S.spins.length})</button>` : '<button class="btn" type="button" data-close>Done</button>';
+        after.hidden = false;
+        $$('[data-close]', after).forEach(b => b.addEventListener('click', closeSheet));
+        const nb = $('#sp-next', root); if (nb) nb.onclick = () => openSpin(spinCtx(S.spins[0]));
+      });
+    };
+  });
+}
+// A waiting spin opens by itself once per session; after that the Hub and the Wheels tab keep offering it.
+const shownSpins = new Set();
+function showPending() {
+  if (!ready || !S.spins.length || !$('#sheet').hidden || !$('#dlg').hidden) return;
+  const sp = S.spins.find(x => !shownSpins.has(x.id)); if (!sp) return;
+  shownSpins.add(sp.id); openSpin(spinCtx(sp));
+}
+
 /* ---------- inventory: using, throwing away, boosts ---------- */
 const itemById = id => S.items.find(x => x.id === id) || null;
 const lowItem = it => it.low > 0 && it.qty <= it.low;
@@ -1125,6 +1355,7 @@ function itemEffects(it, now) {
 function useItem(id) {
   if (!ready) return loading();
   const it = itemById(id); if (!it || it.gone || it.qty <= 0) return toast('None left');
+  if (it.vou) return openExpense({item: id});
   const now = Date.now(), fx = itemEffects(it, now);
   const go = () => {
     snap();
@@ -1198,6 +1429,7 @@ function undoEntry(id) {
       if (latest && 'sk0' in e) m.sk = e.sk0;
       if (e.st1 && m.lk.open) m.lk.start = false;
     }
+    if (e.sp) S.spins = S.spins.filter(x => x.id !== e.sp);
     for (const id of e.ul || []) {
       const x = mById(id);
       if (!x || !x.lk.open || x.lk.start) continue;
@@ -1391,10 +1623,10 @@ function render() {
   $('#edit-pill').hidden = !ed;
   document.body.classList.toggle('editing', ed);
   $$('.ed').forEach(x => { x.hidden = !ed; });
-  $('#fab').hidden = !(ed && ready && (tab === 'missions' || tab === 'treats' || tab === 'inventory'));
+  $('#fab').hidden = !(ed && ready && (tab === 'missions' || tab === 'treats' || tab === 'inventory' || tab === 'wheels'));
   document.body.classList.toggle('fab-on', !$('#fab').hidden);
-  $('#fab span').textContent = tab === 'treats' ? 'New treat' : tab === 'inventory' ? 'New item' : 'New mission';
-  if (tab === 'hub') renderHub(); else if (tab === 'missions') renderMissions(); else if (tab === 'treats') renderTreats(); else if (tab === 'inventory') renderInventory(); else renderExchange();
+  $('#fab span').textContent = tab === 'treats' ? 'New treat' : tab === 'inventory' ? 'New item' : tab === 'wheels' ? 'New wheel' : 'New mission';
+  if (tab === 'hub') renderHub(); else if (tab === 'missions') renderMissions(); else if (tab === 'treats') renderTreats(); else if (tab === 'inventory') renderInventory(); else if (tab === 'wheels') renderWheels(); else renderExchange();
   renderBanner();
   $('#boot').hidden = ready || S.u > 0;
 }
@@ -1448,6 +1680,9 @@ function renderNext(now) {
   const anyN = S.missions.filter(m => !m.paused && !hiddenM(m) && m.mode === 'any' && limInfo(m.lim, m.log, m.total, now).left > 0).length;
   let h = items.slice(0, 4).map(x => `<button class="row-i" type="button" data-open="${esc(x.m.id)}"><span class="emo">${esc(x.m.emoji)}</span><span><b>${esc(x.m.name)}</b><small class="${x.hot ? 'hot' : ''}">${esc(x.txt)}</small></span><span class="amt" style="color:var(--hi)">${x.amt || '+' + num(rewardNow(x.m, now))}</span></button>`).join('');
   if (anyN) h += `<button class="row-i" type="button" data-go="missions"><span class="emo">${ic('sparkle')}</span><span><b>${anyN} anytime mission${anyN > 1 ? 's' : ''}</b><small>Ready whenever you are</small></span><span class="amt" style="color:var(--mute)">${ic('chev')}</span></button>`;
+  if (S.tasks.length) h = S.tasks.slice().sort((a, b) => a.until - b.until).map(t => taskRow(t, now)).join('') + h;
+  if (banned(now)) h = `<button class="row-i" type="button" data-go="treats"><span class="emo">🚫</span><span><b>No treats right now</b><small>${esc(dur(S.ban - now))} left on the treat ban</small></span><span class="amt" style="color:var(--mute)">${ic('chev')}</span></button>` + h;
+  if (S.spins.length) h = waitRow() + h;
   const on = S.items.filter(it => boostOn(it, now));
   if (on.length) h = `<button class="row-i" type="button" data-go="inventory"><span class="emo">⚡</span><span><b>Boost on: ${on.map(it => esc(it.emoji + ' ' + it.name)).join(', ')}</b><small>${esc(dur(Math.min(...on.map(it => it.bu)) - now))} left${on.length > 1 ? ' on the first to end' : ''}</small></span><span class="amt" style="color:var(--mute)">${ic('chev')}</span></button>` + h;
   $('#next').innerHTML = h || `<p class="emptyline">${S.missions.length ? 'Nothing due in the next two days.' : 'No missions yet.'}</p>`;
@@ -1460,6 +1695,7 @@ function renderWeek(now) {
     if (e.t < ws) break;
     if (e.k === 'done') { earn += e.p; const i = Math.round((dayStart(e.t) - ws) / DAY); if (days[i]) days[i].v += e.p; }
     else if (e.k === 'fail' || e.k === 'late') lost -= e.p;
+    else if (e.k === 'spin' || e.k === 'task') { if (e.p > 0) earn += e.p; else lost -= e.p; }
     else if (e.k === 'redeem') treats -= e.p;
     else if (e.k === 'expense') spent -= e.c;
   }
@@ -1471,7 +1707,8 @@ function renderWeek(now) {
 }
 function actRow(e) {
   const t = fTime(e.t);
-  const sub = {done: `Mission done${e.x ? ` (${e.x})` : ''} at ${t}`, fail: `Ran out of time${e.x ? ` (${e.x})` : ''} at ${t}`, redeem: `Treat redeemed${e.x ? ` (${e.x})` : ''} at ${t}`, exchange: `${num(e.p)} points to ${eur(e.c)} at ${t}`, expense: e.inv ? `Bought for your inventory at ${t}` : `Expense at ${t}`, adjust: `${e.x || 'Changed in editor mode'} at ${t}`, unlock: `Unlocked at ${t}`, lock: `Locked again${e.x ? ` (${e.x})` : ''} at ${t}`, late: `Not started in time, due ${t}`,
+  const sub = {done: `Mission done${e.x ? ` (${e.x})` : ''} at ${t}`, fail: `Ran out of time${e.x ? ` (${e.x})` : ''} at ${t}`, redeem: `Treat redeemed${e.x ? ` (${e.x})` : ''} at ${t}`, exchange: `${num(e.p)} points to ${eur(e.c)} at ${t}`, expense: e.vou ? `Paid with a ${eur(e.vou)} voucher at ${t}` : e.inv ? `Bought for your inventory at ${t}` : `Expense at ${t}`,
+    spin: `${e.why ? e.why.replace(/[.!]+$/, '') + '. ' : ''}${String(e.x || '').replace(/[.!]+$/, '')}. Spun at ${t}`, task: `Wheel task ${e.x === 'done' ? 'done' : 'not done in time'} at ${t}`, adjust: `${e.x || 'Changed in editor mode'} at ${t}`, unlock: `Unlocked at ${t}`, lock: `Locked again${e.x ? ` (${e.x})` : ''} at ${t}`, late: `Not started in time, due ${t}`,
     use: `Used${e.x ? ` (${e.x})` : ''} at ${t}`, toss: `Thrown away${e.x ? ` (${e.x})` : ''} at ${t}`}[e.k] || t;
   const icon = e.e ? esc(e.e) : ic(e.k === 'exchange' ? 'swap' : e.k === 'expense' ? 'receipt' : 'pencil');
   const amts = [];
@@ -1640,12 +1877,12 @@ function swipeClick(e) {
   return false;
 }
 async function askDelete(key, fromLift) {
-  const isM = key.startsWith('m:'), isI = key.startsWith('i:'), id = key.slice(2);
-  const item = (isM ? S.missions : isI ? S.items : S.rewards).find(x => x.id === id); if (!item) return;
-  const ok = await ask({title: `Delete “${item.name}”?`, text: isM ? 'Its past points stay in your activity.' : isI ? 'It leaves your inventory for good, and missions it boosts lose that boost. Its history stays in your activity.' : 'Past redemptions stay in your activity.', ok: 'Delete', danger: true, guard: fromLift ? 400 : 0});
+  const isM = key.startsWith('m:'), isI = key.startsWith('i:'), isW = key.startsWith('w:'), id = key.slice(2);
+  const item = (isM ? S.missions : isI ? S.items : isW ? S.wheels : S.rewards).find(x => x.id === id); if (!item) return;
+  const ok = await ask({title: `Delete “${item.name}”?`, text: isM ? 'Its past points stay in your activity.' : isI ? 'It leaves your inventory for good, and missions it boosts lose that boost. Its history stays in your activity.' : isW ? 'Missions that use it go back to their normal penalty or reward. Its past spins stay in your activity.' : 'Past redemptions stay in your activity.', ok: 'Delete', danger: true, guard: fromLift ? 400 : 0});
   if (!ok) { closeSwipes(); return; }
   snap();
-  if (isM) S.missions = S.missions.filter(x => x.id !== id); else if (isI) { S.items = S.items.filter(x => x.id !== id); for (const m of S.missions) m.boost = (m.boost || []).filter(v => v.id !== id); } else S.rewards = S.rewards.filter(x => x.id !== id);
+  if (isW) dropWheel(id); else if (isM) S.missions = S.missions.filter(x => x.id !== id); else if (isI) { S.items = S.items.filter(x => x.id !== id); for (const m of S.missions) m.boost = (m.boost || []).filter(v => v.id !== id); } else S.rewards = S.rewards.filter(x => x.id !== id);
   openSwipe = null;
   commit();
   toast(`${item.name} deleted`, {undo: true});
@@ -1696,7 +1933,8 @@ function renderMissions() {
   for (const m of vis) if (!grouped(m)) { const [k, key] = sec.get(m.id); g[k].push([m, key]); }
   for (const k in g) g[k].sort((a, b) => a[1] - b[1]);
   const block = (title, arr) => arr.length ? `<div class="sec"><h2>${title}</h2><span>${arr.length}</span></div><div class="mlist">${arr.map(([m]) => mRow(m, now)).join('')}</div>` : '';
-  el.innerHTML = (gs.length ? `<div class="grps">${groupsHtml}</div>` : '') + block('Due now', g.due) + block('Anytime', g.any) + block('Coming up', g.soon) + block('Done for now', g.done) + block('Completed', g.fin) + block('Paused', g.paused) + block('Locked', g.locked);
+  const tk = S.tasks.length ? `<div class="sec"><h2>Wheel tasks</h2><span>${S.tasks.length}</span></div><div class="panel" style="margin-bottom:6px">${S.tasks.slice().sort((a, b) => a.until - b.until).map(t => taskRow(t, now)).join('')}</div>` : '';
+  el.innerHTML = (S.spins.length ? `<div class="panel" style="margin-bottom:12px">${waitRow()}</div>` : '') + tk + (gs.length ? `<div class="grps">${groupsHtml}</div>` : '') + block('Due now', g.due) + block('Anytime', g.any) + block('Coming up', g.soon) + block('Done for now', g.done) + block('Completed', g.fin) + block('Paused', g.paused) + block('Locked', g.locked);
   const all = vis.map(m => sec.get(m.id)[0]), cnt = k => all.filter(x => x === k).length;
   const parts = [];
   if (cnt('due')) parts.push(`${cnt('due')} due now`);
@@ -1706,7 +1944,7 @@ function renderMissions() {
 }
 function renderTreats() {
   const now = Date.now(), el = $('#t-list');
-  $('#t-sub').textContent = `You have ${numS(S.pts)} points to spend.`;
+  $('#t-sub').textContent = banned(now) ? `No treats for ${dur(S.ban - now)} more, the wheel said so.` : `You have ${numS(S.pts)} points to spend.`;
   const gs = S.groups.filter(x => x.kind === 't');
   if (!S.rewards.length && !gs.length) { el.innerHTML = emptyHtml('t'); return; }
   const info = new Map(S.rewards.map(r => [r.id, limInfo(r.lim, r.log, r.total, now)]));
@@ -1732,10 +1970,181 @@ function renderTreats() {
     + (avail.length ? `${gs.length ? '<div class="sec"><h2>Other treats</h2></div>' : ''}<div class="tgrid">${avail.map(tile).join('')}</div>` : '')
     + (used.length ? `<div class="sec"><h2>Used up for now</h2><span>${used.length}</span></div><div class="tgrid">${used.map(tile).join('')}</div>` : '');
 }
+/* ---------- wheels tab ---------- */
+function miniWheel(w) {
+  const W = wTotal(w); if (!W) return '🎡';
+  const pt = a => `${(10 * Math.sin(a * Math.PI / 180)).toFixed(2)} ${(-10 * Math.cos(a * Math.PI / 180)).toFixed(2)}`;
+  let a0 = 0, h = '';
+  w.slices.forEach((v, i) => { const span = 360 * v.w / W, a1 = a0 + span; let c = i % WPAL.length; if (i === w.slices.length - 1 && i > 0 && c === 0) c = 2;
+    h += span >= 359.99 ? `<circle r="10" fill="${WPAL[c][0]}"/>` : `<path d="M0 0L${pt(a0)}A10 10 0 ${span > 180 ? 1 : 0} 1 ${pt(a1)}Z" fill="${WPAL[c][0]}"/>`; a0 = a1; });
+  return `<svg viewBox="-11 -11 22 22" width="34" height="34" aria-hidden="true">${h}<circle r="2.4" fill="var(--card)"/></svg>`;
+}
+const usedBy = w => S.missions.filter(m => (w.kind === 'penalty' ? m.pw : m.rw) === w.id);
+function taskRow(tk, now) {
+  const left = tk.until - now;
+  return `<div class="row-i"><span class="emo">${esc(tk.emoji)}</span><span><b>${esc(tk.text)}</b><small class="${left < HOUR ? 'hot' : ''}">${esc(dur(left))} left${tk.pts ? `, +${num(tk.pts)} if done` : ''}${tk.loss ? `, −${num(tk.loss)} if not` : ''}</small></span><button class="btn sm" type="button" data-tdone="${esc(tk.id)}">Done</button></div>`;
+}
+const waitRow = () => `<button class="row-i" type="button" data-spinq><span class="emo">🎡</span><span><b>${S.spins.length === 1 ? 'A wheel is waiting' : `${S.spins.length} wheels are waiting`}</b><small>Tap to spin</small></span><span class="amt" style="color:var(--hi)">${ic('chev')}</span></button>`;
+function wRow(w, now) {
+  const li = limInfo(w.lim, w.log, w.total, now), n = usedBy(w).length;
+  const meta = `${w.slices.length} slice${w.slices.length === 1 ? '' : 's'}${w.kind === 'reward' ? `, ${w.cost ? `${num(w.cost)} points a spin` : 'free'}` : ''}`;
+  const st = w.kind === 'reward' ? (w.lim.t === 'none' ? '' : li.left > 0 ? `${li.left} spin${li.left === 1 ? '' : 's'} left${w.lim.t === 'per' ? ' ' + perWord[w.lim.per] : ''}` : `No spins left, back ${esc(when(li.resets, now))}`)
+    : n ? `Used by ${n} mission${n === 1 ? '' : 's'}` : 'Not used by a mission yet';
+  const btn = w.kind === 'reward' ? `<button class="do use" type="button" data-wspin="${esc(w.id)}"${li.left > 0 && w.slices.length ? '' : ' disabled'}>Spin</button>` : UI.editor ? `<button class="do use" type="button" data-wtest="${esc(w.id)}">Test</button>` : '';
+  return swWrap('w', w, `<article class="m sw-row"><button class="open" type="button" data-wopen="${esc(w.id)}"><span class="emo">${miniWheel(w)}</span><span><b class="mt">${esc(w.emoji)} ${esc(w.name)}</b><span class="meta">${esc(meta)}</span>${st ? `<span class="st">${st}</span>` : ''}</span></button><div class="side">${btn}</div></article>`);
+}
+function renderWheels() {
+  const now = Date.now(), el = $('#w-list'), rw = S.wheels.filter(w => w.kind === 'reward'), pw = S.wheels.filter(w => w.kind === 'penalty');
+  $('#w-sub').textContent = S.wheels.length ? `${rw.length} reward wheel${rw.length === 1 ? '' : 's'}, ${pw.length} penalty wheel${pw.length === 1 ? '' : 's'}.` : 'A little luck for your days.';
+  let h = '';
+  if (S.spins.length) h += `<div class="panel" style="margin-bottom:12px">${waitRow()}</div>`;
+  if (banned(now)) h += `<p class="banline">🚫 No treats for ${esc(dur(S.ban - now))} more</p>`;
+  if (S.tasks.length) h += `<div class="sec"><h2>Wheel tasks</h2><span>${S.tasks.length}</span></div><div class="panel">${S.tasks.slice().sort((a, b) => a.until - b.until).map(t => taskRow(t, now)).join('')}</div>`;
+  if (!S.wheels.length) {
+    el.innerHTML = h + `<div class="empty">${FLOWER}<h2>No wheels yet</h2><p>Reward wheels you spin yourself, or now and then after finishing a mission. Penalty wheels can spin instead of a missed mission’s penalty.</p>${UI.editor ? `<div class="rowf"><button class="btn" type="button" data-act="new-w">${ic('plus')} Create a wheel</button><button class="btn ghost" type="button" data-act="ex-w">Add examples</button></div>` : `<div class="rowf"><button class="btn" type="button" data-act="editor-on">${ic('pencil')} Turn on editor mode</button></div><p class="hint">Wheels are created in editor mode.</p>`}</div>`;
+    return;
+  }
+  const list = (ws, empty) => ws.length ? `<div class="mlist">${ws.map(w => wRow(w, now)).join('')}</div>` : `<p class="emptyline">${empty}</p>`;
+  h += `<div class="sec"><h2>Reward wheels</h2><span>${rw.length}</span></div>${list(rw, 'None yet.')}`;
+  h += `<div class="sec"><h2>Penalty wheels</h2><span>${pw.length}</span></div>${list(pw, 'None yet.')}`;
+  el.innerHTML = h;
+}
+function openWheel(id) {
+  const w = wheelById(id); if (!w) return;
+  const now = Date.now(), W = wTotal(w), li = limInfo(w.lim, w.log, w.total, now), used = usedBy(w).map(m => m.name);
+  const facts = [];
+  if (w.kind === 'reward') facts.push(['A spin costs', w.cost ? `${num(w.cost)} points` : 'Nothing'], ['Spins', w.lim.t === 'none' ? 'No limit' : `${limText(w.lim)}${li.left > 0 ? `, ${li.left} left` : `, back ${when(li.resets, now)}`}`]);
+  facts.push(['Used by', used.length ? used.join(', ') : 'No mission yet'], ['Spun so far', `${w.total}×`]);
+  const status = w.kind === 'reward' ? `Reward wheel. Finishing a mission that uses it gives a bonus spin at a ${S.set.rwc}% chance.` : `Penalty wheel. A missed mission that uses it spins it at a ${S.set.pwc}% chance, instead of the normal penalty.`;
+  openSheet(`<div class="grab"></div>
+  <div class="dh"><span class="emo">${esc(w.emoji)}</span><h2>${esc(w.name)}</h2></div>
+  <p class="status">${esc(status)}</p>
+  ${W ? `<div class="wheelbox"><span class="ptr" aria-hidden="true"></span>${wheelSvg(w)}</div>` : ''}
+  <ul class="slices">${w.slices.map(v => `<li><b>${pctTxt(v.w / W * 100)}</b><span>${esc(sliceText(v, w.kind, null))}</span></li>`).join('')}</ul>
+  <p class="pen">${esc(wheelAvgText(w))}</p>
+  <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+  ${w.kind === 'reward' && W ? `<button class="btn wide" type="button" id="d-spin" style="margin-top:18px"${li.left > 0 ? '' : ' disabled'}>Spin${w.cost ? ` for ${num(w.cost)} points` : ''}</button>` : ''}
+  ${UI.editor ? `<div class="sh-actions">${W ? `<button class="btn ghost" type="button" id="d-test">Test spin</button>` : ''}<button class="btn ghost" type="button" id="d-edit">${ic('pencil')} Edit</button></div>` : ''}
+  <div class="sh-actions"><button class="btn line" type="button" data-close>Close</button></div>`, root => {
+    const sp = $('#d-spin', root); if (sp) sp.onclick = () => openSpin({wid: id, manual: true, kind: 'reward'});
+    const t = $('#d-test', root); if (t) t.onclick = () => openSpin({wid: id, test: true});
+    const e = $('#d-edit', root); if (e) e.onclick = () => editWheel(id);
+  });
+}
+const MULS = [0, 0.5, 1, 1.5, 2, 3, 4, 5, 10], MULS_T = [1, 1.5, 2, 3, 4, 5, 10];
+function sliceHtml(v, i, kind) {
+  const nIn = (k, val, w, max) => `<input class="in" data-k="${k}" type="number" inputmode="numeric" min="${k === 'h' ? 1 : 0}" max="${max}" value="${esc(val)}" style="flex:0 0 ${w}px">`;
+  const txt = ph => `<div class="rowf"><input class="in" data-k="emoji" value="${esc(v.emoji)}" placeholder="${ph[0]}" aria-label="Icon" maxlength="8" style="flex:0 0 58px;text-align:center"><input class="in" data-k="text" value="${esc(v.text)}" maxlength="80" placeholder="${ph[1]}" aria-label="What it is"></div>`;
+  let body = '';
+  if (v.type === 'pts') {
+    if (kind === 'penalty') body += `<div class="rowf"><select class="in" data-k="pm" aria-label="Kind of points">${optsHtml([['mul', 'A multiple of the penalty'], ['fixed', 'A set amount']], v.pm)}</select></div>`;
+    body += kind === 'penalty' && v.pm === 'mul' ? `<div class="rowf"><span class="hint">Lose</span><select class="in" data-k="mul" aria-label="Multiple" style="flex:0 0 96px">${optsHtml(MULS.map(x => [x, mulTxt(x)]), v.mul)}</select><span class="hint">the penalty</span></div>`
+      : `<div class="rowf"><select class="in" data-k="sign" aria-label="Gain or lose" style="flex:0 0 100px">${optsHtml([['1', 'Gain'], ['-1', 'Lose']], v.amt < 0 ? '-1' : '1')}</select>${nIn('abs', Math.abs(v.amt), 96, 1000000)}<span class="hint">points</span></div>`;
+  } else if (v.type === 'reward') {
+    body = txt(['🎁', 'e.g. Sushi for up to 15 €']) + `<div class="rowf"><span class="hint">Voucher worth</span><input class="in" data-k="eur" inputmode="decimal" value="${v.eur ? (v.eur / 100).toFixed(2).replace('.', ',') : ''}" placeholder="0,00" aria-label="Voucher value in euros" style="flex:0 0 96px"><span class="hint">€ (optional)</span></div>`;
+  } else if (v.type === 'task') {
+    body = txt(['📝', 'e.g. Clean the kitchen']) + `<div class="rowf"><span class="hint">within</span>${nIn('h', v.h, 72, 720)}<span class="hint">hours</span></div><div class="rowf"><span class="hint">Done:</span>${nIn('pts', v.pts, 96, 1000000)}<span class="hint">points</span></div>`
+      + (kind === 'penalty' ? `<div class="rowf"><span class="hint">Not done: lose</span><select class="in" data-k="mul" aria-label="Multiple" style="flex:0 0 96px">${optsHtml(MULS_T.map(x => [x, mulTxt(x)]), v.mul)}</select><span class="hint">the penalty</span></div>` : '');
+  } else body = `<div class="rowf"><span class="hint">No treats for</span>${nIn('h', v.h, 72, 720)}<span class="hint">hours</span></div>`;
+  return `<div class="slice" data-i="${i}"><div class="rowf"><select class="in" data-k="type" aria-label="What this slice does">${optsHtml([['pts', 'Points'], ['reward', 'Reward'], ['task', 'Task'], ['ban', 'Treat ban']], v.type)}</select><input class="in" data-k="w" type="number" inputmode="numeric" min="1" max="10000" value="${esc(v.w)}" aria-label="Weight" style="flex:0 0 66px"><span class="hint slpct"></span><button class="ibtn" type="button" data-slrm aria-label="Remove slice">${ic('trash')}</button></div>${body}</div>`;
+}
+const WHEEL_EMO = ['🎡', '🍀', '🎲', '⭐', '🌸', '🎁', '⚡', '🔥', '💀', '😈', '🌈', '🍬'];
+function editWheel(id) {
+  const src = id ? wheelById(id) : null;
+  if (!UI.editor) return toast('Turn on editor mode to change wheels');
+  const F = JSON.parse(JSON.stringify(src || normWheel({})));
+  if (!src) F.slices = [normSlice({type: 'pts', w: 10, amt: 10}, 'reward')];
+  openSheet(`<div class="grab"></div>
+  <h2 class="sh-t">${src ? 'Edit wheel' : 'New wheel'}</h2>
+  <div class="namerow"><button class="emo-btn" type="button" id="f-emo" aria-label="Choose an icon">${esc(F.emoji)}</button><input class="in" id="f-name" maxlength="40" placeholder="e.g. Daily luck" value="${src ? esc(F.name) : ''}" aria-label="Wheel name"></div>
+  <div id="f-emos" hidden></div>
+  <div class="f"><span class="lab">Kind</span>${segHtml('f-wkind', [['reward', 'Reward wheel'], ['penalty', 'Penalty wheel']], F.kind)}<p class="hint" id="f-wkh"></p></div>
+  <div id="g-wcost">
+    <div class="f"><label for="f-wcost">A spin costs</label><div class="rowf"><input class="in" id="f-wcost" type="number" inputmode="numeric" min="0" value="${esc(F.cost)}" style="flex:0 0 96px"><span class="hint">points (0 = free)</span></div></div>
+    <div class="f"><span class="lab">How often you can spin it</span>${segHtml('f-limt', [['none', 'No limit'], ['once', 'Once ever'], ['per', 'Limited']], F.lim.t)}
+      <div class="rowf" id="g-per"><input class="in" id="f-limn" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.lim.n)}" aria-label="How many times"><span class="hint">times a</span><select class="in" id="f-limp" aria-label="Period">${optsHtml([['day', 'day'], ['week', 'week'], ['month', 'month']], F.lim.per)}</select></div></div>
+  </div>
+  <span class="lab" style="margin-top:16px">Slices</span>
+  <p class="hint">The weight decides how big a slice is. The % next to it is its chance.</p>
+  <div id="f-slices"></div>
+  <button class="btn line" type="button" id="f-sladd" style="min-height:42px;margin-top:10px">${ic('plus')} Add a slice</button>
+  <div class="wheelbox" id="f-wprev" style="width:min(220px,60vw)"></div>
+  <p class="pen" id="f-wavg"></p>
+  <p class="hint stwarn" id="f-wwarn"></p>
+  <p class="err" id="f-err" role="alert"></p>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="f-save">${src ? 'Save changes' : 'Create wheel'}</button></div>
+  ${src ? `<button class="btn line wide dtext" type="button" id="f-del" style="margin-top:10px">${ic('trash')} Delete wheel</button>` : ''}`, root => {
+    bindEmoji(root, F, WHEEL_EMO);
+    const draw = () => { $('#f-slices', root).innerHTML = F.slices.map((v, i) => sliceHtml(v, i, F.kind)).join(''); };
+    const read = () => {
+      F.name = $('#f-name', root).value.trim(); F.kind = segVal(root, 'f-wkind') || 'reward'; F.cost = intIn($('#f-wcost', root).value, 0, 1e6, 0);
+      F.lim = {t: segVal(root, 'f-limt') || 'none', n: intIn($('#f-limn', root).value, 1, 99, 1), per: $('#f-limp', root).value};
+      F.slices = $$('.slice', root).map((el, i) => {
+        const g = k => { const x = $(`[data-k="${k}"]`, el); return x ? x.value : null; }, old = F.slices[i] || {}, v = Object.assign({}, old, {w: g('w'), type: g('type')});
+        if (g('pm') != null) v.pm = g('pm');
+        if (g('mul') != null) v.mul = +g('mul');
+        if (g('abs') != null) v.amt = (+g('sign') || 1) * intIn(g('abs'), 0, 1e6, 0);
+        for (const k of ['text', 'emoji', 'h', 'pts']) if (g(k) != null) v[k] = g(k);
+        if (g('eur') != null) v.eur = parseMoney(g('eur')) || 0;
+        return normSlice(v, F.kind);
+      });
+    };
+    const upd = () => {
+      read();
+      $('#g-wcost', root).hidden = F.kind !== 'reward'; $('#g-per', root).hidden = F.lim.t !== 'per';
+      $('#f-wkh', root).textContent = F.kind === 'reward' ? 'Spin it yourself, and pick it in missions for a bonus spin now and then.' : 'Pick it in missions. When one is missed, it can spin instead of the normal penalty.';
+      const W = wTotal(F);
+      $$('.slice', root).forEach((el, i) => { $('.slpct', el).textContent = W ? pctTxt(F.slices[i].w / W * 100) : ''; });
+      $('#f-wprev', root).innerHTML = W ? `<span class="ptr" aria-hidden="true"></span>${wheelSvg(F)}` : '';
+      $('#f-wavg', root).textContent = wheelAvgText(F);
+      $('#f-wwarn', root).textContent = !F.slices.length ? 'Add at least one slice.' : F.kind === 'reward' && !F.cost && F.lim.t === 'none' ? 'Free with no limit means endless spins. Give it a limit or a price.' : '';
+    };
+    draw();
+    bindSegs(root, b => { if (b.parentNode.id === 'f-wkind') { read(); F.slices = F.slices.map(v => normSlice(Object.assign({}, v, {pm: F.kind === 'penalty' && v.type === 'pts' && v.pm !== 'fixed' ? 'mul' : v.pm}), F.kind)); draw(); } upd(); });
+    root.addEventListener('input', upd);
+    root.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.k; if (k === 'type' || k === 'pm' || k === 'sign') { read(); const sl = F.slices[+e.target.closest('.slice').dataset.i]; if (k === 'type' && sl.type === 'task' && F.kind === 'penalty' && sl.mul < 1) sl.mul = 3; draw(); } upd(); });
+    $('#f-sladd', root).onclick = () => { read(); F.slices.push(normSlice(F.kind === 'penalty' ? {type: 'pts', w: 10, pm: 'mul', mul: 1} : {type: 'pts', w: 10, amt: 10}, F.kind)); draw(); upd(); };
+    $('#f-slices', root).addEventListener('click', e => { const b = e.target.closest('[data-slrm]'); if (!b) return; read(); F.slices.splice(+b.closest('.slice').dataset.i, 1); draw(); upd(); });
+    upd();
+    $('#f-save', root).onclick = () => {
+      upd();
+      if (!F.name) { $('#f-err', root).textContent = 'Give the wheel a name.'; return; }
+      if (!F.slices.length) { $('#f-err', root).textContent = 'Add at least one slice.'; return; }
+      let w = src ? wheelById(src.id) : null;
+      if (src && !w) { closeSheet(); return toast('This wheel was deleted on another device'); }
+      if (!w) { w = normWheel({}); S.wheels.push(w); }
+      Object.assign(w, {name: F.name, emoji: F.emoji, kind: F.kind, cost: F.kind === 'reward' ? F.cost : 0, lim: F.lim, slices: F.slices.map(v => normSlice(v, F.kind))});
+      for (const m of S.missions) { if (m.pw === w.id && w.kind !== 'penalty') m.pw = ''; if (m.rw === w.id && w.kind !== 'reward') m.rw = ''; }
+      commit(); closeSheet(); toast(src ? 'Wheel saved' : 'Wheel created');
+    };
+    const del = $('#f-del', root);
+    if (del) del.onclick = async () => {
+      if (!(await ask({title: `Delete “${src.name}”?`, text: 'Missions that use it go back to their normal penalty or reward. Its past spins stay in your activity.', ok: 'Delete', danger: true}))) return;
+      dropWheel(src.id); commit(); closeSheet(); toast('Wheel deleted');
+    };
+  });
+}
+function dropWheel(id) {
+  S.wheels = S.wheels.filter(x => x.id !== id);
+  S.spins = S.spins.filter(x => x.wid !== id);
+  for (const m of S.missions) { if (m.pw === id) m.pw = ''; if (m.rw === id) m.rw = ''; }
+}
+function addWheelExamples() {
+  S.wheels.push(normWheel({name: 'Daily luck', emoji: '🍀', kind: 'reward', cost: 0, lim: {t: 'per', n: 1, per: 'day'}, slices: [
+    {type: 'pts', w: 35, amt: 5}, {type: 'pts', w: 25, amt: 15}, {type: 'pts', w: 10, amt: 40}, {type: 'pts', w: 2, amt: 150},
+    {type: 'task', w: 15, text: '10 push-ups', emoji: '💪', h: 1, pts: 20}, {type: 'reward', w: 8, text: 'A fancy coffee', emoji: '☕'}, {type: 'pts', w: 5, amt: 0}]}));
+  S.wheels.push(normWheel({name: 'Fate', emoji: '🎲', kind: 'penalty', slices: [
+    {type: 'pts', w: 10, pm: 'mul', mul: 0}, {type: 'pts', w: 30, pm: 'mul', mul: 1}, {type: 'pts', w: 18, pm: 'mul', mul: 2}, {type: 'pts', w: 6, pm: 'mul', mul: 3},
+    {type: 'task', w: 20, text: 'Clean the kitchen', emoji: '🧽', h: 3, mul: 3}, {type: 'ban', w: 10, h: 3}, {type: 'pts', w: 2, amt: 50}].map(v => normSlice(v, 'penalty'))}));
+  commit(); toast('Two example wheels added');
+}
+
 /* ---------- inventory tab ---------- */
 // Missions an item boosts, as "+20% on Japanese".
 const boostTargets = it => S.missions.filter(m => (m.boost || []).some(v => v.id === it.id)).map(m => `+${m.boost.find(v => v.id === it.id).pct}% on ${m.name}`);
 function iRow(it, now) {
+  if (it.vou) return swWrap('i', it, `<article class="m sw-row"><button class="open" type="button" data-iopen="${esc(it.id)}"><span class="emo">${esc(it.emoji)}</span><span><b class="mt">${esc(it.name)}</b><span class="meta">Voucher worth ${esc(eur(it.vou))}</span><span class="st">Log the purchase with it, and your money stays</span></span></button>
+  <div class="side"><span class="pts">${esc(eur(it.vou))}</span><button class="do use" type="button" data-ibuy="${esc(it.id)}" aria-label="Use the voucher for ${esc(it.name)}">Use</button></div></article>`);
   const fx = itemEffects(it, now), tags = [it.eat ? 'Used up when used' : 'Stays when used'];
   if (it.pts) tags.push(`+${num(it.pts)} points when used`);
   if (it.bh) tags.push(`${it.bh} h boost`);
@@ -1810,17 +2219,21 @@ function doMission(id, btn) {
   m.total = (m.total || 0) + 1; S.pts += reward;
   if (m.ul.on && m.lk.open && !m.lk.start) { m.lk.start = true; en.st1 = true; }
   addLog(en);
+  const rwh = m.mode === 'must' ? null : wheelFor(m, 'reward');
+  if (rwh && rollChance(S.set.rwc)) en.sp = queueSpin('reward', rwh, m, reward, `Bonus spin for finishing ${m.name}!`);   // undo takes back a bonus spin that wasn't spun yet
   const ev = processLocks(now), un = ev.filter(e => e.k === 'unlock').map(e => e.m.id);
   if (un.length) en.ul = un;   // undo locks these again
   commit(); burst(rect);
   const musts = S.missions.filter(x => x.mode === 'must' && !x.paused && (x === m || mustIds(x).includes(m.id))).map(x => `${x === m ? '' : x.name + ' '}${mustDone(x, now)} of ${x.must.n} ${perWord[x.must.per]}`);
   toast(m.mode === 'must' ? `${m.emoji} ${m.name} done (${musts[0] || ''})` : `+${num(reward)} points for ${m.name}${sx ? ` (${sx})` : ''}${musts.length ? `. ${musts.join(', ')}` : ''}`, {undo: true});
-  if (ev.length) setTimeout(() => showLockEvents(ev), 700);
+  if (ev.length) setTimeout(() => showLockEvents(ev).then(() => setTimeout(showPending, 300)), 700);
+  else if (S.spins.length) setTimeout(showPending, 900);
 }
 async function doRedeem(id, btn) {
   if (!ready) return loading();
   const r = S.rewards.find(x => x.id === id); if (!r) return;
   const t0 = Date.now(), price = priceNow(r, t0);
+  if (banned(t0)) return toast(`No treats for ${dur(S.ban - t0)} more. The wheel said so`);
   if (limInfo(r.lim, r.log, r.total, t0).left <= 0) return toast('Used up for now');
   if (S.pts < price) return toast(`You need ${num(price - S.pts)} more points`);
   const rect = btn && btn.getBoundingClientRect();
@@ -2036,6 +2449,9 @@ function openMission(id) {
     if (m.warn) facts.push(['Last call', warnText(m.warn)]);
     facts.push(['If missed', m.fail ? `−${num(penalty(m))} points (importance ${m.imp}, ${multTxt(m.imp)})` : 'Nothing happens']);
   } else if (m.mode !== 'must') facts.push(['Counts', limText(m.lim)]);
+  const pwh = wheelById(m.pw), rwh = wheelById(m.rw);
+  if (pwh) facts.push(['Penalty wheel', `${pwh.emoji} ${pwh.name}, ${S.set.pwc}% chance when missed`]);
+  if (rwh) facts.push(['Reward wheel', `${rwh.emoji} ${rwh.name}, ${S.set.rwc}% chance of a bonus spin`]);
   if (m.calc) facts.push(['Priced as', calcText(m.calc)]);
   const bl = (m.boost || []).map(v => ({v, it: itemById(v.id)})).filter(o => o.it);
   if (bl.length) facts.push(['Boosted by', bl.map(({v, it}) => `${it.emoji} ${it.name} +${v.pct}%${boostOn(it, now) ? ` (on, ${dur(it.bu - now)} left)` : ''}`).join(', ')]);
@@ -2145,6 +2561,12 @@ function editMission(id) {
       <p class="hint stwarn" id="f-stwarn"></p>
     </div>
   </div>
+  <div class="f failbox">
+    <span class="lab" style="margin-top:6px">Wheels</span>
+    <div class="f"><label for="f-pw">Penalty wheel, when it’s missed</label><select class="in" id="f-pw">${optsHtml([['', 'None, just the penalty'], ...S.wheels.filter(w => w.kind === 'penalty').map(w => [w.id, `${w.emoji} ${w.name}`])], F.pw)}</select></div>
+    <div class="f" id="g-rw"><label for="f-rw">Reward wheel, when it’s done</label><select class="in" id="f-rw">${optsHtml([['', 'None'], ...S.wheels.filter(w => w.kind === 'reward').map(w => [w.id, `${w.emoji} ${w.name}`])], F.rw)}</select></div>
+    <p class="hint" id="f-wh"></p>
+  </div>
   <div class="f failbox" id="g-bbox">
     <span class="lab" style="margin-top:6px">Boosted by items</span>
     <p class="hint">${S.items.length ? 'While one of these items’ boost is on, this mission pays more.' : 'Items from your inventory can boost a mission. Add some first.'}</p>
@@ -2183,6 +2605,7 @@ function editMission(id) {
       F.name = $('#f-name', root).value.trim();
       F.pts = intIn($('#f-pts', root).value, 1, 1e6, 1);
       F.mode = segVal(root, 'f-mode');
+      F.pw = $('#f-pw', root).value; F.rw = $('#f-rw', root).value;
       const who = segVal(root, 'f-mwho') || 'self';
       F.must = {n: intIn($('#f-mn', root).value, 1, 99, 1), per: $('#f-mper', root).value, pen: intIn($('#f-mpen', root).value, 0, 1e6, 10), each: $('#f-mech', root).checked,
         tg: who === 'tg' ? $$('.tgrow [data-tgm]', root).map(x => x.value).filter((v, i, a) => v && a.indexOf(v) === i) : []};
@@ -2298,6 +2721,11 @@ function editMission(id) {
       $('#f-ulstat', root).textContent = !F.ul.src.length ? '' : lkNow.open ? `Unlocked ${when(lkNow.at)}.` : `${lockText(tmpU, Date.now())}.`;
       $('#f-ulsum', root).textContent = ulSummary(F.ul);
       $('#f-ulwarn', root).textContent = ulWarn();
+      const canMiss = F.mode === 'must' || (F.mode === 'sched' && F.fail) || (F.ul.on && F.ul.dl.on && F.ul.dl.pen > 0);
+      $('#g-rw', root).hidden = F.mode === 'must';   // must-dos give no points, so no bonus spins either
+      $('#f-wh', root).textContent = !S.wheels.length ? 'Create wheels in the Wheels tab first.'
+        : [F.pw ? (canMiss ? `When it’s missed, there’s a ${S.set.pwc}% chance the penalty wheel spins instead of the normal penalty.` : 'It can’t be missed yet, so its penalty wheel won’t spin. Give it a penalty first.') : '',
+           F.rw && F.mode !== 'must' ? `When it’s done, there’s a ${S.set.rwc}% chance of a bonus spin.` : ''].filter(Boolean).join(' ') || 'The chances are set in Settings.';
       const nb = F.boost.map(v => itemById(v.id)).find(it => it && !it.bh);
       $('#f-bstwarn', root).textContent = nb ? `${nb.name} has no boost time yet, so it can’t boost anything. Set its hours in the item’s editor.` : '';
       $('#f-stv', root).textContent = F.st.imp;
@@ -2353,7 +2781,7 @@ function editMission(id) {
       if (!m) { m = normMission({}); S.missions.push(m); }
       keepGroup();
       if (F.mode === 'must') { F.pts = 0; F.lim = {t: 'none', n: 1, per: 'day'}; F.fail = false; F.st.on = false; F.boost = []; }
-      Object.assign(m, {name: F.name, emoji: F.emoji, pts: F.pts, mode: F.mode, must: F.must, lim: F.lim, sch: F.sch, rem: F.rem, warn: F.warn, fail: F.fail, imp: F.imp, note: F.note, paused: !!F.paused, st: F.st, grp: F.grp || null, calc: calcOf(), boost: F.boost});
+      Object.assign(m, {name: F.name, emoji: F.emoji, pts: F.pts, mode: F.mode, must: F.must, lim: F.lim, sch: F.sch, rem: F.rem, warn: F.warn, fail: F.fail, imp: F.imp, note: F.note, paused: !!F.paused, st: F.st, grp: F.grp || null, calc: calcOf(), boost: F.boost, pw: F.pw, rw: F.mode === 'must' ? '' : F.rw});
       const wasUL = !!(src && src.ul && src.ul.on);
       m.ul = normMission({ul: F.ul}).ul;
       if (!m.ul.on || !wasUL) m.lk = defLK();   // newly locked: times already done count too
@@ -2400,6 +2828,13 @@ function openTreat(id) {
 const ITEM_EMO = ['🛍️', '🥤', '⚡', '☕', '🍫', '🍪', '🍿', '🍎', '💊', '🧴', '📚', '🎮', '🎧', '👟', '🧘', '🏋️', '🧸', '🎁', '🍵', '🥛'];
 function openItem(id) {
   const it = itemById(id); if (!it) return;
+  if (it.vou) return openSheet(`<div class="grab"></div><div class="dh"><span class="emo">${esc(it.emoji)}</span><h2>${esc(it.name)}</h2></div>
+  <p class="status">A voucher worth ${esc(eur(it.vou))}, won on a wheel. When you buy it, log the purchase with this voucher: it shows in your history, but your money stays. Only what costs more than the voucher comes off.</p>
+  <button class="btn wide" type="button" id="d-vou" style="margin-top:18px">Use the voucher</button>
+  <div class="sh-actions"><button class="btn ghost" type="button" id="d-toss">${ic('trash')} Throw it away</button><button class="btn line" type="button" data-close>Close</button></div>`, root => {
+    $('#d-vou', root).onclick = () => openExpense({item: id});
+    $('#d-toss', root).onclick = () => tossItem(id);
+  });
   const now = Date.now(), fx = itemEffects(it, now), tg = boostTargets(it), has = it.qty > 0 && !it.gone;
   const status = has ? `You have ${num(it.qty)}.${lowItem(it) ? ' Running low.' : ''}` : 'All used up.';
   const facts = [['When used', it.eat ? 'One gets used up' : 'It stays']];
@@ -2571,13 +3006,17 @@ function editTreat(id) {
 // Logging an expense; it can also put what was bought into the inventory (opt.item: buying more of an item).
 function openExpense(opt = {}) {
   if (!ready) return loading();
-  const pre = opt.item ? itemById(opt.item) : null, F = {emoji: pre ? pre.emoji : '🛍️'};
+  let pre = opt.item ? itemById(opt.item) : null;
+  const vous = S.items.filter(it => it.vou > 0 && it.qty > 0), preV = pre && pre.vou ? pre : null;
+  if (preV) pre = null;
+  const F = {emoji: pre ? pre.emoji : '🛍️'};
   const recent = [...new Set(allLogs().filter(e => e.k === 'expense').map(e => e.n))].slice(0, 6);
-  const known = S.items.slice().sort((x, y) => (x.gone - y.gone) || x.name.localeCompare(y.name));
-  openSheet(`<div class="grab"></div><h2 class="sh-t">${pre ? `Bought more ${esc(pre.name)}` : 'Log an expense'}</h2>
+  const known = S.items.filter(it => !it.vou).sort((x, y) => (x.gone - y.gone) || x.name.localeCompare(y.name));
+  openSheet(`<div class="grab"></div><h2 class="sh-t">${preV ? `Use your ${esc(preV.name)} voucher` : pre ? `Bought more ${esc(pre.name)}` : 'Log an expense'}</h2>
   <p class="hint">It comes off your money balance.</p>
   <div class="f"><label for="x-amt">How much?</label><div class="bigin"><input id="x-amt" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div></div>
-  <div class="f"><label for="x-what">What was it?</label><input class="in" id="x-what" maxlength="80" autocomplete="off" placeholder="e.g. Cinema ticket" value="${pre ? esc(pre.name) : ''}">
+  ${vous.length ? `<div class="f"><label for="x-vou">Pay with a voucher</label><select class="in" id="x-vou">${optsHtml([['', 'No voucher'], ...vous.map(v => [v.id, `${v.emoji} ${v.name} (${eur(v.vou)})`])], preV ? preV.id : '')}</select></div>` : ''}
+  <div class="f"><label for="x-what">What was it?</label><input class="in" id="x-what" maxlength="80" autocomplete="off" placeholder="e.g. Cinema ticket" value="${pre ? esc(pre.name) : preV ? esc(preV.name) : ''}">
   ${recent.length && !pre ? `<div class="chips">${recent.map(n => `<button type="button" class="chip" data-r="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}</div>
   <div class="f failbox">
     <label class="sw"><span class="grow">Add to inventory<small class="hint">It shows up under Inventory.</small></span><input type="checkbox" id="x-inv"${pre || opt.inv ? ' checked' : ''}><i></i></label>
@@ -2593,7 +3032,8 @@ function openExpense(opt = {}) {
   </div>
   <p class="hint" id="x-after" style="margin-top:14px"></p>
   <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="x-save" disabled>Take it off</button></div>`, root => {
-    const amt = $('#x-amt', root), what = $('#x-what', root), save = $('#x-save', root), after = $('#x-after', root), inv = $('#x-inv', root), sel = $('#x-item', root);
+    const amt = $('#x-amt', root), what = $('#x-what', root), save = $('#x-save', root), after = $('#x-after', root), inv = $('#x-inv', root), sel = $('#x-item', root), vsel = $('#x-vou', root);
+    const vouOf = () => vsel && vsel.value ? itemById(vsel.value) : null, charge = c => { const v = vouOf(); return v ? Math.max(0, c - v.vou) : c; };
     let picked = !!pre;   // once you pick an item yourself, typing the name no longer changes it
     if (pre && pre.price) amt.value = (pre.price / 100).toFixed(2).replace('.', ',');
     bindEmoji(root, F, ITEM_EMO);
@@ -2602,7 +3042,8 @@ function openExpense(opt = {}) {
       $('#x-invbox', root).hidden = !inv.checked; $('#x-new', root).hidden = !!sel.value;
       if (inv.checked && !picked && !sel.value) { const k = known.find(it => it.name.toLowerCase() === what.value.trim().toLowerCase()); if (k) { sel.value = k.id; $('#x-new', root).hidden = true; } }
       save.disabled = !(c > 0 && what.value.trim());
-      after.innerHTML = c > 0 ? `Money left after this: <b class="${S.cents - c < 0 ? 'minus' : ''}">${esc(eurS(S.cents - c))}</b>` : `You have ${esc(eurS(S.cents))}.`;
+      const ch = charge(c), v = vouOf();
+      after.innerHTML = c > 0 ? `${v ? (ch ? `The voucher covers ${esc(eur(Math.min(c, v.vou)))}. ` : 'The voucher covers all of it. ') : ''}Money left after this: <b class="${S.cents - ch < 0 ? 'minus' : ''}">${esc(eurS(S.cents - ch))}</b>` : `You have ${esc(eurS(S.cents))}.`;
     };
     bindSteppers(root, upd);
     root.addEventListener('input', upd); root.addEventListener('change', e => { if (e.target === sel) picked = true; upd(); });
@@ -2610,9 +3051,11 @@ function openExpense(opt = {}) {
     save.onclick = async () => {
       const c = parseMoney(amt.value), n = what.value.trim();
       if (!(c > 0) || !n) return;
-      if (S.cents - c < 0 && !(await ask({title: 'Go below zero?', text: `This takes your money to <b>${esc(eurS(S.cents - c))}</b>.`, ok: 'Log it anyway'}))) return;
-      snap(); S.cents -= c;
-      const en = {k: 'expense', n, p: 0, c: -c};
+      const v = vouOf(), ch = charge(c);
+      if (S.cents - ch < 0 && !(await ask({title: 'Go below zero?', text: `This takes your money to <b>${esc(eurS(S.cents - ch))}</b>.`, ok: 'Log it anyway'}))) return;
+      snap(); S.cents -= ch;
+      const en = {k: 'expense', n, p: 0, c: -ch};
+      if (v) { en.vou = Math.min(c, v.vou); en.full = c; S.items = S.items.filter(x => x !== v); }
       let it = null, q = 0;
       if (inv.checked) {
         q = intIn($('#x-qty', root).value, 1, 9999, 1);
@@ -2623,7 +3066,7 @@ function openExpense(opt = {}) {
       }
       addLog(en);
       commit(); closeSheet();
-      toast(`−${eur(c)} for ${n}${it ? `. ${q > 1 ? q + '× ' : ''}${it.name} added to your inventory` : ''}`, {undo: true});
+      toast(`${v ? (ch ? `Voucher used, −${eur(ch)} for ${n}` : `Voucher used for ${n}, your money stays`) : `−${eur(c)} for ${n}`}${it ? `. ${q > 1 ? q + '× ' : ''}${it.name} added to your inventory` : ''}`, {undo: true});
     };
     upd();
   });
@@ -2676,6 +3119,11 @@ function openSettings() {
   <div class="setrow"${fsOK() ? '' : ' style="margin-top:8px"'}><span><b>Editor mode</b><small class="hint">Create, change and delete missions and treats. Set your points, money and the exchange rate.</small></span><label class="sw"><input type="checkbox" id="s-ed"${UI.editor ? ' checked' : ''} aria-label="Editor mode"><i></i></label></div>
   <div class="setrow"><span><b>Editor PIN</b><small class="hint">${s.pin ? 'On. Editor mode asks for your PIN.' : 'Off. Add one so editor mode isn’t one tap away.'}</small></span><button class="btn sm ghost" type="button" id="s-pin">${s.pin ? 'Change' : 'Add PIN'}</button></div>
   <div class="f"><span class="lab">Weeks start on</span>${segHtml('s-week', [['1', 'Monday'], ['0', 'Sunday']], String(s.week))}</div>
+  <h3 class="sub-h">Wheels</h3>
+  <p class="hint">For missions that have picked a wheel: the chance a miss spins the penalty wheel instead of its normal penalty, and the chance finishing it gives a bonus spin of the reward wheel.</p>
+  <div class="two"><div class="f"><label for="s-pwc">Penalty wheel</label><div class="rowf"><input class="in" id="s-pwc" type="number" inputmode="numeric" min="0" max="100" value="${s.pwc}"${UI.editor ? '' : ' disabled'}><span class="hint">%</span></div></div>
+  <div class="f"><label for="s-rwc">Reward wheel</label><div class="rowf"><input class="in" id="s-rwc" type="number" inputmode="numeric" min="0" max="100" value="${s.rwc}"${UI.editor ? '' : ' disabled'}><span class="hint">%</span></div></div></div>
+  ${UI.editor ? '' : '<p class="hint">You can change these in editor mode.</p>'}
   <h3 class="sub-h">Your data</h3>
   <p class="sync">${ic(LOCAL ? 'shield' : 'cloud')}<span id="s-sync">${esc(syncText())}</span></p>
   ${LOCAL ? `<p class="hint" style="margin-top:6px">${esc(persistText())} ${esc(lastBackupText())}</p>` : ''}
@@ -2694,6 +3142,7 @@ function openSettings() {
     const sf = $('#s-fs', root);
     if (sf) sf.onchange = e => { UI.fs = e.target.checked; saveUI(); if (UI.fs && !isFs()) { fsTried = true; enterFs(false); } };
     $('#s-pin', root).onclick = setPin;
+    for (const k of ['pwc', 'rwc']) $('#s-' + k, root).onchange = e => { if (!UI.editor) return; S.set[k] = intIn(e.target.value, 0, 100, 5); e.target.value = S.set[k]; commit(); };
     bindBackup(root);
     const rs = $('#s-rest', root); if (rs) rs.onclick = openRestore;
     const rz = $('#s-reset', root); if (rz) rz.onclick = resetAll;
@@ -2800,11 +3249,11 @@ function addExamples(kind) {
 
 /* ---------- clock: misses and in-app reminders ---------- */
 function showAway(fails) {
-  const total = fails.reduce((a, f) => a + f.pen, 0);
+  const total = fails.reduce((a, f) => a + f.pen, 0), wheels = fails.filter(f => f.wheel).length;
   openSheet(`<div class="grab"></div><h2 class="sh-t">While you were away</h2>
-  <p>${fails.length === 1 ? 'You missed a deadline.' : `You missed ${fails.length} deadlines.`} That cost <b class="minus">${esc(num(total))} points</b>.</p>
-  <ul class="away">${fails.slice(0, 12).map(f => `<li><span class="emo">${esc(f.m.emoji)}</span><span>${esc(f.m.name)}<small>Due ${esc(when(f.e))}</small></span><b class="minus">−${esc(num(f.pen))}</b></li>`).join('')}</ul>
-  <div class="sh-actions"><button class="btn" type="button" data-close>OK</button></div>`);
+  <p>${fails.length === 1 ? 'You missed a deadline.' : `You missed ${fails.length} deadlines.`} That cost <b class="minus">${esc(num(total))} points</b>${wheels ? `, and ${wheels === 1 ? 'one goes to the penalty wheel' : `${wheels} go to the penalty wheel`}` : ''}.</p>
+  <ul class="away">${fails.slice(0, 12).map(f => `<li><span class="emo">${esc(f.m.emoji)}</span><span>${esc(f.m.name)}<small>Due ${esc(when(f.e))}</small></span><b class="${f.wheel ? '' : 'minus'}">${f.wheel ? '🎡' : '−' + esc(num(f.pen))}</b></li>`).join('')}</ul>
+  <div class="sh-actions"><button class="btn" type="button" data-close>${wheels ? 'To the wheel' : 'OK'}</button></div>`, root => { if (wheels) $('[data-close]', root).addEventListener('click', () => setTimeout(showPending, 400)); });
 }
 function remind(now) {
   let fired = false;
@@ -2846,14 +3295,19 @@ async function showLockEvents(ev) {
 }
 function tick() {
   if (!ready) return;
-  const now = Date.now(), lockEv = processLocks(now), fails = processFails(now);
+  const now = Date.now(), lockEv = processLocks(now), fails = processFails(now), lateTasks = processTasks(now);
   if (lockEv.length) { commit(); showLockEvents(lockEv); }
+  if (lateTasks.length) {
+    commit(); const lost = lateTasks.reduce((a, t) => a + t.loss, 0);
+    toast(`${lateTasks.length === 1 ? `${lateTasks[0].emoji} ${lateTasks[0].text} wasn’t done in time` : `${lateTasks.length} wheel tasks ran out`}${lost ? `. −${num(lost)} points` : ''}`, {ms: 9000});
+  }
   if (fails.length) {
     commit();
     if (away) showAway(fails);
-    else if (fails.length === 1) toast(`${fails[0].m.emoji} ${fails[0].m.name} ran out of time. −${num(fails[0].pen)} points`, {ms: 8000});
-    else toast(`${fails.length} deadlines missed. −${num(fails.reduce((a, f) => a + f.pen, 0))} points`, {ms: 8000});
+    else if (fails.length === 1) toast(`${fails[0].m.emoji} ${fails[0].m.name} ran out of time. ${fails[0].wheel ? 'The penalty wheel decides!' : `−${num(fails[0].pen)} points`}`, {ms: 8000});
+    else toast(`${fails.length} deadlines missed. −${num(fails.reduce((a, f) => a + f.pen, 0))} points${fails.some(f => f.wheel) ? ', and a wheel is waiting' : ''}`, {ms: 8000});
   } else render();
+  if (S.spins.length && !(away && fails.length)) setTimeout(showPending, fails.length ? 1500 : 600);
   away = false;
   remind(now);
   if (dirty.size && synced && !flushing) queueFlush();
@@ -2947,7 +3401,7 @@ function showTab(t) {
   if (!TABS.includes(t)) t = 'hub';
   const changed = t !== tab; tab = t;
   TABS.forEach(x => { $('#v-' + x).hidden = x !== t; });
-  $$('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === t ? 'page' : 'false'));
+  $$('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === (t === 'exchange' ? 'hub' : t) ? 'page' : 'false'));   // Exchange lives under the Hub
   render();
   if (changed) window.scrollTo(0, 0);
 }
@@ -2967,6 +3421,8 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', appl
 document.addEventListener('click', e => {
   if (!e.target.closest('.swipe')) closeSwipes();
   const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
+  const td = e.target.closest('[data-tdone]'); if (td) { doTask(td.dataset.tdone); return; }
+  if (e.target.closest('[data-spinq]')) { if (S.spins.length) openSpin(spinCtx(S.spins[0])); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const k = a.dataset.act;
   if (k === 'install') doInstall();
@@ -2975,6 +3431,8 @@ document.addEventListener('click', e => {
   else if (k === 'new-m') editMission();
   else if (k === 'new-t') editTreat();
   else if (k === 'new-i') editItem();
+  else if (k === 'new-w') editWheel();
+  else if (k === 'ex-w') addWheelExamples();
   else if (k === 'ex-m') addExamples('m');
   else if (k === 'ex-t') addExamples('t');
 });
@@ -2991,6 +3449,13 @@ $('#m-list').addEventListener('click', e => {
 bindSwipe($('#m-list'));
 bindSwipe($('#t-list'));
 bindSwipe($('#i-list'));
+bindSwipe($('#w-list'));
+$('#w-list').addEventListener('click', e => {
+  if (swipeClick(e)) return;
+  const s1 = e.target.closest('[data-wspin]'); if (s1) return openSpin({wid: s1.dataset.wspin, manual: true, kind: 'reward'});
+  const t = e.target.closest('[data-wtest]'); if (t) return openSpin({wid: t.dataset.wtest, test: true});
+  const o = e.target.closest('[data-wopen]'); if (o) openWheel(o.dataset.wopen);
+});
 $('#i-list').addEventListener('click', e => {
   if (swipeClick(e) || groupClick(e)) return;
   const u = e.target.closest('[data-use]'); if (u) return useItem(u.dataset.use);
@@ -3006,7 +3471,7 @@ $('#t-list').addEventListener('click', e => {
 });
 $('#gear').onclick = openSettings;
 $('#edit-pill').onclick = () => setEditor(false);
-$('#fab').onclick = () => tab === 'treats' ? editTreat() : tab === 'inventory' ? editItem() : editMission();
+$('#fab').onclick = () => tab === 'treats' ? editTreat() : tab === 'inventory' ? editItem() : tab === 'wheels' ? editWheel() : editMission();
 $('#expense').onclick = () => openExpense();
 $('#go-ex').onclick = () => go('exchange');
 $('#edit-pts').onclick = () => openAdjust('pts');
@@ -3052,7 +3517,7 @@ function start(hot) {
   connect();
   setInterval(tick, 20000);
 }
-if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo, normCalc, calcText, processLocks, lockProgress, hiddenM, lockedM, replacedBy, streakBroken, dlAt, ulSummary, lockText, normItem, itemById, boostPct, withBoost, itemEffects, lowItem, mustDone, mustIds, processFails};
+if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo, normCalc, calcText, processLocks, lockProgress, hiddenM, lockedM, replacedBy, streakBroken, dlAt, ulSummary, lockText, normItem, itemById, boostPct, withBoost, itemEffects, lowItem, mustDone, mustIds, processFails, normWheel, normSlice, pickSlice, wheelAvgText, sliceText, sliceLabel, wTotal, doSpin, processTasks, chargePenalty};
 const H = window.claude && window.claude.hot;
 if (H && typeof H.ready === 'function') H.ready(start); else start((H && H.data) || {});
 }

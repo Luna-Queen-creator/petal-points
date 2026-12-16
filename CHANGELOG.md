@@ -2,7 +2,16 @@
 
 ## Next update (on the `next-update` branch, not live yet)
 
-Nothing yet.
+- New: a Wheels tab with reward wheels and penalty wheels. Exchange moved into the Hub (the Exchange button on your points card, with a "← Hub" link back).
+- New: reward wheels you spin yourself, free with a limit (for example once a day) or for a points price. Slices can be points, a reward ("Sushi for up to 15 €"), a task or a treat ban. Every slice has a weight; the editor shows each slice's chance in % and what a spin gives on average, with a live preview of the wheel.
+- New: a reward with a money value becomes a voucher in your inventory. When you buy the thing, log the expense with the voucher: it shows in your history, but only what costs more than the voucher comes off your money.
+- New: penalty wheels. In a mission's editor you pick a penalty wheel; when the mission is missed, there's a set chance that the wheel spins instead of the normal penalty. Slices can be a fixed amount of points (plus or minus), a multiple of the penalty (0× "off the hook" up to 10×), a task or a treat ban.
+- New: missions can also pick a reward wheel: finishing one gives a bonus spin at a set chance, on top of its points. Undoing the mission takes back a bonus spin that wasn't spun yet. Must-dos give no points, so they don't get bonus spins.
+- New: the two chances (penalty wheel and reward wheel, 5% each to start) are in Settings and can only be changed in editor mode.
+- New: wheel tasks work the same on both kinds of wheel: a text, the hours you have, and points if you do it in time. On penalty wheels, a task can also cost a multiple of the penalty if it isn't done. Tasks show on the Hub, the Missions tab and the Wheels tab with a countdown and a Done button.
+- New: a treat ban blocks redeeming treats for the hours the slice says.
+- New: a wheel pops up with the reason (for example "Shower: only 0 of 1 on Tue"), and you spin it yourself. A wheel you haven't spun waits on the Hub. The result counts as soon as you spin, and there's no undo or re-spin. In editor mode, a test spin shows a result without changing anything.
+- New: "Add examples" on the empty Wheels tab adds "Daily luck" (a free reward wheel, once a day) and "Fate" (a penalty wheel) to start from.
 
 ## 14 December 2026, third update
 
