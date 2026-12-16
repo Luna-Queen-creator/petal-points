@@ -2,6 +2,10 @@
 
 ## Next update (on the `next-update` branch, not live yet)
 
+Nothing yet.
+
+## 16 December 2026
+
 - New: a Wheels tab with reward wheels and penalty wheels. Exchange moved into the Hub (the Exchange button on your points card, with a "← Hub" link back).
 - New: reward wheels you spin yourself, free with a limit (for example once a day) or for a points price. Slices can be points, a reward ("Sushi for up to 15 €"), a task or a treat ban. Every slice has a weight; the editor shows each slice's chance in % and what a spin gives on average, with a live preview of the wheel.
 - New: a reward with a money value becomes a voucher in your inventory. When you buy the thing, log the expense with the voucher: it shows in your history, but only what costs more than the voucher comes off your money.
