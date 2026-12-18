@@ -3,7 +3,7 @@
 ## Next update (on the `next-update` branch, not live yet)
 
 - Fixed: opening another page on the same site (like the new lab test page) could replace the app's offline copy, so without internet the app would open as that page. The offline helper now only keeps the app itself.
-- New, separate from the app: Petal Lab at `/petal-points/lab/`, a small test page for the NovelAI connection. It checks your token, sends a test prompt with a Continue button and copies a report. It never touches your points.
+- New, separate from the app: Petal Lab at `/petal-points/lab/`, a small test page for the NovelAI connection. It checks your token, lists your models with their details, counts tokens, sends a test prompt (completion or chat style, with optional settings like top_p, min_p or a seed) with a Continue button, and copies a report. It never touches your points.
 
 ## 16 December 2026
 

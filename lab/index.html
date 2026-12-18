@@ -60,6 +60,8 @@ button:disabled{opacity:.45;cursor:default}
 .facts dd{margin:0;font-variant-numeric:tabular-nums}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .actions button{margin:0}
+#more{margin-top:6px}
+#more summary{color:var(--pfg)}
 .thinking{display:flex;align-items:center;gap:12px}
 .dots{display:inline-flex;gap:5px}
 .dots i{width:8px;height:8px;border-radius:50%;background:var(--pfg);animation:b 1.2s infinite ease-in-out}
@@ -95,6 +97,10 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
     <p class="hint">Asks NovelAI which models your account can use. That checks the token, and whether the browser lets a web page talk to NovelAI at all.</p>
     <button id="check" class="btn" type="button">Check connection</button>
     <div id="conn" class="out" aria-live="polite"></div>
+    <details id="models-box" hidden>
+      <summary>What NovelAI says about each model</summary>
+      <div id="models-raw" class="raw"></div>
+    </details>
   </section>
 
   <section class="card" aria-labelledby="h-prompt">
@@ -116,8 +122,28 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
       <div><label for="temp">Randomness</label><input id="temp" type="number" inputmode="decimal" min="0" max="2" step="0.05" value="0.8"></div>
     </div>
     <label class="check"><input id="stopstars" type="checkbox" checked> Stop at ***</label>
-    <p class="hint">Tip: set tokens per part to 600 once. If a part comes back much longer than 150 tokens, NovelAI's 150-token limit doesn't apply to the API.</p>
-    <button id="send" class="btn" type="button">Send</button>
+    <p class="hint">On: NovelAI stops writing at *** and reports that it stopped (the *** itself usually doesn't come back). Off: NovelAI writes until the length limit, and the app finds the *** itself and cuts there.</p>
+    <p class="hint">Tip: set tokens per part to 600 once. If a part comes back much longer than 150 tokens, the 150-token limit doesn't apply here.</p>
+    <details id="more">
+      <summary>More options</summary>
+      <label for="style">Style</label>
+      <select id="style">
+        <option value="completion">Completion (recommended)</option>
+        <option value="chat">Chat (NovelAI: not recommended)</option>
+      </select>
+      <label class="check"><input id="thinking" type="checkbox" disabled> Let the AI think first (chat style only)</label>
+      <div class="grid2">
+        <div><label for="top_p">top_p</label><input id="top_p" type="number" inputmode="decimal" min="0" max="1" step="0.01" placeholder="default"></div>
+        <div><label for="top_k">top_k</label><input id="top_k" type="number" inputmode="numeric" min="0" step="1" placeholder="default"></div>
+        <div><label for="min_p">min_p</label><input id="min_p" type="number" inputmode="decimal" min="0" max="1" step="0.01" placeholder="default"></div>
+        <div><label for="seed">Seed</label><input id="seed" type="number" inputmode="numeric" step="1" placeholder="random"></div>
+      </div>
+      <label for="extra">Extra options (JSON)</label>
+      <textarea id="extra" rows="3" spellcheck="false" placeholder='{"presence_penalty": 0.2}'></textarea>
+      <p class="hint">Empty fields are left out, so NovelAI uses its own defaults. The same seed with the same prompt should give the same answer, which is handy for comparing settings. If NovelAI doesn't know an option, its error message says so.</p>
+    </details>
+    <div class="actions"><button id="send" class="btn" type="button">Send</button><button id="count" class="ghost" type="button">Count tokens</button></div>
+    <div id="counted" class="out" aria-live="polite"></div>
     <div id="run" class="out" aria-live="polite"></div>
   </section>
 
@@ -140,6 +166,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 const API = 'https://text.novelai.net/oa/v1';
 const KEY = 'petal-lab:token';
 const $ = s => document.querySelector(s);
+const toNum = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 const PRESETS = {
@@ -284,6 +311,27 @@ presetEl.addEventListener('change', () => { if (PRESETS[presetEl.value]) promptE
 promptEl.addEventListener('input', () => { if (presetEl.value !== 'own' && promptEl.value !== PRESETS[presetEl.value]) presetEl.value = 'own'; });
 modelEl.addEventListener('change', () => { otherEl.hidden = modelEl.value !== '__other'; if (!otherEl.hidden) otherEl.focus(); });
 const model = () => modelEl.value === '__other' ? otherEl.value.trim() : modelEl.value;
+$('#style').addEventListener('change', () => { const chat = $('#style').value === 'chat'; $('#thinking').disabled = !chat; if (!chat) $('#thinking').checked = false; });
+// The settings for one request. Empty fields are left out so NovelAI uses its defaults.
+function options() {
+  const o = {max_tokens: Math.round(toNum($('#maxtok').value, 16, 2048, 150)), temperature: toNum($('#temp').value, 0, 2, 0.8)};
+  for (const [id, lo, hi, int] of [['top_p', 0, 1, false], ['top_k', 0, 100000, true], ['min_p', 0, 1, false], ['seed', -2147483648, 2147483647, true]]) {
+    const v = $('#' + id).value.trim();
+    if (v !== '' && Number.isFinite(Number(v))) o[id] = int ? Math.round(toNum(v, lo, hi, 0)) : toNum(v, lo, hi, 0);
+  }
+  if ($('#stopstars').checked) o.stop = ['***'];
+  if ($('#style').value === 'chat' && $('#thinking').checked) o.enable_thinking = true;
+  const extra = $('#extra').value.trim();
+  if (extra) {
+    let x;
+    try { x = JSON.parse(extra); } catch (e) { throw new Error('Extra options aren’t valid JSON. Example: {"presence_penalty": 0.2}'); }
+    if (!x || typeof x !== 'object' || Array.isArray(x)) throw new Error('Extra options must be one JSON object, like {"presence_penalty": 0.2}.');
+    for (const k of ['n', 'best_of', 'stream', 'echo']) if (k in x) throw new Error(`“${k}” is left out on purpose: this test asks for one answer at a time.`);
+    Object.assign(o, x);
+  }
+  return o;
+}
+const changed = o => Object.entries(o).filter(([k]) => !['stop'].includes(k)).map(([k, v]) => `${k} ${JSON.stringify(v)}`).join(', ');
 
 // ---- one request, always started by a tap
 async function call(path, opts = {}) {
@@ -307,10 +355,13 @@ function why(r) {
     : ['Blocked by the browser', 'The browser couldn’t reach NovelAI. If your internet works, NovelAI most likely doesn’t allow calls from web pages (CORS). That’s exactly what this test is checking.'];
   if (r.status === 401) return ['Token rejected', 'NovelAI didn’t accept the token. Check that you copied all of it.'];
   if (r.status === 429) return ['Too many requests', 'NovelAI is busy with another request from your account. Wait a moment and try again.'];
+  if (r.status === 403) return ['Not in your plan', 'NovelAI says your subscription doesn’t include this model (or this request).'];
+  if (r.status === 502) return ['NovelAI hiccup', 'NovelAI’s server had a problem (502). Try again in a moment.'];
+  if (r.status === 400) { const m = r.json && (r.json.message || (r.json.error && (r.json.error.message || r.json.error))); return ['Request not accepted', m ? `NovelAI said: ${m}` : 'NovelAI didn’t accept the request. An unknown option or a wrong model ID are the usual reasons.']; }
   const said = r.json && (r.json.message || (r.json.error && (r.json.error.message || r.json.error))) || (r.text || '').slice(0, 200);
   return [`Error ${r.status}`, said ? `NovelAI said: ${said}` : 'NovelAI answered with an error.'];
 }
-function setBusy(b) { busy = b; document.querySelectorAll('button.btn, #run button').forEach(x => { x.disabled = b; }); }
+function setBusy(b) { busy = b; document.querySelectorAll('button.btn, #run button, #count').forEach(x => { x.disabled = b; }); }
 function note(where, kind, title, text) { where.innerHTML = `<div class="msg ${kind}"><b>${esc(title)}</b>${esc(text)}</div>`; }
 function thinking(where, text) { where.innerHTML = `<div class="msg thinking"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${esc(text)}</span></div>`; }
 function addLog(title, r, sent) {
@@ -341,17 +392,20 @@ $('#check').addEventListener('click', async () => {
   const pick = ids.find(id => /xialong/i.test(id)) || ids.find(id => /glm/i.test(id)) || ids[0];
   if (pick) modelEl.value = pick; else { modelEl.value = '__other'; otherEl.hidden = false; }
   note(out, 'good', 'Connected', `NovelAI accepted the token and the browser allowed the call (${r.ms} ms). ` + (ids.length ? `Your models: ${ids.join(', ')}.` : 'No model list came back, so type the model ID yourself.'));
+  $('#models-raw').textContent = JSON.stringify(r.json != null ? r.json : r.text, null, 2);
+  $('#models-box').hidden = false;
 });
 
 // ---- 3. prompt, in parts, with a Continue button
-const toNum = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 $('#send').addEventListener('click', () => {
   if (busy) return;
   const out = $('#run');
   if (!token()) return note(out, 'bad', 'No token', 'Paste your token first.');
   if (!model()) return note(out, 'bad', 'No model', 'Check the connection first, or pick Other and type a model ID.');
   if (!promptEl.value.trim()) return note(out, 'bad', 'No prompt', 'Write a prompt first.');
-  run = {prompt: promptEl.value, model: model(), maxTok: Math.round(toNum($('#maxtok').value, 16, 2048, 150)), temp: toNum($('#temp').value, 0, 2, 0.8), stop: $('#stopstars').checked, parts: [], text: ''};
+  let opts;
+  try { opts = options(); } catch (e) { return note(out, 'bad', 'Check the options', e.message); }
+  run = {prompt: promptEl.value, model: model(), style: $('#style').value, opts, maxTok: opts.max_tokens, stop: !!opts.stop, parts: [], text: ''};
   part();
 });
 function verdict(reason, text) {
@@ -362,16 +416,21 @@ function verdict(reason, text) {
 async function part() {
   const out = $('#run');
   setBusy(true); thinking(out, run.parts.length ? `Thinking… part ${run.parts.length + 1}` : 'Thinking…');
-  const sent = {model: run.model, prompt: run.prompt + run.text, max_tokens: run.maxTok, temperature: run.temp};
-  if (run.stop) sent.stop = ['***'];
-  const r = await call('/completions', {method: 'POST', body: JSON.stringify(sent)});
-  setBusy(false); addLog(`Prompt part ${run.parts.length + 1}: POST /completions`, r, {...sent, prompt: sent.prompt});
+  const chat = run.style === 'chat';
+  const sent = chat
+    ? {model: run.model, messages: [{role: 'user', content: run.prompt}].concat(run.text ? [{role: 'assistant', content: run.text}] : []), ...run.opts}
+    : {model: run.model, prompt: run.prompt + run.text, ...run.opts};
+  const path = chat ? '/chat/completions' : '/completions';
+  const r = await call(path, {method: 'POST', body: JSON.stringify(sent)});
+  setBusy(false); addLog(`Prompt part ${run.parts.length + 1}: POST ${path}`, r, sent);
   if (!r.ok) { const [t, x] = why(r); run.error = t; return note(out, 'bad', t, x); }
   const ch = (r.json && Array.isArray(r.json.choices) && r.json.choices[0]) || {};
-  const piece = typeof ch.text === 'string' ? ch.text : (r.json && typeof r.json.output === 'string' ? r.json.output : '');
+  const piece = typeof ch.text === 'string' ? ch.text : ch.message && typeof ch.message.content === 'string' ? ch.message.content : (r.json && typeof r.json.output === 'string' ? r.json.output : '');
   const reason = ch.finish_reason || null, usage = (r.json && r.json.usage) || null;
   const tokens = usage && Number.isFinite(usage.completion_tokens) ? usage.completion_tokens : null;
-  run.parts.push({ms: r.ms, reason, chars: piece.length, tokens});
+  run.parts.push({ms: r.ms, reason, chars: piece.length, tokens, promptTokens: usage && Number.isFinite(usage.prompt_tokens) ? usage.prompt_tokens : null});
+  if (r.json && r.json.model) run.answeredBy = r.json.model;
+  if (ch.message && typeof ch.message.reasoning_content === 'string' && ch.message.reasoning_content) run.thought = (run.thought || '') + ch.message.reasoning_content;
   run.text += piece;
   const v = verdict(reason, run.text);
   if (v === 'done') return finished();
@@ -401,20 +460,42 @@ function finished(early) {
       <dt>Parts</dt><dd>${run.parts.length} (${esc(partsLine())})</dd>
       <dt>Time</dt><dd>${(ms / 1000).toFixed(1)} s in total</dd>
       <dt>Reached ***</dt><dd>${cut >= 0 ? 'yes' : 'no'}</dd>
-      <dt>Model</dt><dd>${esc(run.model)}</dd>
+      <dt>Model</dt><dd>${esc(run.model)}${run.answeredBy && run.answeredBy !== run.model ? ` (answered as ${esc(run.answeredBy)})` : ''}</dd>
+      <dt>Prompt</dt><dd>${run.parts[0].promptTokens != null ? run.parts[0].promptTokens + ' tokens' : 'size not reported'}</dd>
+      <dt>Style</dt><dd>${run.style === 'chat' ? 'chat' : 'completion'}</dd>
+      <dt>Settings</dt><dd>${esc(changed(run.opts))}</dd>
     </dl>
+    ${run.thought ? `<details><summary>What the AI thought first</summary><div class="raw">${esc(run.thought)}</div></details>` : ''}
     ${insight ? `<p class="hint">${esc(insight)}</p>` : ''}`;
 }
+
+// ---- token count: same request as a prompt, NovelAI answers with the length
+let counted = null;
+$('#count').addEventListener('click', async () => {
+  const out = $('#counted');
+  if (busy) return;
+  if (!token()) return note(out, 'bad', 'No token', 'Paste your token first.');
+  if (!model()) return note(out, 'bad', 'No model', 'Check the connection first, or pick Other and type a model ID.');
+  setBusy(true); thinking(out, 'Counting…');
+  const r = await call('/internal/token-count', {method: 'POST', body: JSON.stringify({model: model(), prompt: promptEl.value})});
+  setBusy(false); addLog('Count tokens: POST /internal/token-count', r, {model: model(), prompt: promptEl.value});
+  if (!r.ok) { counted = {error: r.status || r.error}; const [t, x] = why(r); return note(out, 'bad', t, x); }
+  const n = r.json && Number.isFinite(r.json.length) ? r.json.length : null;
+  counted = {n, chars: promptEl.value.length};
+  note(out, 'good', n != null ? `${n} tokens` : 'Counted', n != null ? `The prompt has ${n} tokens (${promptEl.value.length} characters, about ${(promptEl.value.length / Math.max(1, n)).toFixed(1)} characters per token).` : 'NovelAI answered, but without a length. See the raw answers below.');
+});
 
 // ---- 4. report
 $('#copy').addEventListener('click', async () => {
   const lines = ['Petal Lab report', `Phone browser: ${navigator.userAgent}`];
   lines.push(conn ? (conn.ok ? `Connection: OK in ${conn.ms} ms; models: ${conn.ids.join(', ') || 'none listed'}` : `Connection: failed (${conn.status})`) : 'Connection: not checked');
   if (run) {
-    lines.push(`Prompt test: ${run.error ? 'error, ' + run.error : run.done ? 'finished' : 'not finished'}; model ${run.model}; tokens per part ${run.maxTok}; stop at *** ${run.stop ? 'on' : 'off'}`);
+    lines.push(`Prompt test: ${run.error ? 'error, ' + run.error : run.done ? 'finished' : 'not finished'}; model ${run.model}${run.answeredBy ? ' (answered as ' + run.answeredBy + ')' : ''}; style ${run.style}; settings ${changed(run.opts)}; stop at *** ${run.stop ? 'on' : 'off'}`);
+    if (run.parts.length && run.parts[0].promptTokens != null) lines.push(`Prompt size: ${run.parts[0].promptTokens} tokens`);
     if (run.parts.length) lines.push(`Parts: ${partsLine()}`);
     if (run.text) lines.push('Answer:', run.text.trim());
   } else lines.push('Prompt test: not run');
+  if (counted) lines.push(counted.error ? `Token count: failed (${counted.error})` : `Token count: ${counted.n} tokens for ${counted.chars} characters`);
   lines.push('', 'Requests:', ...log.map(l => `- ${l.title}: ${l.r.status || l.r.error}, ${l.r.ms} ms`));
   const report = lines.join('\n');
   try { await navigator.clipboard.writeText(report); note($('#copied'), 'good', 'Copied', 'Paste it into the chat with Claude.'); }
