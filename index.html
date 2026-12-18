@@ -173,11 +173,11 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 <header class="top">
   <div class="brand">
     <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="#FF5C9D"><ellipse cx="16" cy="9" rx="5.4" ry="7.6"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(72 16 16)"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(144 16 16)"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(216 16 16)"/><ellipse cx="16" cy="9" rx="5.4" ry="7.6" transform="rotate(288 16 16)"/></g><circle cx="16" cy="16" r="4.6" fill="#FFD3E4"/><circle cx="16" cy="16" r="1.8" fill="#E3156C"/></svg>
-    <span>Petal Points</span>
+    <span>Petal Points</span><span class="testpill" id="test-pill" hidden>Test copy</span>
   </div>
   <button class="pill" id="edit-pill" type="button" hidden aria-label="Editor mode is on. Turn it off"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>Editing</button>
   <button class="ibtn" id="fs" type="button" aria-label="Full screen" hidden></button>
-  <button class="ibtn" id="gear" type="button" aria-label="Settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+  <button class="ibtn" id="gear" type="button" aria-label="Profile and settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.9 3.8-6 7.5-6s6.7 2.1 7.5 6"/></svg></button>
 </header>
 
 <main>
@@ -208,6 +208,34 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 .row-i b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row-i small{display:block;color:var(--mute);font-size:13px;font-weight:500}
 .tclock{font-variant-numeric:tabular-nums}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:4px 16px 12px;margin-top:14px}
+.pcard>h2{font-family:var(--disp);font-weight:600;font-size:21px;margin:12px 0 2px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pcard>h2 .btn{font-family:var(--body)}
+.pcard .setrow:last-child{border-bottom:0}
+.pfields{margin:0}
+.pfield{padding:10px 0;border-bottom:1px solid var(--line)}
+.pfield dt{color:var(--mute);font-size:13px;font-weight:700}
+.pfield dd{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.pfield dd.none{color:var(--mute);font-weight:500}
+.testpill{margin-left:8px;font-size:12px;font-weight:800;color:var(--card);background:var(--warn);border-radius:999px;padding:3px 9px}
+.rowbtn{background:none;border:0;padding:0;text-align:left;color:inherit;display:block;width:100%;font:inherit}
+.newb{color:var(--hi);font-weight:800}
+.wxline{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 14px;margin-bottom:12px;font-weight:700;width:100%;color:inherit;text-align:left}
+.wxline .wxi{font-size:26px;line-height:1}
+.wxline small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.wxline.off{font-weight:600;color:var(--mute)}
+.credit{font-size:12px;color:var(--mute);margin-top:8px}.credit a{color:inherit}
+.dbg{border-bottom:1px solid var(--line);padding:10px 0}.dbg:last-child{border-bottom:0}
+.dbg summary{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;cursor:pointer}
+.dbg small{color:var(--mute);font-size:13px;font-weight:600}
+.dbg p{margin:6px 0 0;font-size:14px}
+.mono,.dbg pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.limtab{width:100%;border-collapse:collapse;margin-top:10px}
+.limtab td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:15px}
+.limtab td small{display:block;color:var(--mute);font-size:12px;font-weight:600}
+.limtab input{width:74px;min-height:42px;padding:0 8px}
+.tchips .chip{min-height:40px;padding:0 14px}
+.chip.gone{text-decoration:line-through;opacity:.55}
 .amt{font-family:var(--disp);font-weight:600;font-size:17px;text-align:right;white-space:nowrap;line-height:1.3}
 .plus{color:var(--good)}.minus{color:var(--bad)}.hot{color:var(--bad)!important}.due{color:var(--warn)}
 .dayh{font-size:13px;font-weight:700;color:var(--mute);padding:14px 0 0}
@@ -342,8 +370,12 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 </section>
 <section class="tab" id="v-inventory" hidden>
   <div class="ph"><h1>Inventory</h1><p id="i-sub">Things you have.</p><p class="hint ed" hidden>Editor mode: swipe an item to the left to delete it.</p></div>
-  <div class="rowf" style="margin:-4px 0 18px"><button class="btn sm" type="button" id="i-buy"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Log a purchase</button></div>
+  <div class="seg" id="inv-seg" role="group" style="margin:-4px 0 18px"><button type="button" data-v="items" aria-pressed="true">Items</button><button type="button" data-v="clothes" aria-pressed="false">Wardrobe</button></div>
+  <div id="inv-items">
+  <div class="rowf" style="margin:0 0 18px"><button class="btn sm" type="button" id="i-buy"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Log a purchase</button></div>
   <div id="i-list"></div>
+  </div>
+  <div id="c-list" hidden></div>
 </section>
 
 <style>
@@ -386,6 +418,11 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
   </div>
   <div class="sec"><h2>Past exchanges</h2></div>
   <div class="panel" id="ex-hist"></div>
+</section>
+<section class="tab" id="v-profile" hidden>
+  <button class="link back" type="button" data-go="hub"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Hub</button>
+  <div class="ph"><h1>Profile</h1><p>About you, your AI and the app’s settings.</p></div>
+  <div id="p-body"></div>
 </section>
 
 </main>
@@ -460,11 +497,15 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const intIn = (v, a, b, d) => { const n = Math.floor(+v); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
-const LS = 'petal-points:v1', LS_SENT = 'petal-points:sent', LS_UI = 'petal-points:ui';
+// Where the app keeps its data on this device. The test copy (in /test/) has its own name, so it never touches the real data.
+const KEY = 'petal-points';
+const TEST = KEY.endsWith('-test');
+const LS = KEY + ':v1', LS_SENT = KEY + ':sent', LS_UI = KEY + ':ui';
+const LS_NAI = KEY + ':novelai', LS_WX = KEY + ':weather', LS_DBG = KEY + ':debug';   // this device only: never synced, never in backups
 const BUILD = 'local'; // the installable phone app is built with 'local': data stays on the phone only
 const LOCAL = BUILD === 'local';
 const APP_URL = LOCAL ? location.origin + location.pathname : 'https://claude.ai/artifact/WrVtUysGaiV7Toxqv2hZPo';
-const TABS = ['hub', 'missions', 'treats', 'inventory', 'wheels', 'exchange'];
+const TABS = ['hub', 'missions', 'treats', 'inventory', 'wheels', 'exchange', 'profile'];
 
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -541,7 +582,7 @@ const penalty = m => Math.max(1, Math.floor(m.pts * mult(m.imp))); // whole poin
 const curveHtml = sel => Array.from({length: 10}, (_, i) => `<i class="${i + 1 === sel ? 'on' : ''}" style="height:${Math.round(mult(i + 1) / 5 * 100)}%"></i>`).join('');
 
 /* ---------- state ---------- */
-const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], items: [], groups: [], wheels: [], spins: [], tasks: [], ban: 0, set: {theme: 'auto', pin: '', week: 1, pwc: 5, rwc: 5}});
+const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], items: [], groups: [], wheels: [], spins: [], tasks: [], ban: 0, set: {theme: 'auto', pin: '', week: 1, pwc: 5, rwc: 5}, prof: defProf(), ai: defAI(), clothes: [], wd: defWd()});
 const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, must: {n: 1, per: 'day', pen: 10, each: false, tg: []}, mchk: 0, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, grp: null, st: {on: false, imp: 3, u: 'day', q: 1, g: 1, w: 1, b: 1, brk: 'reset', k: 1, cap: 5}, sk: null, ul: defUL(), lk: defLK(), hid: false, hz: null, made: Date.now()});
 /* Follow-up missions: locked until other missions are done often enough. */
 const defUL = () => ({on: false, src: [], stk: false, mode: 'add', dl: {on: false, n: 5, per: 'day', pen: 0, lock: true}, own: false, old: false});
@@ -628,6 +669,77 @@ function normReward(x) {
   r.tt = Math.max(0, +r.tt || 0); r.tr = !!r.tr && r.tt > 0;
   return r;
 }
+/* ---------- your profile, your AI and your wardrobe ----------
+   The profile and the AI's name, personality and behaviour are your own words. Every prompt is built from them,
+   so nothing about you or how the AI acts is fixed in the app. */
+const PRON = {he: ['he', 'him', 'his'], she: ['she', 'her', 'her'], they: ['they', 'them', 'their']};
+const defProf = () => ({name: '', call: 'he', goals: '', likes: '', never: '', about: ''});
+function normProf(x) {
+  const p = Object.assign(defProf(), x && typeof x === 'object' ? x : {});
+  for (const k of ['name', 'call']) p[k] = String(p[k] || '').trim().slice(0, 40);
+  for (const k of ['goals', 'likes', 'never', 'about']) p[k] = String(p[k] || '').slice(0, 800);
+  return p;
+}
+// AI limits, the guard rails for every number the AI suggests: [key, name, unit, used by, starting range, allowed range].
+const AILIM = [
+  ['pts', 'Points slice', 'points', 'Reward wheel', [5, 150], [0, 100000]],
+  ['eur', 'Reward value', '€', 'Reward wheel', [0, 15], [0, 10000]],
+  ['time', 'Time from a wheel', 'min', 'Reward wheel', [10, 120], [1, 1440]],
+  ['rtask', 'Points for a done reward task', 'points', 'Reward wheel', [10, 100], [0, 100000]],
+  ['mul', 'Penalty multiplier', '×', 'Penalty wheel', [0, 3], [0, 10]],
+  ['ptask', 'Points for a done penalty task', 'points', 'Penalty wheel', [0, 60], [0, 100000]],
+  ['miss', 'Missed penalty task', '×', 'Penalty wheel', [1, 4], [0, 10]],
+  ['th', 'Task time', 'h', 'Both wheels', [1, 24], [1, 720]],
+  ['ban', 'Treat ban', 'h', 'Penalty wheel', [1, 12], [1, 720]],
+  ['slices', 'Slices per wheel', 'slices', 'Both wheels', [4, 8], [2, 20]],
+  ['mins', 'Time for a new mission or treat', 'min', 'Mission and treat designers', [5, 180], [1, 1440]],
+];
+const numIn = (v, a, b, d) => { const n = Math.round(+v * 10) / 10; return v !== '' && v != null && Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
+const defAI = () => ({name: 'Petal', pers: '', beh: '', model: '', len: 600, hist: {wheels: 4, outfits: 7, chats: 50}, lim: Object.fromEntries(AILIM.map(l => [l[0], l[4].slice()]))});
+function normAI(x) {
+  x = x && typeof x === 'object' ? x : {};
+  const a = Object.assign(defAI(), x);
+  a.name = String(a.name || '').trim().slice(0, 40) || 'Petal';
+  a.pers = String(a.pers || '').slice(0, 1500); a.beh = String(a.beh || '').slice(0, 1500); a.model = String(a.model || '').slice(0, 80);
+  a.len = intIn(a.len, 50, 4000, 600);
+  const h = Object.assign(defAI().hist, x.hist);
+  a.hist = {wheels: intIn(h.wheels, 1, 52, 4), outfits: intIn(h.outfits, 1, 60, 7), chats: intIn(h.chats, 1, 500, 50)};
+  const l0 = x.lim && typeof x.lim === 'object' ? x.lim : {};
+  a.lim = {};
+  for (const [k, , , , d, [mn, mx]] of AILIM) {
+    const v = Array.isArray(l0[k]) ? l0[k] : d;
+    let lo = numIn(v[0], mn, mx, d[0]), hi = numIn(v[1], mn, mx, d[1]);
+    if (lo > hi) [lo, hi] = [hi, lo];
+    a.lim[k] = [lo, hi];
+  }
+  return a;
+}
+// Clothing types: [key, name, icon, wears before it needs washing (0 = never)]. The wears are settings.
+const CATS = [['under', 'Under-top', '👕', 4], ['over', 'Over-top', '🧶', 7], ['jacket', 'Jacket', '🧥', 30], ['legs', 'Legwear', '👖', 7], ['full', 'Full body', '👗', 4],
+  ['undies', 'Underwear', '🩲', 1], ['socks', 'Socks', '🧦', 1], ['shoes', 'Shoes', '👟', 0], ['hat', 'Hat', '🧢', 30], ['acc', 'Accessories', '💍', 0], ['sleep', 'Sleepwear', '🌙', 4]];
+const catOf = k => CATS.find(c => c[0] === k) || CATS[0];
+const TAGS0 = {wx: ['rainy', 'cold', 'sunny', 'warm', 'chilly', 'hot', 'cloudy'], st: ['sporty', 'casual', 'cute', 'girlish', 'boyish', 'sexy', 'cozy', 'fancy']};
+const tagList = (v, max) => (Array.isArray(v) ? v : []).map(t => String(t || '').trim().toLowerCase().slice(0, 24)).filter((t, i, a) => t && a.indexOf(t) === i).slice(0, max);
+// wears = since the last wash, worn = in all (new for the first 3)
+const defCloth = () => ({id: uid(), name: '', cat: 'under', desc: '', wx: [], st: [], wears: 0, worn: 0, dirty: false, made: Date.now()});
+function normCloth(x) {
+  const c = Object.assign(defCloth(), x && typeof x === 'object' ? x : {});
+  c.id = String(c.id); c.name = String(c.name || '').trim().slice(0, 60) || 'Clothes';
+  if (!CATS.some(k => k[0] === c.cat)) c.cat = 'under';
+  c.desc = String(c.desc || '').slice(0, 300); c.wx = tagList(c.wx, 20); c.st = tagList(c.st, 20);
+  c.wears = intIn(c.wears, 0, 9999, 0); c.worn = intIn(c.worn, 0, 1e6, 0); c.dirty = !!c.dirty;
+  return c;
+}
+// Wardrobe settings: wears per type, the tag lists, and the summary every AI gets (sumAt: written, chAt: clothes last changed).
+const defWd = () => ({lim: Object.fromEntries(CATS.map(c => [c[0], c[3]])), tags: {wx: TAGS0.wx.slice(), st: TAGS0.st.slice()}, sum: '', sumAt: 0, chAt: 0});
+function normWd(x) {
+  x = x && typeof x === 'object' ? x : {};
+  const w = defWd();
+  for (const [k, , , d] of CATS) w.lim[k] = intIn(x.lim && x.lim[k], 0, 999, d);
+  if (x.tags && typeof x.tags === 'object') { w.tags.wx = tagList(x.tags.wx, 40); w.tags.st = tagList(x.tags.st, 40); }
+  w.sum = String(x.sum || '').slice(0, 2000); w.sumAt = +x.sumAt || 0; w.chAt = +x.chAt || 0;
+  return w;
+}
 function normState(o) {
   o = o || {};
   const s = Object.assign(blank(), o);
@@ -641,6 +753,8 @@ function normState(o) {
   s.missions = (o.missions || []).map(normMission);
   s.rewards = (o.rewards || []).map(normReward);
   s.items = (Array.isArray(o.items) ? o.items : []).map(normItem);
+  s.prof = normProf(o.prof); s.ai = normAI(o.ai); s.wd = normWd(o.wd);
+  s.clothes = (Array.isArray(o.clothes) ? o.clothes : []).map(normCloth);
   s.groups = (Array.isArray(o.groups) ? o.groups : []).filter(g => g && g.id && (g.kind === 'm' || g.kind === 't' || g.kind === 'i'))
     .map(g => ({id: String(g.id), name: String(g.name || 'Group'), emoji: String(g.emoji || '📁'), kind: g.kind, made: +g.made || 0}));
   s.pts = Math.floor(+s.pts || 0); s.cents = Math.round(+s.cents || 0); s.u = +s.u || 0;
@@ -1727,10 +1841,10 @@ function render() {
   $('#edit-pill').hidden = !ed;
   document.body.classList.toggle('editing', ed);
   $$('.ed').forEach(x => { x.hidden = !ed; });
-  $('#fab').hidden = !(ed && ready && (tab === 'missions' || tab === 'treats' || tab === 'inventory' || tab === 'wheels'));
+  $('#fab').hidden = !(ed && ready && (tab === 'missions' || tab === 'treats' || (tab === 'inventory' && UI.inv !== 'clothes') || tab === 'wheels'));
   document.body.classList.toggle('fab-on', !$('#fab').hidden);
   $('#fab span').textContent = tab === 'treats' ? 'New treat' : tab === 'inventory' ? 'New item' : tab === 'wheels' ? 'New wheel' : 'New mission';
-  if (tab === 'hub') renderHub(); else if (tab === 'missions') renderMissions(); else if (tab === 'treats') renderTreats(); else if (tab === 'inventory') renderInventory(); else if (tab === 'wheels') renderWheels(); else renderExchange();
+  if (tab === 'hub') renderHub(); else if (tab === 'missions') renderMissions(); else if (tab === 'treats') renderTreats(); else if (tab === 'inventory') renderInventory(); else if (tab === 'wheels') renderWheels(); else if (tab === 'profile') renderProfile(); else renderExchange();
   renderBanner();
   $('#boot').hidden = ready || S.u > 0;
   timerLoop();
@@ -2270,6 +2384,10 @@ function iRow(it, now) {
   <div class="side"><span class="pts">×${num(it.qty)}</span><button class="do use" type="button" data-use="${esc(it.id)}" aria-label="Use ${esc(it.name)}">Use</button></div></article>`);
 }
 function renderInventory() {
+  const cl = UI.inv === 'clothes';
+  $$('#inv-seg button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'clothes') === cl)));
+  $('#inv-items').hidden = cl; $('#c-list').hidden = !cl;
+  if (cl) return renderWardrobe();
   const now = Date.now(), el = $('#i-list'), gs = S.groups.filter(x => x.kind === 'i');
   const have = S.items.filter(it => !it.gone && it.qty > 0), shop = S.items.filter(lowItem).sort((a, b) => a.qty - b.qty || a.name.localeCompare(b.name));
   const all = have.reduce((a, it) => a + it.qty, 0);
@@ -3607,7 +3725,7 @@ $('#t-list').addEventListener('click', e => {
   const r = e.target.closest('[data-redeem]'); if (r) return doRedeem(r.dataset.redeem, r);
   const o = e.target.closest('[data-topen]'); if (o) openTreat(o.dataset.topen);
 });
-$('#gear').onclick = openSettings;
+$('#gear').onclick = () => go('profile');
 $('#edit-pill').onclick = () => setEditor(false);
 $('#fab').onclick = () => tab === 'treats' ? editTreat() : tab === 'inventory' ? editItem() : tab === 'wheels' ? editWheel() : editMission();
 $('#expense').onclick = () => openExpense();
@@ -3637,9 +3755,436 @@ document.addEventListener('visibilitychange', () => {
   tick();
 });
 
+/* ---------- this device only: NovelAI token, weather and the debug log ----------
+   None of this is synced to your account or put in a backup. */
+function devGet(k, d) {
+  try { const v = JSON.parse(localStorage.getItem(k) || 'null'); if (Array.isArray(d)) return Array.isArray(v) ? v : d; return v && typeof v === 'object' ? Object.assign(d, v) : d; }
+  catch (e) { return d; }
+}
+function devSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+let NAI = devGet(LS_NAI, {tok: '', models: [], at: 0});
+let WX = devGet(LS_WX, {on: false, lat: null, lon: null, at: 0, tr: 0, d: null, err: ''});
+let DBG = devGet(LS_DBG, []);
+// Every AI request (and connection check) is kept here, newest first, so nothing happens unseen.
+function dbgAdd(en) { DBG.unshift(Object.assign({id: uid(), t: Date.now()}, en)); DBG = DBG.slice(0, 100); devSet(LS_DBG, DBG); }
+
+/* ---------- NovelAI: the connection ---------- */
+const NAI_API = 'https://text.novelai.net/oa/v1';
+async function checkNovelAI() {
+  if (!NAI.tok) return {ok: false, msg: 'Add your token first.'};
+  const t0 = performance.now(), ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 20000);
+  let res, json = null;
+  try { res = await fetch(NAI_API + '/models', {headers: {Authorization: 'Bearer ' + NAI.tok}, signal: ctl.signal}); try { json = await res.json(); } catch (e) { json = null; } }
+  catch (e) {
+    clearTimeout(to);
+    const msg = navigator.onLine === false ? 'You’re offline right now.' : e.name === 'AbortError' ? 'NovelAI didn’t answer within 20 seconds.' : 'The browser couldn’t reach NovelAI.';
+    dbgAdd({kind: 'Connection check', ok: false, note: msg}); return {ok: false, msg};
+  }
+  clearTimeout(to);
+  const ms = Math.round(performance.now() - t0);
+  if (!res.ok) {
+    const msg = res.status === 401 ? 'NovelAI didn’t accept the token. Check that you copied all of it.' : `NovelAI answered with an error (${res.status}). Try again in a moment.`;
+    dbgAdd({kind: 'Connection check', ok: false, ms, note: msg}); return {ok: false, msg};
+  }
+  const ids = (json && Array.isArray(json.data) ? json.data : []).map(m => m && typeof m.id === 'string' ? m.id : '').filter(Boolean);
+  NAI.models = ids; NAI.at = Date.now(); devSet(LS_NAI, NAI);
+  if (!ids.includes(S.ai.model)) { S.ai.model = ids.find(x => /xialong/i.test(x)) || ids.find(x => /glm/i.test(x)) || ids[0] || ''; commit(); }
+  dbgAdd({kind: 'Connection check', ok: true, ms, note: `Connected. Models: ${ids.join(', ') || 'none listed'}.`});
+  return {ok: true, ms, ids};
+}
+const modelOpts = () => { const ids = NAI.models.slice(); if (S.ai.model && !ids.includes(S.ai.model)) ids.unshift(S.ai.model); return ids.length ? optsHtml(ids.map(x => [x, x]), S.ai.model) : '<option value="">Check the connection first</option>'; };
+function openNovelAI() {
+  openSheet(`<div class="grab"></div><h2 class="sh-t">NovelAI</h2>
+  <p class="hint">Your token stays on this phone. It’s never synced, never in a backup, and only ever sent to NovelAI.</p>
+  <div class="f"><label for="nai-tok">Token</label><div class="rowf"><input class="in" id="nai-tok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(NAI.tok)}" placeholder="Paste your persistent API token"><button class="btn sm ghost" type="button" id="nai-show">Show</button></div></div>
+  <div class="rowf" style="margin-top:12px"><button class="btn sm" type="button" id="nai-check">Save and check</button>${NAI.tok ? '<button class="btn sm ghost dtext" type="button" id="nai-del">Remove token</button>' : ''}</div>
+  <p class="status" id="nai-st"${NAI.at ? '' : ' hidden'}>${NAI.at ? `Last checked ${esc(when(NAI.at))}. ${NAI.models.length ? `Your models: ${esc(NAI.models.join(', '))}.` : ''}` : ''}</p>
+  <div class="f"><label for="nai-model">Model</label><select class="in" id="nai-model">${modelOpts()}</select></div>
+  <div class="sh-actions"><button class="btn" type="button" data-close>Done</button></div>`, root => {
+    const inp = $('#nai-tok', root), st = $('#nai-st', root);
+    $('#nai-show', root).onclick = e => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; e.target.textContent = show ? 'Hide' : 'Show'; };
+    $('#nai-check', root).onclick = async e => {
+      const b = e.target; NAI.tok = inp.value.trim(); devSet(LS_NAI, NAI);
+      if (!NAI.tok) { st.hidden = false; st.textContent = 'Paste your token first.'; return; }
+      b.disabled = true; b.textContent = 'Checking…';
+      const r = await checkNovelAI();
+      b.disabled = false; b.textContent = 'Save and check';
+      st.hidden = false; st.textContent = r.ok ? `Connected in ${r.ms} ms. Your models: ${r.ids.join(', ') || 'none listed'}.` : r.msg;
+      $('#nai-model', root).innerHTML = modelOpts();
+      render();
+    };
+    const del = $('#nai-del', root);
+    if (del) del.onclick = async () => { if (!(await ask({title: 'Remove the token?', text: 'The AI features stop working on this phone until you add it again.', ok: 'Remove', danger: true}))) return; NAI = {tok: '', models: [], at: 0}; devSet(LS_NAI, NAI); closeSheet(); render(); toast('Token removed'); };
+    $('#nai-model', root).onchange = e => { if (e.target.value) { S.ai.model = e.target.value; commit(); } };
+  });
+}
+
+/* ---------- the shared start of every prompt ----------
+   Built fresh each time from your profile, your AI's description and your lists. */
+const himOf = p => { const pr = PRON[(p.call || '').trim().toLowerCase()]; return pr ? pr[1] : (p.name || 'them'); };
+function mustLine(m) {
+  const n = m.must.n, per = m.must.per, how = per === 'day' && n === 1 ? 'daily' : `${n === 1 ? 'once' : n + 'x'} a ${per}`;
+  return `${m.emoji} ${m.name}: must do ${how}, -${m.must.pen} if missed`;
+}
+function itemLine(it) {
+  const fx = [];
+  if (it.pts) fx.push(`+${it.pts} when used`);
+  if (it.bh) { const tg = S.missions.filter(m => (m.boost || []).some(v => v.id === it.id)).map(m => `${m.name} pay ${m.boost.find(v => v.id === it.id).pct}% more`); if (tg.length) fx.push(`makes ${tg.join(' and ')} for ${it.bh} h`); }
+  if ((it.pts || it.bh) && it.lim.t !== 'none') fx.push(it.lim.t === 'once' ? 'once only' : `up to ${it.lim.n}x a ${it.lim.per}`);
+  return `${it.emoji} ${it.name}: ${it.qty} left${fx.length ? ', ' + fx.join(', ') : ''}`;
+}
+function sharedStart() {
+  const p = S.prof, a = S.ai, him = himOf(p), out = [];
+  // One line per field: a new line in your text becomes "; " (or just a space after a comma or full stop).
+  const one = v => String(v || '').split('\n').map(x => x.trim()).filter(Boolean).reduce((acc, x) => acc ? acc + (/[,;:.!?]$/.test(acc) ? ' ' : '; ') + x : x, '');
+  out.push('=== WHO YOU ARE ===', `Your name: ${a.name}`);
+  if (one(a.pers)) out.push(`Your personality: ${one(a.pers)}`);
+  if (one(a.beh)) out.push(`How you treat ${him}: ${one(a.beh)}`);
+  out.push('Use this voice only in free text, never inside tags.', '', `=== ABOUT ${(p.name || him).toUpperCase()} ===`);
+  if (p.call) out.push(`Refer to ${him} as: ${p.call}`);
+  for (const [k, v] of [['Goals right now', p.goals], ['Likes', p.likes], ['Never suggest', p.never], [`About ${him}`, p.about]]) if (one(v)) out.push(`${k}: ${one(v)}`);
+  const ms = S.missions.filter(m => !m.paused && !hiddenM(m)), its = S.items.filter(it => !it.gone && it.qty > 0 && !it.vou);
+  out.push('', 'MISSIONS', ...(ms.length ? ms.map(m => m.mode === 'must' ? mustLine(m) : `${m.emoji} ${m.name} +${m.pts}`) : ['(none yet)']));
+  out.push('', 'TREATS', ...(S.rewards.length ? S.rewards.map(r => `${r.emoji} ${r.name} ${r.cost}${r.tm ? `, timer ${r.tm} min` : ''}`) : ['(none yet)']));
+  out.push('', 'ITEMS', ...(its.length ? its.map(itemLine) : ['(none yet)']));
+  out.push('', 'WARDROBE SUMMARY', S.wd.sum.trim() || '(not written yet)');
+  out.push('', '=== SCRATCH PAD ===', 'Notes that earlier AIs left for the next one: what they decided and why. Background only: where a note and the task\'s rules disagree, the rules win.', '(empty)');
+  return out.join('\n');
+}
+function openSharedStart() {
+  const txt = sharedStart();
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Shared start</h2>
+  <p class="hint">Every AI prompt begins with this, built from your profile, your AI and your lists. Change those and every prompt changes with them. To try it now, paste it into Petal Lab as your own prompt and add a task under it.</p>
+  <textarea class="in mono" rows="14" readonly style="margin-top:12px">${esc(txt)}</textarea>
+  <div class="sh-actions"><button class="btn ghost" type="button" id="ss-copy">${ic('copy')} Copy</button><button class="btn" type="button" data-close>Done</button></div>`, root => {
+    $('#ss-copy', root).onclick = async () => { try { await navigator.clipboard.writeText(txt); toast('Copied'); } catch (e) { $('textarea', root).select(); toast('Select it all and copy it'); } };
+  });
+}
+
+/* ---------- weather ----------
+   From Open-Meteo, free for personal use. It only gets your location rounded to about 10 km, at most once an hour.
+   NovelAI later gets just the weather, in the same words as the clothing tags. */
+const WX_API = 'https://api.open-meteo.com/v1/forecast';
+const wxTemp = t => t <= 5 ? 'cold' : t < 15 ? 'chilly' : t < 25 ? 'warm' : 'hot';
+function wxSky(code, day) {
+  if (code >= 95 || (code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'rainy';
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snowy';
+  if (code >= 2) return 'cloudy';
+  return day ? 'sunny' : 'clear';
+}
+const wxWords = d => d ? `${Math.round(d.t)} °C, ${wxTemp(Math.round(d.t))}, ${wxSky(d.code, d.day)}` : '';
+const wxIcon = d => !d ? '☁️' : ({rainy: '🌧️', snowy: '🌨️', cloudy: '☁️', sunny: '☀️', clear: '🌙'})[wxSky(d.code, d.day)];
+// Fetches when the weather is on and an hour has passed (or after a failed try, ten minutes). Says whether anything changed.
+async function wxFetch(force) {
+  const now = Date.now();
+  if (!WX.on || WX.lat == null || !ready) return false;
+  if (!force && (WX.d && now - WX.at < HOUR || now - (WX.tr || 0) < 10 * MIN)) return false;
+  WX.tr = now; devSet(LS_WX, WX);
+  try {
+    const res = await fetch(`${WX_API}?latitude=${WX.lat}&longitude=${WX.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const j = await res.json(), c = j.current || {}, dl = j.daily || {};
+    if (typeof c.temperature_2m !== 'number') throw new Error('no data');
+    const first = a => Array.isArray(a) && typeof a[0] === 'number' ? a[0] : null;
+    WX.d = {t: c.temperature_2m, code: +c.weather_code || 0, day: c.is_day !== 0, hi: first(dl.temperature_2m_max), lo: first(dl.temperature_2m_min)};
+    WX.at = Date.now(); WX.err = '';
+  } catch (e) { WX.err = navigator.onLine === false ? 'You’re offline, so the weather can’t update.' : 'Open-Meteo didn’t answer. It tries again later.'; }
+  devSet(LS_WX, WX);
+  return true;
+}
+function wxLocate() {
+  return new Promise(res => {
+    if (!navigator.geolocation) return res('Location isn’t available in this browser.');
+    navigator.geolocation.getCurrentPosition(pos => {
+      // About 10 km is plenty for the weather, so that's all that's kept and sent.
+      Object.assign(WX, {on: true, lat: Math.round(pos.coords.latitude * 10) / 10, lon: Math.round(pos.coords.longitude * 10) / 10, d: null, at: 0, tr: 0, err: ''});
+      devSet(LS_WX, WX); res('');
+    }, e => res(e && e.code === 1 ? 'Location wasn’t allowed. You can allow it in the browser’s site settings.' : 'Couldn’t get your location. Try again.'), {enableHighAccuracy: false, timeout: 15000, maximumAge: 6 * HOUR});
+  });
+}
+async function turnOnWeather() {
+  toast('Getting your location…');
+  const err = await wxLocate();
+  if (err) return toast(err, {ms: 8000});
+  await wxFetch(true); render();
+  toast(WX.d ? `Weather on: ${wxWords(WX.d)}` : WX.err || 'Weather on');
+}
+const wxRange = d => d && d.lo != null && d.hi != null ? `Today ${Math.round(d.lo)} to ${Math.round(d.hi)} °C. ` : '';
+const wxCredit = '<p class="credit">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></p>';
+function wxHtml() {
+  if (!WX.on) return `<p class="hint" style="margin:6px 0 12px">For outfits, the app can get the weather from Open-Meteo. It only gets your location rounded to about 10 km, and NovelAI only ever gets the weather itself.</p><button class="btn sm" type="button" id="wx-on">Use my location</button>`;
+  return `<div class="wxline" style="margin:10px 0 4px"><span class="wxi">${wxIcon(WX.d)}</span><span>${esc(WX.d ? wxWords(WX.d) : WX.err || 'Getting the weather…')}<small>${esc(wxRange(WX.d))}${WX.at ? `Updated ${esc(when(WX.at))}. ` : ''}Location rounded to about 10 km.</small></span></div>
+  <div class="rowf" style="margin-top:8px"><button class="btn sm ghost" type="button" id="wx-now">Update now</button><button class="btn sm ghost" type="button" id="wx-loc">New location</button><button class="btn sm ghost" type="button" id="wx-off">Turn off</button></div>${wxCredit}`;
+}
+
+/* ---------- the Profile page ---------- */
+const pField = (label, v, ph) => `<div class="pfield"><dt>${esc(label)}</dt><dd class="${String(v || '').trim() ? '' : 'none'}">${esc(String(v || '').trim() || ph || 'Not set yet')}</dd></div>`;
+function renderProfile() {
+  const p = S.prof, a = S.ai, now = Date.now();
+  wxFetch(false).then(ch => { if (ch && tab === 'profile') render(); });
+  let h = '';
+  if (TEST) h += `<div class="pcard"><h2>Test copy</h2><p class="hint">This copy keeps its own data, so you can try new things without touching your real points. Copying brings your real missions, treats and clothes in here. Your real app never changes.</p><div class="rowf" style="margin:12px 0 4px"><button class="btn sm" type="button" id="p-copy">${ic('copy')} Copy my real data</button></div></div>`;
+  h += `<div class="pcard"><h2>About you<button class="btn sm ghost" type="button" id="p-edit">${ic('pencil')} Edit</button></h2><dl class="pfields">
+    ${pField('Name', p.name)}${pField('Refer to you as', p.call)}${pField('Goals right now', p.goals)}${pField('Likes', p.likes, 'Things the AI can use as rewards')}${pField('Never suggest', p.never, 'Hard no’s, for example energy drinks as a reward')}${pField('About you', p.about, 'Work hours, living situation, anything that helps')}</dl>
+    <p class="hint" style="margin-top:10px">Every AI gets these. Change them anytime, no editor mode needed.</p></div>`;
+  h += `<div class="pcard"><h2>Your AI<button class="btn sm ghost" type="button" id="p-ai">${ic('pencil')} Edit</button></h2><dl class="pfields">
+    ${pField('Name', a.name)}${pField('Personality', a.pers, 'How it talks')}${pField('How it treats you', a.beh, 'What it focuses on, how strict or sweet it is')}</dl>
+    <div class="setrow"><span><b>NovelAI</b><small class="hint">${NAI.tok ? `Token saved on this phone${a.model ? `. Model: ${esc(a.model)}` : ''}` : 'No token yet'}</small></span><button class="btn sm ghost" type="button" id="p-nai">${NAI.tok ? 'Change' : 'Add token'}</button></div>
+    <div class="setrow"><span><b>Answers and memory</b><small class="hint">Up to ${a.len} tokens per answer. Keeps ${a.hist.wheels} weeks of wheels, ${a.hist.outfits} outfits and ${a.hist.chats} chats.</small></span><button class="btn sm ghost" type="button" id="p-mem">Change</button></div>
+    <div class="setrow"><span><b>AI limits</b><small class="hint">Guard rails for the numbers the AI suggests.${UI.editor ? '' : ' Changing them needs editor mode.'}</small></span><button class="btn sm ghost" type="button" id="p-lim">${UI.editor ? 'Change' : 'See'}</button></div>
+    <div class="setrow"><span><b>Shared start</b><small class="hint">What every prompt begins with, built from all of this</small></span><button class="btn sm ghost" type="button" id="p-pre">See</button></div>
+    <div class="setrow"><span><b>Debug log</b><small class="hint">${DBG.length ? `${DBG.length} entr${DBG.length === 1 ? 'y' : 'ies'}, the newest ${esc(when(DBG[0].t, now))}` : 'Every AI request will show up here'}</small></span><button class="btn sm ghost" type="button" id="p-dbg">See</button></div></div>`;
+  h += `<div class="pcard"><h2>Weather</h2>${wxHtml()}</div>`;
+  h += `<div class="pcard"><h2>The app</h2>
+    <div class="setrow"><span><b>Settings</b><small class="hint">Look, editor mode, PIN, weeks, wheel chances and your data</small></span><button class="btn sm ghost" type="button" id="p-set">Open</button></div>
+    <div class="setrow"><span><b>Backup</b><small class="hint">${esc(lastBackupText())}</small></span><button class="btn sm ghost" type="button" id="p-bak">Back up</button></div></div>`;
+  $('#p-body').innerHTML = h;
+}
+$('#p-body').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !b.id) return;
+  const k = b.id;
+  if (k === 'p-edit') editProfile(); else if (k === 'p-ai') editAI(); else if (k === 'p-nai') openNovelAI(); else if (k === 'p-mem') editMemory();
+  else if (k === 'p-lim') openLimits(); else if (k === 'p-pre') openSharedStart(); else if (k === 'p-dbg') openDebug(); else if (k === 'p-set') openSettings();
+  else if (k === 'p-bak') openBackup(); else if (k === 'p-copy') copyRealData();
+  else if (k === 'wx-on' || k === 'wx-loc') turnOnWeather();
+  else if (k === 'wx-now') wxFetch(true).then(() => { render(); if (WX.err) toast(WX.err); });
+  else if (k === 'wx-off') { WX.on = false; devSet(LS_WX, WX); render(); toast('Weather off'); }
+});
+function editProfile() {
+  const p = S.prof, ta = (id, label, v, ph, rows = 3) => `<div class="f"><label for="${id}">${label}</label><textarea class="in" id="${id}" rows="${rows}" maxlength="800" placeholder="${esc(ph)}">${esc(v)}</textarea></div>`;
+  openSheet(`<div class="grab"></div><h2 class="sh-t">About you</h2>
+  <div class="two"><div class="f"><label for="pf-name">Name</label><input class="in" id="pf-name" maxlength="40" value="${esc(p.name)}" placeholder="Your name"></div>
+  <div class="f"><label for="pf-call">Refer to you as</label><input class="in" id="pf-call" maxlength="40" value="${esc(p.call)}" placeholder="he" list="pf-calls"><datalist id="pf-calls"><option value="he"><option value="she"><option value="they"></datalist></div></div>
+  ${ta('pf-goals', 'Goals right now', p.goals, 'e.g. Cut energy drinks down to two a week')}
+  ${ta('pf-likes', 'Likes <span class="hint">(things the AI can use as rewards)</span>', p.likes, 'e.g. Sushi, bubble tea, gaming')}
+  ${ta('pf-never', 'Never suggest', p.never, 'e.g. Energy drinks as a reward', 2)}
+  ${ta('pf-about', 'About you', p.about, 'e.g. Work hours, where you live, anything that helps')}
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="pf-save">Save</button></div>`, root => {
+    $('#pf-save', root).onclick = () => {
+      const v = id => $('#' + id, root).value;
+      S.prof = normProf({name: v('pf-name'), call: v('pf-call'), goals: v('pf-goals'), likes: v('pf-likes'), never: v('pf-never'), about: v('pf-about')});
+      commit(); closeSheet(); toast('Profile saved');
+    };
+  });
+}
+function editAI() {
+  const a = S.ai;
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Your AI</h2>
+  <p class="hint">In your own words. Every AI feature gets these, so they all sound like one character, but only in free text, never inside the tags.</p>
+  <div class="f"><label for="ai-name">Name</label><input class="in" id="ai-name" maxlength="40" value="${esc(a.name)}" placeholder="Petal"></div>
+  <div class="f"><label for="ai-pers">Personality <span class="hint">(how it talks)</span></label><textarea class="in" id="ai-pers" rows="4" maxlength="1500" placeholder="e.g. Playful and warm, teases a little, short sentences">${esc(a.pers)}</textarea></div>
+  <div class="f"><label for="ai-beh">How it treats you <span class="hint">(what it focuses on)</span></label><textarea class="in" id="ai-beh" rows="4" maxlength="1500" placeholder="e.g. Strict about missions, generous with praise, never preachy">${esc(a.beh)}</textarea></div>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="ai-save">Save</button></div>`, root => {
+    $('#ai-save', root).onclick = () => {
+      S.ai = normAI(Object.assign({}, S.ai, {name: $('#ai-name', root).value, pers: $('#ai-pers', root).value, beh: $('#ai-beh', root).value}));
+      commit(); closeSheet(); toast('Saved');
+    };
+  });
+}
+function editMemory() {
+  const a = S.ai, nIn = (id, v, min, max) => `<input class="in" id="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}" style="flex:0 0 96px">`;
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Answers and memory</h2>
+  <div class="f"><label for="am-len">Longest answer</label><div class="rowf">${nIn('am-len', a.len, 50, 4000)}<span class="hint">tokens per answer. 600 fits a pair of wheels in one go; longer answers get a Continue button.</span></div></div>
+  <h3 class="sub-h">What the AI remembers</h3><p class="hint">How much of your history each feature gets in its prompt.</p>
+  <div class="f"><div class="rowf">${nIn('am-w', a.hist.wheels, 1, 52)}<span class="hint">weeks of wheels</span></div></div>
+  <div class="f"><div class="rowf">${nIn('am-o', a.hist.outfits, 1, 60)}<span class="hint">outfits</span></div></div>
+  <div class="f"><div class="rowf">${nIn('am-c', a.hist.chats, 1, 500)}<span class="hint">chats kept on this phone</span></div></div>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="am-save">Save</button></div>`, root => {
+    $('#am-save', root).onclick = () => {
+      const v = id => $('#' + id, root).value;
+      S.ai = normAI(Object.assign({}, S.ai, {len: v('am-len'), hist: {wheels: v('am-w'), outfits: v('am-o'), chats: v('am-c')}}));
+      commit(); closeSheet(); toast('Saved');
+    };
+  });
+}
+function openLimits() {
+  const ed = UI.editor, L0 = S.ai.lim;
+  openSheet(`<div class="grab"></div><h2 class="sh-t">AI limits</h2>
+  <p class="hint">Whatever number the AI writes, the app pulls it back inside these.${ed ? '' : ' Turn on editor mode to change them.'}</p>
+  <table class="limtab"><tbody>${AILIM.map(([k, name, unit, by]) => `<tr><td>${esc(name)}<small>${esc(by)}, in ${esc(unit)}</small></td><td><input class="in" type="number" inputmode="decimal" data-lo="${k}" value="${L0[k][0]}" aria-label="${esc(name)}: lowest"${ed ? '' : ' disabled'}></td><td><input class="in" type="number" inputmode="decimal" data-hi="${k}" value="${L0[k][1]}" aria-label="${esc(name)}: highest"${ed ? '' : ' disabled'}></td></tr>`).join('')}</tbody></table>
+  <div class="sh-actions">${ed ? `<button class="btn ghost" type="button" id="lim-reset">Starting values</button><button class="btn" type="button" id="lim-save">Save</button>` : '<button class="btn" type="button" data-close>Done</button>'}</div>`, root => {
+    const sv = $('#lim-save', root); if (!sv) return;
+    sv.onclick = () => {
+      if (!UI.editor) return toast('Turn on editor mode to change the limits');
+      const lim = {}; for (const [k] of AILIM) lim[k] = [$(`[data-lo="${k}"]`, root).value, $(`[data-hi="${k}"]`, root).value];
+      S.ai = normAI(Object.assign({}, S.ai, {lim})); commit(); closeSheet(); toast('Limits saved');
+    };
+    $('#lim-reset', root).onclick = () => { for (const [k, , , , d] of AILIM) { $(`[data-lo="${k}"]`, root).value = d[0]; $(`[data-hi="${k}"]`, root).value = d[1]; } };
+  });
+}
+const dbgRow = e => `<details class="dbg"><summary><b>${esc(e.kind)}</b><small class="${e.ok ? 'plus' : 'minus'}">${e.ok ? 'OK' : 'Problem'}${e.ms != null ? `, ${e.ms} ms` : ''}</small><small>${esc(when(e.t))}</small></summary>${e.note ? `<p>${esc(e.note)}</p>` : ''}${e.prompt ? `<pre>${esc(e.prompt)}</pre>` : ''}${e.answer ? `<pre>${esc(e.answer)}</pre>` : ''}</details>`;
+function openDebug() {
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Debug log</h2>
+  <p class="hint">Every AI request is kept here on this phone: what was sent, what came back and any problems. The newest 100 stay.</p>
+  <div class="panel" style="margin-top:12px">${DBG.length ? DBG.map(dbgRow).join('') : '<p class="emptyline">Nothing yet. A connection check shows up here, and later every AI request.</p>'}</div>
+  <div class="sh-actions">${DBG.length ? '<button class="btn ghost dtext" type="button" id="dbg-clr">Clear</button>' : ''}<button class="btn" type="button" data-close>Done</button></div>`, root => {
+    const c = $('#dbg-clr', root); if (c) c.onclick = () => { DBG = []; devSet(LS_DBG, DBG); closeSheet(); render(); toast('Debug log cleared'); };
+  });
+}
+// The test copy can take a one-way copy of the real app's data on this phone. The real data is only read, never written.
+async function copyRealData() {
+  if (!TEST) return;
+  let o = null; try { o = JSON.parse(localStorage.getItem('petal-points:v1') || 'null'); } catch (e) { o = null; }
+  if (!o || !o.S) return toast('The real app has no data on this phone yet');
+  if (!(await ask({title: 'Copy your real data?', text: 'Everything in this test copy is replaced by a copy of your real app’s data. Your real app doesn’t change.', ok: 'Copy'}))) return;
+  S = normState(o.S); L = normLogs(o.L);
+  const now = Date.now(); for (const k in L) L[k].u = now;
+  commit(); toast('Your real data is copied in');
+}
+
+/* ---------- the wardrobe (Inventory tab) ----------
+   Clothes count a wear at a time; after the wears their type allows they go in the laundry until you wash them.
+   Dirty clothes never reach the AI, and new clothes are new for their first 3 wears. */
+const wearLim = c => S.wd.lim[c.cat] || 0;
+function clothRow(c) {
+  const k = catOf(c.cat), lim = wearLim(c), tags = [...c.wx, ...c.st];
+  const st = c.dirty ? '<span class="due">In the laundry</span>' : [c.worn < 3 ? '<span class="newb">New</span>' : '', lim ? `${c.wears} of ${lim} wears` : 'Never needs washing'].filter(Boolean).join(' · ');
+  return `<div class="row-i"><span class="emo">${k[2]}</span><button class="rowbtn" type="button" data-copen="${esc(c.id)}"><b>${esc(c.name)}</b><small>${st}${tags.length ? ` · ${esc(tags.join(', '))}` : ''}</small></button>`
+    + (c.dirty ? `<button class="btn sm line" type="button" data-cwash="${esc(c.id)}">Washed</button>` : `<button class="btn sm line" type="button" data-cwear="${esc(c.id)}">Worn</button>`) + '</div>';
+}
+function renderWardrobe() {
+  const el = $('#c-list'), cl = S.clothes, dirty = cl.filter(c => c.dirty), clean = cl.filter(c => !c.dirty);
+  $('#i-sub').textContent = cl.length ? `${cl.length} piece${cl.length === 1 ? '' : 's'} of clothing${dirty.length ? `, ${dirty.length} in the laundry` : ''}.` : 'Your clothes, ready for outfits.';
+  wxFetch(false).then(ch => { if (ch && tab === 'inventory') render(); });
+  const wx = WX.on ? `<div class="wxline"><span class="wxi">${wxIcon(WX.d)}</span><span>${esc(WX.d ? wxWords(WX.d) : WX.err || 'Getting the weather…')}<small>${esc(wxRange(WX.d))}Weather data by Open-Meteo.com</small></span></div>`
+    : '<button class="wxline off" type="button" data-go="profile"><span class="wxi">☁️</span><span>Turn on the weather in your profile<small>It helps the outfits fit the day</small></span></button>';
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  if (!cl.length) { el.innerHTML = wx + `<div class="empty">${FLOWER}<h2>Add your clothes</h2><p>Give each piece a type and a few tags. Later the outfit planner picks from them, and the laundry keeps track of what’s clean.</p><div class="rowf"><button class="btn" type="button" id="c-add">${ic('plus')} Add clothes</button></div></div>`; return; }
+  const acts = `<div class="rowf" style="margin-bottom:4px"><button class="btn sm" type="button" id="c-add">${ic('plus')} Add clothes</button>${clean.length ? '<button class="btn sm ghost" type="button" id="c-outfit">Wear an outfit</button>' : ''}<button class="btn sm ghost" type="button" id="c-set">Laundry and tags</button></div>`;
+  const changed = S.wd.sum && S.wd.chAt > S.wd.sumAt;
+  const sum = `<div class="pcard"><h2>Wardrobe summary<button class="btn sm ghost" type="button" id="c-sum">${ic('pencil')} ${S.wd.sum ? 'Edit' : 'Write'}</button></h2><p class="${S.wd.sum ? '' : 'hint'}" style="white-space:pre-wrap;margin:4px 0 2px">${esc(S.wd.sum || 'Every AI gets this short summary of your style instead of the whole wardrobe. Write it yourself for now. Once the AI features are in, the AI can write it for you.')}</p>${changed ? '<p class="stwarn">Your clothes changed since this was written.</p>' : ''}</div>`;
+  const groups = CATS.map(k => { const list = clean.filter(c => c.cat === k[0]).sort(byName); return list.length ? `<div class="sec"><h2>${k[2]} ${esc(k[1])}</h2><span>${list.length}</span></div><div class="panel">${list.map(clothRow).join('')}</div>` : ''; }).join('');
+  const basket = dirty.length ? `<div class="sec"><h2>🧺 Laundry basket</h2><button class="link" type="button" id="c-wash">Wash all ${dirty.length}</button></div><div class="panel">${dirty.sort(byName).map(clothRow).join('')}</div>` : '';
+  el.innerHTML = wx + acts + sum + groups + basket;
+}
+$('#inv-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; UI.inv = b.dataset.v; saveUI(); render(); });
+$('#c-list').addEventListener('click', e => {
+  const w = e.target.closest('[data-cwear]'); if (w) return wearClothes([w.dataset.cwear]);
+  const x = e.target.closest('[data-cwash]'); if (x) return washClothes([x.dataset.cwash]);
+  const o = e.target.closest('[data-copen]'); if (o) return openCloth(o.dataset.copen);
+  const b = e.target.closest('button'); if (!b || !b.id) return;
+  if (b.id === 'c-add') editCloth(); else if (b.id === 'c-outfit') wearOutfit(); else if (b.id === 'c-set') wardrobeSettings(); else if (b.id === 'c-sum') editSummary(); else if (b.id === 'c-wash') washAll();
+});
+function wearClothes(ids) {
+  const done = []; let full = 0;
+  snap();
+  for (const id of ids) {
+    const c = S.clothes.find(x => x.id === id); if (!c || c.dirty) continue;
+    c.wears += 1; c.worn += 1;
+    const lim = wearLim(c); if (lim && c.wears >= lim) { c.dirty = true; full++; }
+    done.push(c);
+  }
+  if (!done.length) return;
+  commit();
+  toast(done.length === 1 ? `${done[0].name}: worn${full ? ', now in the laundry' : ''}` : `Outfit worn${full ? `. ${full} piece${full === 1 ? '' : 's'} went in the laundry` : ''}`, {undo: true});
+}
+function washClothes(ids) {
+  snap(); let n = 0;
+  for (const id of ids) { const c = S.clothes.find(x => x.id === id); if (c && (c.dirty || c.wears)) { c.dirty = false; c.wears = 0; n++; } }
+  if (!n) return;
+  commit(); toast(n === 1 ? 'Washed and clean again' : `${n} pieces washed`, {undo: true});
+}
+async function washAll() {
+  const d = S.clothes.filter(c => c.dirty); if (!d.length) return;
+  if (!(await ask({title: `Wash all ${d.length}?`, text: 'Everything in the laundry basket is clean again.', ok: 'Wash all'}))) return;
+  washClothes(d.map(c => c.id));
+}
+function openCloth(id) {
+  const c = S.clothes.find(x => x.id === id); if (!c) return;
+  const k = catOf(c.cat), lim = wearLim(c);
+  openSheet(`<div class="grab"></div><div class="dh"><span class="emo">${k[2]}</span><h2>${esc(c.name)}</h2></div>
+  <p class="status">${c.dirty ? 'In the laundry.' : lim ? `Clean. Worn ${c.wears} of ${lim} times since the last wash.` : 'Clean. It never needs washing.'}${c.worn < 3 ? ' New for its first 3 wears.' : ''}</p>
+  <dl class="facts"><div><dt>Type</dt><dd>${esc(k[1])}</dd></div>${c.desc ? `<div><dt>Description</dt><dd>${esc(c.desc)}</dd></div>` : ''}<div><dt>Weather</dt><dd>${esc(c.wx.join(', ') || 'Any')}</dd></div><div><dt>Style</dt><dd>${esc(c.st.join(', ') || 'None')}</dd></div><div><dt>Worn in all</dt><dd>${c.worn}×</dd></div></dl>
+  ${c.dirty ? '<button class="btn wide" type="button" id="cd-wash" style="margin-top:18px">Washed</button>' : '<button class="btn wide" type="button" id="cd-wear" style="margin-top:18px">Worn</button><button class="btn line wide" type="button" id="cd-dirty" style="margin-top:10px">Put in the laundry</button>'}
+  <div class="sh-actions"><button class="btn ghost" type="button" id="cd-edit">${ic('pencil')} Edit</button><button class="btn line" type="button" data-close>Close</button></div>`, root => {
+    const on = (bid, fn) => { const b = $('#' + bid, root); if (b) b.onclick = fn; };
+    on('cd-wear', () => { closeSheet(); wearClothes([id]); });
+    on('cd-wash', () => { closeSheet(); washClothes([id]); });
+    on('cd-dirty', () => { const cur = S.clothes.find(x => x.id === id); if (!cur) return; snap(); cur.dirty = true; commit(); closeSheet(); toast(`${cur.name} is in the laundry`, {undo: true}); });
+    on('cd-edit', () => editCloth(id));
+  });
+}
+function editCloth(id) {
+  const src = id ? S.clothes.find(x => x.id === id) : null, F = src ? JSON.parse(JSON.stringify(src)) : defCloth();
+  const chips = (g, sel) => S.wd.tags[g].concat(sel.filter(t => !S.wd.tags[g].includes(t))).map(t => `<button class="chip" type="button" data-tg="${g}" data-t="${esc(t)}" aria-pressed="${sel.includes(t)}">${esc(t)}</button>`).join('');
+  openSheet(`<div class="grab"></div><h2 class="sh-t">${src ? 'Edit clothes' : 'New clothes'}</h2>
+  <div class="f"><label for="cf-name">Name</label><input class="in" id="cf-name" maxlength="60" value="${esc(F.name)}" placeholder="e.g. Black oversized hoodie"></div>
+  <div class="f"><label for="cf-cat">Type</label><select class="in" id="cf-cat">${optsHtml(CATS.map(k => [k[0], `${k[2]} ${k[1]}`]), F.cat)}</select></div>
+  <div class="f"><label for="cf-desc">Description <span class="hint">(optional, the AI reads it)</span></label><textarea class="in" id="cf-desc" rows="2" maxlength="300" placeholder="e.g. Soft and a bit long, great for lazy days">${esc(F.desc)}</textarea></div>
+  <div class="f"><span class="lab">Weather it fits</span><div class="chips tchips" id="cf-wx">${chips('wx', F.wx)}</div></div>
+  <div class="f"><span class="lab">Style</span><div class="chips tchips" id="cf-st">${chips('st', F.st)}</div></div>
+  <div class="f"><label for="cf-new">Add your own tag</label><div class="rowf"><input class="in" id="cf-new" maxlength="24" placeholder="e.g. home"><select class="in" id="cf-newg" aria-label="Weather or style" style="flex:0 0 112px">${optsHtml([['st', 'Style'], ['wx', 'Weather']], 'st')}</select><button class="btn sm ghost" type="button" id="cf-add">Add</button></div></div>
+  <p class="err" id="cf-err" role="alert"></p>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="cf-save">${src ? 'Save changes' : 'Add'}</button></div>
+  ${src ? `<button class="btn line wide dtext" type="button" id="cf-del" style="margin-top:10px">${ic('trash')} Delete</button>` : ''}`, root => {
+    root.addEventListener('click', e => { const b = e.target.closest('[data-tg]'); if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); });
+    $('#cf-add', root).onclick = () => {
+      const t = tagList([$('#cf-new', root).value], 1)[0], g = $('#cf-newg', root).value; if (!t) return;
+      if (!S.wd.tags[g].includes(t)) { S.wd.tags[g].push(t); commit(); }
+      const box = $('#cf-' + g, root), had = $$('[data-tg]', box).find(b => b.dataset.t === t);
+      if (had) had.setAttribute('aria-pressed', 'true'); else box.insertAdjacentHTML('beforeend', `<button class="chip" type="button" data-tg="${g}" data-t="${esc(t)}" aria-pressed="true">${esc(t)}</button>`);
+      $('#cf-new', root).value = '';
+    };
+    $('#cf-save', root).onclick = () => {
+      const name = $('#cf-name', root).value.trim(); if (!name) { $('#cf-err', root).textContent = 'Give it a name.'; return; }
+      const pick = g => $$(`#cf-${g} [aria-pressed="true"]`, root).map(b => b.dataset.t);
+      let c = src ? S.clothes.find(x => x.id === src.id) : null;
+      if (src && !c) { closeSheet(); return toast('These clothes were deleted on another device'); }
+      if (!c) { c = normCloth({}); S.clothes.push(c); }
+      Object.assign(c, normCloth(Object.assign({}, c, {name, cat: $('#cf-cat', root).value, desc: $('#cf-desc', root).value.trim(), wx: pick('wx'), st: pick('st')})));
+      S.wd.chAt = Date.now(); commit(); closeSheet(); toast(src ? 'Saved' : `${c.name} added`);
+    };
+    const del = $('#cf-del', root);
+    if (del) del.onclick = async () => {
+      if (!(await ask({title: `Delete “${src.name}”?`, ok: 'Delete', danger: true}))) return;
+      S.clothes = S.clothes.filter(x => x.id !== src.id); S.wd.chAt = Date.now(); commit(); closeSheet(); toast('Deleted');
+    };
+  });
+}
+function wearOutfit() {
+  const clean = S.clothes.filter(c => !c.dirty);
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Wear an outfit</h2><p class="hint">Pick what you’re wearing. Each piece counts one wear, and whatever reaches its limit goes in the laundry.</p>
+  ${CATS.map(k => { const l = clean.filter(c => c.cat === k[0]); return l.length ? `<div class="f"><span class="lab">${k[2]} ${esc(k[1])}</span><div class="chips tchips">${l.map(c => `<button class="chip" type="button" data-pick="${esc(c.id)}" aria-pressed="false">${esc(c.name)}</button>`).join('')}</div></div>` : ''; }).join('')}
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="wo-go" disabled>Wear</button></div>`, root => {
+    const upd = () => { const n = $$('[data-pick][aria-pressed="true"]', root).length, b = $('#wo-go', root); b.disabled = !n; b.textContent = n ? `Wear ${n} piece${n === 1 ? '' : 's'}` : 'Wear'; };
+    root.addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (!b) return; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); upd(); });
+    $('#wo-go', root).onclick = () => { const ids = $$('[data-pick][aria-pressed="true"]', root).map(b => b.dataset.pick); closeSheet(); wearClothes(ids); };
+  });
+}
+function wardrobeSettings() {
+  const tagX = g => S.wd.tags[g].map(t => `<button class="chip" type="button" data-rm="${g}" data-t="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join('') || '<span class="hint">No tags</span>';
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Laundry and tags</h2>
+  <p class="hint">How many wears each type gets before it goes in the laundry. 0 means it never needs washing.</p>
+  <table class="limtab"><tbody>${CATS.map(k => `<tr><td>${k[2]} ${esc(k[1])}</td><td style="text-align:right"><input class="in" type="number" inputmode="numeric" min="0" max="999" data-lim="${k[0]}" value="${S.wd.lim[k[0]]}" aria-label="${esc(k[1])}: wears"></td></tr>`).join('')}</tbody></table>
+  <h3 class="sub-h">Tags</h3><p class="hint">Tap a tag to remove it; clothes that have it lose it too. New tags are added while editing clothes.</p>
+  <div class="f"><span class="lab">Weather</span><div class="chips tchips">${tagX('wx')}</div></div>
+  <div class="f"><span class="lab">Style</span><div class="chips tchips">${tagX('st')}</div></div>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="ws-save">Save</button></div>`, root => {
+    root.addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('gone', on); });
+    $('#ws-save', root).onclick = () => {
+      for (const k of CATS) S.wd.lim[k[0]] = intIn($(`[data-lim="${k[0]}"]`, root).value, 0, 999, k[3]);
+      const gone = {wx: [], st: []}; $$('[data-rm][aria-pressed="true"]', root).forEach(b => gone[b.dataset.rm].push(b.dataset.t));
+      for (const g of ['wx', 'st']) { S.wd.tags[g] = S.wd.tags[g].filter(t => !gone[g].includes(t)); for (const c of S.clothes) c[g] = c[g].filter(t => !gone[g].includes(t)); }
+      // a lower limit can send clothes to the laundry right away
+      for (const c of S.clothes) { const lim = wearLim(c); if (lim && c.wears >= lim) c.dirty = true; }
+      if (gone.wx.length || gone.st.length) S.wd.chAt = Date.now();
+      commit(); closeSheet(); toast('Saved');
+    };
+  });
+}
+function editSummary() {
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Wardrobe summary</h2>
+  <p class="hint">A few lines about your style, the kinds of clothes you have and a few favourites. Every AI gets this instead of the whole wardrobe.</p>
+  <div class="f"><textarea class="in" id="sm-txt" rows="6" maxlength="2000" placeholder="e.g. Mostly dark, comfy casual clothes: hoodies and sweatpants at home, jeans and a sweater for going out.">${esc(S.wd.sum)}</textarea></div>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="sm-save">Save</button></div>`, root => {
+    $('#sm-save', root).onclick = () => { S.wd.sum = $('#sm-txt', root).value.trim().slice(0, 2000); S.wd.sumAt = Date.now(); commit(); closeSheet(); toast('Summary saved'); };
+  });
+}
+
 /* ---------- start ---------- */
 function start(hot) {
   loadLocal();
+  $('#test-pill').hidden = !TEST;
   if (hot && hot.S && (+hot.S.u || 0) > S.u) { S = normState(hot.S); L = normLogs(hot.L); }
   try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({S, L})); } catch (e) { /* not offered here */ }
   const st0 = history.state, h = location.hash.slice(1);
@@ -3652,12 +4197,12 @@ function start(hot) {
   fsIcon();
   if (LOCAL) {
     keepStorage();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { /* works online without it */ });
+    if (!TEST && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { /* works online without it */ });
   }
   connect();
   setInterval(tick, 20000);
 }
-if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo, normCalc, calcText, processLocks, lockProgress, hiddenM, lockedM, replacedBy, streakBroken, dlAt, ulSummary, lockText, normItem, itemById, boostPct, withBoost, itemEffects, lowItem, mustDone, mustIds, processFails, normWheel, normSlice, pickSlice, wheelAvgText, sliceText, sliceLabel, wTotal, doSpin, processTasks, chargePenalty, tLeft, timed, timerTxt, timerGo, timerTick, timerAdd, clock, treatById, applySlice};
+if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo, normCalc, calcText, processLocks, lockProgress, hiddenM, lockedM, replacedBy, streakBroken, dlAt, ulSummary, lockText, normItem, itemById, boostPct, withBoost, itemEffects, lowItem, mustDone, mustIds, processFails, normWheel, normSlice, pickSlice, wheelAvgText, sliceText, sliceLabel, wTotal, doSpin, processTasks, chargePenalty, tLeft, timed, timerTxt, timerGo, timerTick, timerAdd, clock, treatById, applySlice, sharedStart, wearClothes, washClothes, wxWords, wxSky, wxTemp, normCloth, normProf, normAI, normWd, catOf, CATS, AILIM, get NAI() { return NAI; }, get WX() { return WX; }, get DBG() { return DBG; }};
 const H = window.claude && window.claude.hot;
 if (H && typeof H.ready === 'function') H.ready(start); else start((H && H.data) || {});
 }

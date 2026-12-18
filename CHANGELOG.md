@@ -9,6 +9,15 @@
 - New: a treat ban also stops you from starting saved time. A timer that's already running keeps going.
 - New: undoing a redeem also takes its time back off the timer. In editor mode, a treat's page can reset its timer to zero.
 - New: reward wheels can give treat time. A "Treat time" slice adds minutes to a treat's timer, for example 30 min of gaming, to start whenever you like. If you owe overtime, the won time pays that back first.
+- New: a Profile page. The button at the top right (where the gear was) opens it. It has About you (name, what to refer to you as, goals, likes, never suggest, about you), Your AI (its name, personality and how it treats you), the weather, and the app's settings and backup. Changing these needs no editor mode.
+- New: NovelAI settings on the Profile page. The token stays on this phone only: it's never synced and never in a backup. "Save and check" tests the connection, lists your models and picks Xialong. There's also the longest answer (600 tokens to start), how much history each AI gets, and the AI limits table, which only changes in editor mode.
+- New: "Shared start" shows the text every AI prompt will begin with, built from your profile, your AI and your lists. Nothing about you or the AI's behaviour is fixed in the app. You can copy it into Petal Lab to try it.
+- New: a debug log on the Profile page. Every connection check is in it now, and every AI request will be later. Only this phone keeps it, the newest 100 entries.
+- New: weather from Open-Meteo, turned on with "Use my location". Only your location rounded to about 10 km is sent, at most once an hour, and the weather shows in the same words as the clothing tags, for example "4 °C, cold, cloudy". It credits Open-Meteo.
+- New: a Wardrobe in the Inventory tab (Items | Wardrobe). Clothes have a type (Under-top, Over-top, Jacket, Legwear, Full body, Underwear, Socks, Shoes, Hat, Accessories, Sleepwear), a description, and weather and style tags. You can add your own tags.
+- New: laundry. "Worn" counts a wear, and "Wear an outfit" counts several at once. After the wears its type allows (socks and underwear 1, under-tops 4, legwear 7, jackets 30), a piece goes into the laundry basket until you tap Washed or "Wash all". You can also put anything in the laundry by hand. The numbers and the tag lists are in "Laundry and tags". New clothes show New for their first 3 wears, and wears and washes can be undone from the toast.
+- New: a wardrobe summary that every AI will get instead of the whole wardrobe. You write it yourself for now, and it says when your clothes have changed since.
+- New, separate from the app: a test copy at `/petal-points/test/` with its own data, marked "Test copy". "Copy my real data" on its Profile page brings your real data in, one way only.
 - Petal Lab: the wheels test is now version 5. It has a rule against anything on the Never suggest list, a real penalty slice on every penalty wheel, holiday weeks that make penalty tasks shorter but not nicer, a new TIME tag for treat time, and no notes. Instead it gets last week's two Idea lines.
 
 ## 18 December 2026
