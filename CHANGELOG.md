@@ -27,6 +27,9 @@
 - New: pop-up events on the Profile page. Pick an AI, when it comes up (a time on chosen days, some minutes before a mission, or the first open of a new week) and its question. Each shows as a card on the Hub until you tap Ask or Not now, or until it comes up again. The weekly wheels event is there to start with.
 - New, separate from the app: a test copy at `/petal-points/test/` with its own data, marked "Test copy". "Copy my real data" on its Profile page brings your real data in, one way only.
 - Petal Lab: the wheels test is now version 5. It has a rule against anything on the Never suggest list, a real penalty slice on every penalty wheel, holiday weeks that make penalty tasks shorter but not nicer, a new TIME tag for treat time, and no notes. Instead it gets last week's two Idea lines.
+- Fixed: the outfit planner could make up clothes. After the search, the AI sometimes kept writing more clothes in the style of the list before it picked, and it could write a list of its own instead of waiting for the app's. Now the app closes its list with END OF LIST and starts the WEAR tag itself, so the AI goes straight to picking. The AI also stops right after its search, and anything it writes after a search is dropped and replaced by your real clothes. The example in the prompt shows the same steps.
+- Fixed: the outfit planner's reasoning line was never shown or saved. It now shows above the outfit and goes into the outfit history.
+- Changed: the debug log now keeps exactly what was sent for every part of an answer, not just the first, including the end of long prompts. When the app adds something before a part (like the search results), that shows on its own as "What the app added". Each box has a label, and Copy puts the whole entry on your clipboard. The newest 10 entries keep everything; older ones keep the start and end of what was sent, so the log stays small.
 
 ## 18 December 2026
 

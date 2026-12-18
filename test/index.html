@@ -230,6 +230,8 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 .dbg summary{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;cursor:pointer}
 .dbg small{color:var(--mute);font-size:13px;font-weight:600}
 .dbg p{margin:6px 0 0;font-size:14px}
+.dbg .dl{margin:12px 0 2px;font-size:13px;font-weight:700;color:var(--mute)}
+.dbg .dsub{margin-top:12px}.dbg .dsub summary{font-size:14px;font-weight:700}.dbg .dsub summary::before{content:'▸';color:var(--pfg)}.dbg .dsub[open] summary::before{content:'▾'}.dbg>.btn{margin-top:12px}
 .mono,.dbg pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 .limtab{width:100%;border-collapse:collapse;margin-top:10px}
 .limtab td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:15px}
@@ -3816,7 +3818,19 @@ let NAI = devGet(LS_NAI, {tok: '', models: [], at: 0});
 let WX = devGet(LS_WX, {on: false, lat: null, lon: null, at: 0, tr: 0, d: null, err: ''});
 let DBG = devGet(LS_DBG, []);
 // Every AI request (and connection check) is kept here, newest first, so nothing happens unseen.
-function dbgAdd(en) { DBG.unshift(Object.assign({id: uid(), t: Date.now()}, en)); DBG = DBG.slice(0, 100); devSet(LS_DBG, DBG); }
+// Keeps the start and the end of a long text, which is where prompts differ.
+const midClip = (t, a, b) => t.length > a + b + 80 ? `${t.slice(0, a)}\n… (${t.length - a - b} characters left out here) …\n${t.slice(-b)}` : t;
+// The newest 10 entries keep everything that was sent; older ones keep its start and end, and the oldest go first,
+// so the log never takes much room on the phone.
+const DBG_CAP = 400000;
+function dbgAdd(en) {
+  DBG.unshift(Object.assign({id: uid(), t: Date.now()}, en)); DBG = DBG.slice(0, 100);
+  DBG.forEach((e, i) => { if (i >= 10 && e.prompt && e.prompt.length > 4000) e.prompt = midClip(e.prompt, 800, 3000); });
+  const size = e => (e.prompt || '').length + (e.answer || '').length + (e.added || '').length + (e.note || '').length + 150;
+  let tot = DBG.reduce((a, e) => a + size(e), 0);
+  while (tot > DBG_CAP && DBG.length > 1) tot -= size(DBG.pop());
+  if (!devSet(LS_DBG, DBG)) { DBG = DBG.slice(0, 10).map(e => Object.assign({}, e, {prompt: midClip(e.prompt || '', 300, 1500)})); devSet(LS_DBG, DBG); }
+}
 
 /* ---------- NovelAI: the connection ---------- */
 const NAI_API = 'https://text.novelai.net/oa/v1';
@@ -4065,13 +4079,25 @@ function openLimits() {
     $('#lim-reset', root).onclick = () => { for (const [k, , , , d] of AILIM) { $(`[data-lo="${k}"]`, root).value = d[0]; $(`[data-hi="${k}"]`, root).value = d[1]; } };
   });
 }
-const dbgRow = e => `<details class="dbg"><summary><b>${esc(e.kind)}</b><small class="${e.ok ? 'plus' : 'minus'}">${e.ok ? 'OK' : 'Problem'}${e.ms != null ? `, ${e.ms} ms` : ''}</small><small>${esc(when(e.t))}</small></summary>${e.note ? `<p>${esc(e.note)}</p>` : ''}${e.prompt ? `<pre>${esc(e.prompt)}</pre>` : ''}${e.answer ? `<pre>${esc(e.answer)}</pre>` : ''}</details>`;
+const dbgRow = e => `<details class="dbg"><summary><b>${esc(e.kind)}</b><small class="${e.ok ? 'plus' : 'minus'}">${e.ok ? 'OK' : 'Problem'}${e.ms != null ? `, ${e.ms} ms` : ''}</small><small>${esc(when(e.t))}</small></summary>${e.note ? `<p>${esc(e.note)}</p>` : ''}`
+  + (e.added ? `<p class="dl">What the app added before this part</p><pre>${esc(e.added)}</pre>` : '')
+  + (e.prompt ? `<details class="dsub"><summary>${e.part > 1 ? 'The whole request for this part' : 'Sent to NovelAI'}<small>${nfx(e.plen || e.prompt.length)} characters${e.plen > e.prompt.length + 200 ? ', the middle left out' : ''}</small></summary><pre>${esc(e.prompt)}</pre></details>` : '')
+  + (e.answer ? `<p class="dl">NovelAI’s answer</p><pre>${esc(e.answer)}</pre>` : '')
+  + (e.prompt || e.answer ? `<button class="btn sm ghost" type="button" data-dbgcopy="${esc(e.id)}">Copy</button>` : '') + '</details>';
+// Everything one entry holds, as plain text to paste somewhere else.
+const dbgText = e => [`${e.kind}, ${new Date(e.t).toLocaleString('en-GB')}`, e.note, e.added && 'WHAT THE APP ADDED BEFORE THIS PART\n' + e.added,
+  e.prompt && 'SENT TO NOVELAI\n' + e.prompt, e.answer && 'NOVELAI’S ANSWER\n' + e.answer].filter(Boolean).join('\n\n');
 function openDebug() {
   openSheet(`<div class="grab"></div><h2 class="sh-t">Debug log</h2>
-  <p class="hint">Every AI request is kept here on this phone: what was sent, what came back and any problems. The newest 100 stay.</p>
+  <p class="hint">Every AI request is kept here on this phone: exactly what was sent, what came back and any problems. Tap an entry to open it.</p>
   <div class="panel" style="margin-top:12px">${DBG.length ? DBG.map(dbgRow).join('') : '<p class="emptyline">Nothing yet. A connection check shows up here, and later every AI request.</p>'}</div>
   <div class="sh-actions">${DBG.length ? '<button class="btn ghost dtext" type="button" id="dbg-clr">Clear</button>' : ''}<button class="btn" type="button" data-close>Done</button></div>`, root => {
     const c = $('#dbg-clr', root); if (c) c.onclick = () => { DBG = []; devSet(LS_DBG, DBG); closeSheet(); render(); toast('Debug log cleared'); };
+    root.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-dbgcopy]'), en = b && DBG.find(x => x.id === b.dataset.dbgcopy); if (!en) return;
+      const cb = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(dbgText(en)) : Promise.reject();
+      cb.then(() => toast('Copied'), () => toast('This browser didn’t allow copying'));
+    });
   });
 }
 // The test copy can take a one-way copy of the real app's data on this phone. The real data is only read, never written.
@@ -4250,12 +4276,14 @@ function aiErr(status, json) {
   return `NovelAI had a problem (${status}). Try again in a moment.`;
 }
 // One part of an answer: job.prompt plus what's come back so far. Returns false if it went wrong (job.err says what).
+// job.onPart(job, how) looks at each finished part first; how is 'stop' (the AI ended or wrote ***), 'cut' or 'unsure'.
+// Text the app adds for the next part goes in job.added too, so the debug log can show it.
 async function aiPart(job) {
   if (AI.busy) { job.err = 'Another answer is still on its way.'; job.state = 'error'; aiPaint(job); return false; }
   job.setup = false;
   if (!NAI.tok) { job.err = 'Add your NovelAI token on the Profile page first.'; job.setup = true; job.state = 'error'; aiPaint(job); return false; }
   AI.busy = true; job.err = ''; job.state = 'busy'; aiPaint(job); syncBusy();
-  const prompt = job.prompt + job.text, first = !job.parts.length;
+  const prompt = job.prompt + job.text, part = job.parts.length + 1, sent = {part, plen: prompt.length, prompt: midClip(prompt, 20000, 40000), added: job.added || ''};
   const body = {model: S.ai.model || 'xialong-v1', prompt, max_tokens: job.max || S.ai.len, temperature: job.temp != null ? job.temp : 0.8, stop: job.stop || ['***']};
   const t0 = performance.now(), ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 120000);
   let res = null, json = null;
@@ -4272,17 +4300,16 @@ async function aiPart(job) {
   if (!job.err && (!ch || typeof ch.text !== 'string')) job.err = 'NovelAI sent an answer the app couldn’t read.';
   if (job.err) {
     job.state = 'error';
-    dbgAdd({kind: FEAT[job.feat] || job.feat, ok: false, ms, note: job.err, prompt: first ? clip(prompt, 12000) : ''});
+    dbgAdd(Object.assign({kind: FEAT[job.feat] || job.feat, ok: false, ms, note: job.err}, sent));
     aiPaint(job); return false;
   }
   const piece = ch.text, fin = String(ch.finish_reason || ''), tok = json.usage && json.usage.completion_tokens;
-  job.text += piece; job.parts.push({ms, fin, tok});
-  const star = job.text.indexOf('***');
-  if (star >= 0) { job.text = job.text.slice(0, star); job.state = 'done'; }
-  else if (/^(stop|eos|stop_sequence|end_turn)$/.test(fin)) job.state = job.onStop ? job.onStop(job) : 'done';
-  else if (/^(length|max_tokens)$/.test(fin)) job.state = 'cut';
-  else job.state = 'unsure';
-  dbgAdd({kind: FEAT[job.feat] || job.feat, ok: true, ms, note: `Part ${job.parts.length}: ${tok != null ? tok + ' tokens, ' : ''}stopped by ${fin || 'nothing reported'}.`, prompt: first ? clip(prompt, 12000) : '', answer: clip(piece, 6000)});
+  job.text += piece; job.parts.push({ms, fin, tok}); job.added = ''; job.extra = '';
+  const star = job.text.indexOf('***', Math.max(0, job.text.length - piece.length - 2));
+  if (star >= 0) job.text = job.text.slice(0, star);
+  const how = star >= 0 || /^(stop|eos|stop_sequence|end_turn)$/.test(fin) ? 'stop' : /^(length|max_tokens)$/.test(fin) ? 'cut' : 'unsure';
+  job.state = job.onPart ? job.onPart(job, how) : how === 'stop' ? 'done' : how;
+  dbgAdd(Object.assign({kind: FEAT[job.feat] || job.feat, ok: true, ms, note: `Part ${part}: ${tok != null ? tok + ' tokens, ' : ''}stopped by ${fin || 'nothing reported'}.${job.extra ? ' ' + job.extra : ''}`, answer: midClip(piece, 3000, 5000)}, sent));
   if (job.state === 'done' && job.onDone) job.onDone(job);
   aiPaint(job);
   return true;
@@ -4696,8 +4723,9 @@ function editPop(id) {
 
 /* ---------- the outfit planner ----------
    The AI only sees the tag lists at first and asks for clothes with [FIND: tag | tag]. The app answers with the matching
-   clean clothes under FOUND, and after your Continue tap the AI picks from them with [WEAR: item | item]. Clothes without
-   weather tags fit any weather, so they always show up, listed with the rest by type. The app never picks anything itself. */
+   clean clothes under FOUND, closes the list with END OF LIST and writes "[WEAR:", and after your Continue tap the AI
+   picks from them inside that tag. Clothes without weather tags fit any weather, so they always show up, listed with the
+   rest by type. The app never picks anything itself. */
 function nextMission(now) {
   let nx = null;
   for (const m of S.missions) { if (m.mode !== 'sched' || m.paused || hiddenM(m)) continue; const t = nextStart(m, now - 1); if (t != null && t - now < 18 * HOUR && (!nx || t < nx.t)) nx = {t, m}; }
@@ -4717,7 +4745,7 @@ function outfitPrompt(wish, now) {
 Pick ${nm}'s outfit for right now from ${r.his} clean clothes. You don't see them yet, so search first.
 - Write one "Thinking:" line about what the moment calls for: the weather, ${r.his} next mission and ${r.his} wish.
 - Then search with one FIND line, using only tags from the list below: [FIND: tag | tag]
-- The app answers with the matching clean clothes under FOUND. If nothing fits, you may search once more.
+- The app answers under FOUND with the clean clothes that match, and closes the list with END OF LIST. Only those clothes exist: never add any of your own. If FOUND is empty, you search once more with other tags.
 - Then write the outfit as [WEAR: item | item | item], with names exactly as in FOUND: a top and a bottom, or one full-body piece, plus shoes. Add socks, a jacket, a hat or accessories when they fit. At bedtime, pick sleepwear.
 - Write one short line for the scratch pad under NOTES: what you decided and why, so the next outfit can carry it on or change it on purpose. Then write *** and stop.
 
@@ -4735,12 +4763,14 @@ Recent outfits: Fri: white t-shirt | blue jeans | white sneakers
 
 Thinking: A cold, wet errand outside, so warm layers and shoes that can take the rain, and comfy as wished.
 [FIND: cold | rainy | casual]
-FOUND
+FOUND: 5 clean pieces
 Over-top: navy sweater. Thick wool. Tags: cold, casual
-Legwear: blue jeans. Slim, for going out. Tags: cold, chilly, casual
-Shoes: winter boots. Waterproof. Tags: cold, rainy
 Jacket: rain jacket. Light, with a hood. Tags: chilly, rainy
-[WEAR: navy sweater | blue jeans | winter boots | rain jacket]
+Legwear: blue jeans. Slim, for going out. Tags: cold, chilly, casual
+Socks: black socks. Tags: none
+Shoes: winter boots. Waterproof. Tags: cold, rainy
+END OF LIST
+[WEAR: navy sweater | rain jacket | blue jeans | black socks | winter boots]
 NOTES
 - Rainy errand: warm layers and boots over style, because comfort was the wish.
 ***
@@ -4768,28 +4798,41 @@ function askOutfit(q) {
     syncBusy();
   });
 }
+// The AI stops right after its FIND tag ("]"), or the app cuts there: whatever it wrote after a search is dropped.
+const OUT_FIND = ['***', 'FOUND', ']', ']\n'];
 function runOutfit(wish) {
-  aiSheet({feat: 'outfit', title: 'Your outfit', wish, prompt: outfitPrompt(wish, Date.now()), stop: ['***', 'FOUND'],
-    onStop: job => {
-      const t = job.text, at0 = t.lastIndexOf('FOUND'), seg = t.slice(at0 < 0 ? 0 : at0), f = [...seg.matchAll(/\[FIND:\s*([^\]\n]*)\]/gi)].pop();
-      if (!f || /\[WEAR:/i.test(seg)) return 'done';
-      const list = outfitFind(f[1].split('|'));
-      job.found = {tags: f[1].trim(), n: list.length};
-      job.text = t.replace(/\s*$/, '') + '\nFOUND\n' + (list.length ? list.map(clothLine).join('\n') : '(no clean clothes with those tags)') + '\n';
-      job.finds = (job.finds || 0) + 1; if (job.finds >= 2) job.stop = ['***'];
+  aiSheet({feat: 'outfit', title: 'Your outfit', wish, prompt: outfitPrompt(wish, Date.now()), stop: OUT_FIND,
+    // After each part, the first tag since the app last wrote decides: a search is answered with your real clean clothes,
+    // closed with END OF LIST and followed by the start of the next tag, so the AI goes on inside that tag.
+    onPart: (job, how) => {
+      const from = job.handAt || 0, tail = job.text.slice(from), tag = /\[\s*(FIND|WEAR)\s*:?[ \t]*([^\]\n]*)(\]?)/i.exec(tail);
+      if (!tag) return how === 'stop' ? 'done' : how;
+      if (/^wear$/i.test(tag[1])) return how === 'stop' || tag[3] ? 'done' : how;
+      const dropped = tail.slice(tag.index + tag[0].length).trim();
+      if (dropped) job.extra = `The app dropped what ${S.ai.name} wrote after the search (${dropped.length} characters) and sent the real list instead.`;
+      job.finds = (job.finds || 0) + 1;
+      const tags = tag[2].trim(), list = outfitFind(tags.split('|')), n = list.length, head = job.text.slice(0, from + tag.index).replace(/\s+$/, '');
+      const back = `FOUND: ${n ? `${n} clean piece${n === 1 ? '' : 's'}\n${list.map(clothLine).join('\n')}` : 'nothing clean has those tags'}\nEND OF LIST\n`;
+      job.found = {tags, n};
+      job.text = (head ? head + '\n' : '') + `[FIND: ${tags}]\n` + back; job.handAt = job.text.length;
+      if (!n && job.finds >= 2) return 'done';
+      const next = n ? '[WEAR:' : '[FIND:';
+      job.text += next; job.added = back + next; job.stop = n ? ['***'] : OUT_FIND;
       return 'found';
     },
     onDone: job => {
-      const w = [...job.text.matchAll(/\[WEAR:\s*([^\]\n]*)\]/gi)].pop(), th = /Thinking:[ \t]*(.+)/.exec(job.text);
+      const tail = job.text.slice(job.handAt || 0), w = /\[\s*WEAR\s*:?[ \t]*([^\]\n]*)/i.exec(tail);
+      const why = (job.text.split(/\n|\[/)[0] || '').replace(/^\s*Thinking:\s*/i, '').trim();
       const names = w ? w[1].split('|').map(x => x.trim()).filter(Boolean) : [], pieces = [], miss = [];
       for (const n of names) { const c = matchCloth(n); if (c && !pieces.includes(c)) pieces.push(c); else if (!c) miss.push(n); }
-      job.fit = {pieces, miss, why: th ? th[1].trim() : '', notes: notesOf(job.text, 2)};
+      job.fit = {pieces, miss, why, notes: notesOf(tail, 2)};
     },
     view: (job, el) => {
-      if (job.state === 'found') { el.innerHTML = `<p class="status">${aiName()} searched for <b>${esc(job.found.tags)}</b>, and ${job.found.n ? `${job.found.n} clean piece${job.found.n === 1 ? '' : 's'} fit` : 'nothing clean fits'}. Tap Continue so ${aiName()} can pick.</p><div class="sh-actions"><button class="btn ghost" type="button" data-close>Close</button><button class="btn" type="button" id="aj-cont" data-ai>Continue</button></div>`; return; }
+      const f = job.found;
+      if (job.state === 'found') { el.innerHTML = `<p class="status">${aiName()} searched for <b>${esc(f.tags || 'any tags')}</b>, and ${f.n ? `${f.n} clean piece${f.n === 1 ? '' : 's'} fit. Tap Continue so ${aiName()} can pick from them.` : `nothing clean fits. Tap Continue so ${aiName()} can search once more.`}</p><div class="sh-actions"><button class="btn ghost" type="button" data-close>Close</button><button class="btn" type="button" id="aj-cont" data-ai>Continue</button></div>`; return; }
       const o = job.fit;
       el.innerHTML = (o.why ? `<p class="aiidea">${esc(o.why)}</p>` : '')
-        + (o.pieces.length ? `<div class="panel" style="margin-top:12px">${o.pieces.map(c => `<div class="row-i"><span class="emo">${catOf(c.cat)[2]}</span><span><b>${esc(c.name)}</b><small>${esc(catOf(c.cat)[1])}</small></span></div>`).join('')}</div>` : `<p class="status">${aiName()} didn’t pick anything from your clean clothes.</p>`)
+        + (o.pieces.length ? `<div class="panel" style="margin-top:12px">${o.pieces.map(c => `<div class="row-i"><span class="emo">${catOf(c.cat)[2]}</span><span><b>${esc(c.name)}</b><small>${esc(catOf(c.cat)[1])}</small></span></div>`).join('')}</div>` : `<p class="status">${f && !f.n ? `Nothing clean fits what ${aiName()} searched for.` : `${aiName()} didn’t pick anything from your clean clothes.`}</p>`)
         + (o.miss.length ? `<p class="hint">Not in your clean clothes, so left out: ${esc(o.miss.join(', '))}</p>` : '')
         + `<div class="sh-actions" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-close>Not now</button><button class="btn ghost" type="button" id="ao-again" data-ai>Ask again</button>${o.pieces.length ? '<button class="btn" type="button" id="ao-take">Take this outfit</button>' : ''}</div>`;
     },
@@ -4940,7 +4983,7 @@ function start(hot) {
   connect();
   setInterval(tick, 20000);
 }
-if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo, normCalc, calcText, processLocks, lockProgress, hiddenM, lockedM, replacedBy, streakBroken, dlAt, ulSummary, lockText, normItem, itemById, boostPct, withBoost, itemEffects, lowItem, mustDone, mustIds, processFails, normWheel, normSlice, pickSlice, wheelAvgText, sliceText, sliceLabel, wTotal, doSpin, processTasks, chargePenalty, tLeft, timed, timerTxt, timerGo, timerTick, timerAdd, clock, treatById, applySlice, sharedStart, wearClothes, washClothes, wxWords, wxSky, wxTemp, normCloth, normProf, normAI, normWd, catOf, CATS, AILIM, get NAI() { return NAI; }, get WX() { return WX; }, get DBG() { return DBG; }};
+if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo, normCalc, calcText, processLocks, lockProgress, hiddenM, lockedM, replacedBy, streakBroken, dlAt, ulSummary, lockText, normItem, itemById, boostPct, withBoost, itemEffects, lowItem, mustDone, mustIds, processFails, normWheel, normSlice, pickSlice, wheelAvgText, sliceText, sliceLabel, wTotal, doSpin, processTasks, chargePenalty, tLeft, timed, timerTxt, timerGo, timerTick, timerAdd, clock, treatById, applySlice, sharedStart, wearClothes, washClothes, wxWords, wxSky, wxTemp, normCloth, normProf, normAI, normWd, catOf, CATS, AILIM, get NAI() { return NAI; }, get WX() { return WX; }, dbgAdd, get DBG() { return DBG; }};
 const H = window.claude && window.claude.hot;
 if (H && typeof H.ready === 'function') H.ready(start); else start((H && H.data) || {});
 }
