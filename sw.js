@@ -1,5 +1,7 @@
 // Petal Points: keeps the app itself available offline. Your data never passes through here.
-const CACHE = 'petal-points-v2', FONTS = 'petal-points-fonts';
+const CACHE = 'petal-points-v3', FONTS = 'petal-points-fonts';
+// The app's own folder. Other pages on the same site (like the lab test page) are left alone.
+const APP = new URL('./', self.location).pathname, LAB = APP + 'lab/';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
@@ -10,7 +12,9 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
+    if (!url.pathname.startsWith(APP) || url.pathname.startsWith(LAB)) return;
     if (req.mode === 'navigate') {
+      if (url.pathname !== APP && url.pathname !== APP + 'index.html') return;
       // Newest version when online, saved copy when offline.
       e.respondWith(fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); } return res; })
         .catch(() => caches.match('./index.html')));

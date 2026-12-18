@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#560D35">
+<meta name="robots" content="noindex">
+<title>Petal Lab</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#FFF0F5,#1D0914);
+  --card:light-dark(#FFFFFF,#2B0F1F);
+  --soft:light-dark(#FFE1ED,#3D152B);
+  --ink:light-dark(#3D0A25,#FFE8F2);
+  --mute:light-dark(#8A4A69,#D69FBA);
+  --line:light-dark(#F5C9DB,#55203F);
+  --pink:#E3156C;
+  --pfg:light-dark(#E3156C,#FF6BA6);
+  --good:light-dark(#08845D,#4ADBAA);
+  --bad:light-dark(#C81D3B,#FF7589);
+  --warn:light-dark(#A35100,#FFB561);
+  --disp:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+main{max-width:640px;margin:0 auto;padding:20px 16px calc(32px + env(safe-area-inset-bottom))}
+h1,h2{font-family:var(--disp);font-weight:700;line-height:1.1;margin:0}
+h1{font-size:30px;color:var(--pfg)}
+h2{font-size:19px;margin-bottom:10px}
+.lede{margin:8px 0 18px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 16px;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+label.check{display:flex;align-items:center;gap:10px;font-weight:500;font-size:15px;min-height:44px;margin:4px 0}
+label.check input{width:22px;height:22px;accent-color:var(--pink);margin:0}
+input[type=password],input[type=text],input[type=number],select,textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+textarea{font:13px/1.45 var(--mono);resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--pfg);outline-offset:2px}
+.row{display:flex;gap:8px}
+.row input{flex:1;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;font-weight:700;border-radius:999px;min-height:44px;padding:10px 18px;cursor:pointer;border:0}
+.btn{background:var(--pink);color:#fff;margin-top:14px}
+.ghost{background:var(--soft);color:var(--ink);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.out{margin-top:14px}
+.out:empty{display:none}
+.msg{border-radius:14px;padding:12px 14px;background:var(--soft);font-size:15px}
+.msg.good{border-left:5px solid var(--good)}
+.msg.bad{border-left:5px solid var(--bad)}
+.msg.warn{border-left:5px solid var(--warn)}
+.msg b{display:block;margin-bottom:2px}
+.answer{white-space:pre-wrap;word-break:break-word;font:14px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;max-height:60vh;overflow:auto}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0 0;font-size:14px}
+.facts dt{color:var(--mute)}
+.facts dd{margin:0;font-variant-numeric:tabular-nums}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.actions button{margin:0}
+.thinking{display:flex;align-items:center;gap:12px}
+.dots{display:inline-flex;gap:5px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--pfg);animation:b 1.2s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}
+.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.dots i{animation:none;opacity:.8}}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.raw{font:12px/1.45 var(--mono);white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
+.foot{text-align:center;color:var(--mute);font-size:14px;margin-top:18px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Petal Lab</h1>
+  <p class="lede">A small test for the AI connection. It isn't part of Petal Points and never touches your points. Your token stays on this phone and only goes to NovelAI.</p>
+
+  <section class="card" aria-labelledby="h-token">
+    <h2 id="h-token">1. Your NovelAI token</h2>
+    <label for="token">Token</label>
+    <div class="row">
+      <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="pst-…">
+      <button id="show" class="ghost" type="button" aria-pressed="false">Show</button>
+    </div>
+    <label class="check"><input id="remember" type="checkbox"> Remember on this phone</label>
+    <p class="hint">In NovelAI: Account settings, then “Get Persistent API Token”.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-conn">
+    <h2 id="h-conn">2. Connection</h2>
+    <p class="hint">Asks NovelAI which models your account can use. That checks the token, and whether the browser lets a web page talk to NovelAI at all.</p>
+    <button id="check" class="btn" type="button">Check connection</button>
+    <div id="conn" class="out" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-prompt">
+    <h2 id="h-prompt">3. Prompt</h2>
+    <label for="model">Model</label>
+    <select id="model"><option value="">Check the connection first</option></select>
+    <input id="model-other" type="text" placeholder="Model ID, for example glm-4-6" hidden autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Model ID">
+    <label for="preset">Test</label>
+    <select id="preset">
+      <option value="short">Short: one greeting</option>
+      <option value="long">Long: a story that needs Continue</option>
+      <option value="wheels">Weekly wheels, version 4</option>
+      <option value="own">Your own prompt</option>
+    </select>
+    <label for="prompt">Prompt</label>
+    <textarea id="prompt" rows="9" spellcheck="false"></textarea>
+    <div class="grid2">
+      <div><label for="maxtok">Tokens per part</label><input id="maxtok" type="number" inputmode="numeric" min="16" max="2048" value="150"></div>
+      <div><label for="temp">Randomness</label><input id="temp" type="number" inputmode="decimal" min="0" max="2" step="0.05" value="0.8"></div>
+    </div>
+    <label class="check"><input id="stopstars" type="checkbox" checked> Stop at ***</label>
+    <p class="hint">Tip: set tokens per part to 600 once. If a part comes back much longer than 150 tokens, NovelAI's 150-token limit doesn't apply to the API.</p>
+    <button id="send" class="btn" type="button">Send</button>
+    <div id="run" class="out" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-report">
+    <h2 id="h-report">4. Report</h2>
+    <p class="hint">Copies what happened (never your token), so you can paste it to Claude.</p>
+    <button id="copy" class="btn" type="button">Copy report</button>
+    <div id="copied" class="out" aria-live="polite"></div>
+    <details>
+      <summary>Raw answers, for debugging</summary>
+      <div id="raw"></div>
+    </details>
+  </section>
+
+  <p class="foot">Nothing is ever sent without your tap, and only one request at a time.</p>
+</main>
+
+<script>
+'use strict';
+const API = 'https://text.novelai.net/oa/v1';
+const KEY = 'petal-lab:token';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+const PRESETS = {
+  short: `=== TEST ===
+Write one cheerful sentence that greets Luna and wishes him a good day. Then write *** and stop.
+
+Greeting:`,
+  long: `=== TEST ===
+Write a short story, about 300 words, about a pink wheel of fortune that learns to spin itself. When the story is finished, write *** and stop.
+
+Story:`,
+  wheels: `=== ABOUT LUNA ===
+Refer to him as: he
+Goals right now: cut energy drinks down to two a week; study Japanese every day
+Likes: sushi, bubble tea, gaming, cozy evenings
+Never suggest: energy drinks as a reward
+About him: works on weekdays, free on weekends
+
+MISSIONS
+🦵 Leg workout +120
+💪 Core workout +100
+🇯🇵 Japanese 50 min +100
+🚿 Shower: must do daily, -15 if missed
+🏋️ Workout: must do 2x a week, -40 if missed
+
+TREATS
+🥤 Energy drink 50
+📺 Episode of a show 80
+🎮 One hour of gaming 60
+
+ITEMS
+☕ Coffee: 6 left, makes Japanese pay 20% more for 3 h
+💊 Vitamins: 20 left, +5 once a day
+
+WARDROBE SUMMARY
+Mostly dark, comfy casual clothes: hoodies and sweatpants at home, jeans and a sweater for going out. Favourite: the black oversized hoodie. For bad weather: winter boots and a rain jacket. One warm flannel pajama set.
+
+=== SCRATCH PAD ===
+Notes that earlier AIs left for the next one. Background only: where a note and the task's rules disagree, the rules win.
+- 14 Dec, wheels: He finished the squat task last week; tough workout tasks work for him.
+- 16 Dec, chat: Wants energy drinks down to two a week by February; likes encouragement more than reminders.
+- 16 Dec, outfits: Prefers dark colours; the black hoodie is his favourite.
+
+=== TASK: WEEKLY WHEELS ===
+Design two wheels for Luna's week. The app spins them; you only design them.
+- Reward wheel: a bonus spin he can win by finishing missions.
+- Penalty wheel: when he misses a mission, it can replace the normal penalty.
+
+RULES
+- For each wheel, write one "Idea:" line, then one slice per line, using only the tags below, exactly as written.
+- Every slice gets a weight from 1 to 10: 10 comes up often, 1 is rare.
+- How many slices, how generous and how harsh is up to you. Explain your choice in the Idea line.
+- Fit the slices to his goals, his week, his missions and how last week went.
+- Don't reuse last week's slices.
+- Reward tasks are small and fun.
+- Penalty tasks are tough on purpose: hard chores, extra workouts, long study sessions. The tougher the task, the more it pays when done: done +0 just cancels the penalty, a really hard task gives points on top.
+- Every task stays safe: no pain, no skipping meals or sleep, nothing dangerous.
+- The penalty wheel always has at least one slice that costs 1x or more.
+- After the penalty wheel, write NOTES with one or two short lines for the next AI: what you were going for, or what to check next time. Then write *** and stop.
+
+REWARD WHEEL: 4 to 8 slices
+[POINTS: +N | weight W] from +5 to +150
+[REWARD: emoji name | worth N € | weight W] from 0 to 15 €
+[TASK: emoji what to do | N h | done +N | weight W] 1 to 24 h, done +10 to +100
+
+PENALTY WHEEL: 4 to 8 slices
+[PENALTY: Nx | weight W] 0x to 3x the normal penalty, 0x means off the hook
+[TASK: emoji what to do | N h | done +N | missed Nx | weight W] 1 to 24 h, done +0 to +60, missed 1x to 4x
+[BAN: N h | weight W] no treats at all for 1 to 12 h
+
+=== EXAMPLE ===
+WEEK
+Starts: Monday, 7 December 2026
+Note: busy at work on Wednesday and Thursday
+Last week: earned +640, lost -90
+Missed: Japanese 50 min (2x), Shower (1x)
+Done most: Leg workout (3x)
+Last week's slices: Pizza night, Read 20 pages, Clean the fridge
+
+REWARD WHEEL
+Idea: Japanese slipped last week, so two slices nudge him back to it; the rest stays cozy and light for a busy week.
+[POINTS: +20 | weight 6]
+[POINTS: +60 | weight 3]
+[TASK: 🇯🇵 Learn 15 new kanji | 24 h | done +50 | weight 3]
+[REWARD: 🧋 Bubble tea | worth 6 € | weight 2]
+[TASK: 🇯🇵 Watch one anime episode in Japanese | 24 h | done +30 | weight 2]
+[REWARD: 🍫 Hot chocolate at a café | worth 5 € | weight 3]
+[POINTS: +150 | weight 1]
+
+PENALTY WHEEL
+Idea: Mild odds because of the busy days, but the tasks are real work: the deep-clean only cancels the penalty, the squats pay if he gets through them.
+[PENALTY: 0x | weight 2]
+[PENALTY: 1x | weight 6]
+[TASK: 🧽 Deep-clean the whole bathroom | 4 h | done +0 | missed 2x | weight 4]
+[TASK: 🏋️ 100 squats, any number of sets | 6 h | done +40 | missed 3x | weight 2]
+[BAN: 6 h | weight 3]
+[PENALTY: 2x | weight 2]
+
+NOTES
+- Two Japanese tasks to get him back on track after a weak week; check next week whether it worked.
+***
+
+=== THIS WEEK ===
+WEEK
+Starts: Monday, 21 December 2026
+Note: Christmas week! Off work from Thursday, with family from the 24th to the 26th
+Last week: earned +820, lost -30
+Missed: Shower (1x)
+Done most: Japanese 50 min (5x)
+Last week's slices: Bubble tea, Learn 15 new kanji, Deep-clean the whole bathroom
+
+REWARD WHEEL
+Idea:`
+};
+
+const tokenEl = $('#token'), rememberEl = $('#remember'), modelEl = $('#model'), otherEl = $('#model-other');
+const presetEl = $('#preset'), promptEl = $('#prompt');
+let busy = false, run = null, conn = null;
+const log = [];
+
+// ---- token
+try { const t = localStorage.getItem(KEY); if (t) { tokenEl.value = t; rememberEl.checked = true; } } catch (e) { /* storage blocked: fine */ }
+function keepToken() {
+  try {
+    if (rememberEl.checked && tokenEl.value.trim()) localStorage.setItem(KEY, tokenEl.value.trim());
+    else localStorage.removeItem(KEY);
+  } catch (e) { /* storage blocked: fine */ }
+}
+tokenEl.addEventListener('input', keepToken);
+rememberEl.addEventListener('change', keepToken);
+$('#show').addEventListener('click', () => {
+  const show = tokenEl.type === 'password';
+  tokenEl.type = show ? 'text' : 'password';
+  $('#show').textContent = show ? 'Hide' : 'Show';
+  $('#show').setAttribute('aria-pressed', String(show));
+});
+const token = () => tokenEl.value.trim();
+
+// ---- prompt presets
+promptEl.value = PRESETS.short;
+presetEl.addEventListener('change', () => { if (PRESETS[presetEl.value]) promptEl.value = PRESETS[presetEl.value]; else promptEl.focus(); });
+promptEl.addEventListener('input', () => { if (presetEl.value !== 'own' && promptEl.value !== PRESETS[presetEl.value]) presetEl.value = 'own'; });
+modelEl.addEventListener('change', () => { otherEl.hidden = modelEl.value !== '__other'; if (!otherEl.hidden) otherEl.focus(); });
+const model = () => modelEl.value === '__other' ? otherEl.value.trim() : modelEl.value;
+
+// ---- one request, always started by a tap
+async function call(path, opts = {}) {
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 120000), t0 = performance.now();
+  const headers = {Authorization: 'Bearer ' + token()};
+  if (opts.body) headers['Content-Type'] = 'application/json';
+  try {
+    const res = await fetch(API + path, {method: opts.method || 'GET', headers, body: opts.body, signal: ctrl.signal, cache: 'no-store'});
+    const text = await res.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch (e) { /* not JSON */ }
+    return {ok: res.ok, status: res.status, json, text, ms: Math.round(performance.now() - t0)};
+  } catch (err) {
+    return {ok: false, status: 0, error: err.name === 'AbortError' ? 'timeout' : 'blocked', detail: String(err), ms: Math.round(performance.now() - t0)};
+  } finally { clearTimeout(timer); }
+}
+function why(r) {
+  if (r.error === 'timeout') return ['No answer', 'NovelAI took longer than 2 minutes, so the test gave up.'];
+  if (r.error === 'blocked') return navigator.onLine === false
+    ? ['Offline', 'Your phone seems to be offline.']
+    : ['Blocked by the browser', 'The browser couldn’t reach NovelAI. If your internet works, NovelAI most likely doesn’t allow calls from web pages (CORS). That’s exactly what this test is checking.'];
+  if (r.status === 401) return ['Token rejected', 'NovelAI didn’t accept the token. Check that you copied all of it.'];
+  if (r.status === 429) return ['Too many requests', 'NovelAI is busy with another request from your account. Wait a moment and try again.'];
+  const said = r.json && (r.json.message || (r.json.error && (r.json.error.message || r.json.error))) || (r.text || '').slice(0, 200);
+  return [`Error ${r.status}`, said ? `NovelAI said: ${said}` : 'NovelAI answered with an error.'];
+}
+function setBusy(b) { busy = b; document.querySelectorAll('button.btn, #run button').forEach(x => { x.disabled = b; }); }
+function note(where, kind, title, text) { where.innerHTML = `<div class="msg ${kind}"><b>${esc(title)}</b>${esc(text)}</div>`; }
+function thinking(where, text) { where.innerHTML = `<div class="msg thinking"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${esc(text)}</span></div>`; }
+function addLog(title, r, sent) {
+  log.push({title, r, sent});
+  const box = $('#raw'), d = document.createElement('div');
+  const short = s => s.length > 900 ? s.slice(0, 400) + `\n… (${s.length - 800} characters left out) …\n` + s.slice(-400) : s;
+  d.className = 'raw';
+  d.textContent = `${title}\nstatus ${r.status || r.error}, ${r.ms} ms\n` + (sent ? `sent: ${short(JSON.stringify(sent, null, 1))}\n` : '') + `answer: ${short(r.text || r.detail || '')}`;
+  box.prepend(d);
+}
+
+// ---- 2. connection
+function modelIds(j) {
+  const arr = Array.isArray(j) ? j : j && Array.isArray(j.data) ? j.data : j && Array.isArray(j.models) ? j.models : [];
+  return arr.map(m => typeof m === 'string' ? m : (m && (m.id || m.name)) || '').filter(Boolean);
+}
+$('#check').addEventListener('click', async () => {
+  const out = $('#conn');
+  if (busy) return;
+  if (!token()) return note(out, 'bad', 'No token', 'Paste your token first.');
+  setBusy(true); thinking(out, 'Checking…');
+  const r = await call('/models');
+  setBusy(false); addLog('Check connection: GET /models', r);
+  if (!r.ok) { conn = {ok: false, status: r.status || r.error}; const [t, x] = why(r); return note(out, 'bad', t, x); }
+  const ids = modelIds(r.json);
+  conn = {ok: true, ms: r.ms, ids};
+  modelEl.innerHTML = ids.map(id => `<option value="${esc(id)}">${esc(id)}</option>`).join('') + '<option value="__other">Other…</option>';
+  const pick = ids.find(id => /xialong/i.test(id)) || ids.find(id => /glm/i.test(id)) || ids[0];
+  if (pick) modelEl.value = pick; else { modelEl.value = '__other'; otherEl.hidden = false; }
+  note(out, 'good', 'Connected', `NovelAI accepted the token and the browser allowed the call (${r.ms} ms). ` + (ids.length ? `Your models: ${ids.join(', ')}.` : 'No model list came back, so type the model ID yourself.'));
+});
+
+// ---- 3. prompt, in parts, with a Continue button
+const toNum = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+$('#send').addEventListener('click', () => {
+  if (busy) return;
+  const out = $('#run');
+  if (!token()) return note(out, 'bad', 'No token', 'Paste your token first.');
+  if (!model()) return note(out, 'bad', 'No model', 'Check the connection first, or pick Other and type a model ID.');
+  if (!promptEl.value.trim()) return note(out, 'bad', 'No prompt', 'Write a prompt first.');
+  run = {prompt: promptEl.value, model: model(), maxTok: Math.round(toNum($('#maxtok').value, 16, 2048, 150)), temp: toNum($('#temp').value, 0, 2, 0.8), stop: $('#stopstars').checked, parts: [], text: ''};
+  part();
+});
+function verdict(reason, text) {
+  if (text.includes('***') || reason === 'stop' || reason === 'eos' || reason === 'stop_sequence') return 'done';
+  if (reason === 'length' || reason === 'max_tokens') return 'cut';
+  return 'unsure';
+}
+async function part() {
+  const out = $('#run');
+  setBusy(true); thinking(out, run.parts.length ? `Thinking… part ${run.parts.length + 1}` : 'Thinking…');
+  const sent = {model: run.model, prompt: run.prompt + run.text, max_tokens: run.maxTok, temperature: run.temp};
+  if (run.stop) sent.stop = ['***'];
+  const r = await call('/completions', {method: 'POST', body: JSON.stringify(sent)});
+  setBusy(false); addLog(`Prompt part ${run.parts.length + 1}: POST /completions`, r, {...sent, prompt: sent.prompt});
+  if (!r.ok) { const [t, x] = why(r); run.error = t; return note(out, 'bad', t, x); }
+  const ch = (r.json && Array.isArray(r.json.choices) && r.json.choices[0]) || {};
+  const piece = typeof ch.text === 'string' ? ch.text : (r.json && typeof r.json.output === 'string' ? r.json.output : '');
+  const reason = ch.finish_reason || null, usage = (r.json && r.json.usage) || null;
+  const tokens = usage && Number.isFinite(usage.completion_tokens) ? usage.completion_tokens : null;
+  run.parts.push({ms: r.ms, reason, chars: piece.length, tokens});
+  run.text += piece;
+  const v = verdict(reason, run.text);
+  if (v === 'done') return finished();
+  unfinished(v);
+}
+function partsLine() { return run.parts.map((p, i) => `${i + 1}: ${p.tokens != null ? p.tokens + ' tokens' : 'about ' + Math.round(p.chars / 4) + ' tokens'}, ${p.reason || 'no reason given'}`).join('; '); }
+function unfinished(v) {
+  const out = $('#run'), p = run.parts[run.parts.length - 1];
+  const head = v === 'cut' ? 'Not finished yet' : 'Maybe not finished';
+  const text = v === 'cut' ? `Part ${run.parts.length} stopped at the length limit. The text stays hidden until it’s complete.` : `Part ${run.parts.length} ended without *** and without saying why. Continue, or show it as it is.`;
+  out.innerHTML = `<div class="msg warn"><b>${head}</b>${esc(text)}</div>
+    <div class="actions"><button type="button" class="btn" id="cont">Continue</button><button type="button" class="ghost" id="peek">Show it anyway</button><button type="button" class="ghost" id="again">Start over</button></div>`;
+  $('#cont').onclick = () => { if (!busy) part(); };
+  $('#peek').onclick = () => finished(true);
+  $('#again').onclick = () => { run = null; out.innerHTML = ''; };
+}
+function finished(early) {
+  const out = $('#run');
+  const cut = run.text.indexOf('***'), shown = cut >= 0 ? run.text.slice(0, cut) : run.text;
+  const ms = run.parts.reduce((a, p) => a + p.ms, 0), longest = Math.max(...run.parts.map(p => p.tokens != null ? p.tokens : p.chars / 4));
+  let insight = '';
+  if (run.maxTok > 200) insight = longest > 200 ? 'A single part was longer than 200 tokens, so the 150-token limit doesn’t apply to the API.' : 'Every part stayed short even though longer parts were allowed, so the answer limit likely applies to the API too.';
+  run.done = !early; run.ms = ms; run.longest = Math.round(longest);
+  out.innerHTML = `<div class="msg ${early ? 'warn' : 'good'}"><b>${early ? 'Shown before the end' : 'Finished'}</b>${esc(early ? 'This is everything so far, but the answer may not be complete.' : (cut >= 0 ? 'The answer reached ***.' : 'NovelAI said the answer is complete.'))}</div>
+    <div class="answer">${esc(shown.trim()) || '<i>(empty answer)</i>'}</div>
+    <dl class="facts">
+      <dt>Parts</dt><dd>${run.parts.length} (${esc(partsLine())})</dd>
+      <dt>Time</dt><dd>${(ms / 1000).toFixed(1)} s in total</dd>
+      <dt>Reached ***</dt><dd>${cut >= 0 ? 'yes' : 'no'}</dd>
+      <dt>Model</dt><dd>${esc(run.model)}</dd>
+    </dl>
+    ${insight ? `<p class="hint">${esc(insight)}</p>` : ''}`;
+}
+
+// ---- 4. report
+$('#copy').addEventListener('click', async () => {
+  const lines = ['Petal Lab report', `Phone browser: ${navigator.userAgent}`];
+  lines.push(conn ? (conn.ok ? `Connection: OK in ${conn.ms} ms; models: ${conn.ids.join(', ') || 'none listed'}` : `Connection: failed (${conn.status})`) : 'Connection: not checked');
+  if (run) {
+    lines.push(`Prompt test: ${run.error ? 'error, ' + run.error : run.done ? 'finished' : 'not finished'}; model ${run.model}; tokens per part ${run.maxTok}; stop at *** ${run.stop ? 'on' : 'off'}`);
+    if (run.parts.length) lines.push(`Parts: ${partsLine()}`);
+    if (run.text) lines.push('Answer:', run.text.trim());
+  } else lines.push('Prompt test: not run');
+  lines.push('', 'Requests:', ...log.map(l => `- ${l.title}: ${l.r.status || l.r.error}, ${l.r.ms} ms`));
+  const report = lines.join('\n');
+  try { await navigator.clipboard.writeText(report); note($('#copied'), 'good', 'Copied', 'Paste it into the chat with Claude.'); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = report; ta.rows = 8; ta.readOnly = true;
+    $('#copied').innerHTML = '<div class="msg warn"><b>Copy it by hand</b>The phone didn’t allow copying, so here it is to select.</div>';
+    $('#copied').append(ta); ta.focus(); ta.select();
+  }
+});
+</script>
+</body>
+</html>
