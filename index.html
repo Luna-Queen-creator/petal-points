@@ -207,6 +207,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 .emo{width:42px;height:42px;border-radius:14px;background:var(--soft);display:grid;place-items:center;font-size:22px;line-height:1;color:var(--hi)}
 .row-i b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row-i small{display:block;color:var(--mute);font-size:13px;font-weight:500}
+.tclock{font-variant-numeric:tabular-nums}
 .amt{font-family:var(--disp);font-weight:600;font-size:17px;text-align:right;white-space:nowrap;line-height:1.3}
 .plus{color:var(--good)}.minus{color:var(--bad)}.hot{color:var(--bad)!important}.due{color:var(--warn)}
 .dayh{font-size:13px;font-weight:700;color:var(--mute);padding:14px 0 0}
@@ -545,7 +546,7 @@ const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '',
 /* Follow-up missions: locked until other missions are done often enough. */
 const defUL = () => ({on: false, src: [], stk: false, mode: 'add', dl: {on: false, n: 5, per: 'day', pen: 0, lock: true}, own: false, old: false});
 const defLK = () => ({open: false, at: null, base: {}, start: false, dlDone: false});
-const defReward = () => ({id: uid(), name: '', emoji: '🍫', cost: 50, note: '', lim: {t: 'none', n: 1, per: 'week'}, rep: {on: false, imp: 3, mode: 'step', k: 1, n: 1, per: 'day'}, rs: null, grp: null, log: [], total: 0, made: Date.now()});
+const defReward = () => ({id: uid(), name: '', emoji: '🍫', cost: 50, note: '', lim: {t: 'none', n: 1, per: 'week'}, rep: {on: false, imp: 3, mode: 'step', k: 1, n: 1, per: 'day'}, rs: null, grp: null, log: [], total: 0, tm: 0, tb: 0, tt: 0, tr: false, made: Date.now()});
 /* Pricing by time and effort: minutes × how hard it is (Easy ×1, Normal ×2, Hard ×3, Very hard ×5). */
 const EFFORT = [[1, 'Easy'], [2, 'Normal'], [3, 'Hard'], [5, 'Very hard']];
 const effortName = e => (EFFORT.find(x => x[0] === e) || EFFORT[1])[1];
@@ -622,6 +623,9 @@ function normReward(x) {
   if (typeof r.grp !== 'string') r.grp = null;
   if (!Array.isArray(r.log)) r.log = [];
   r.cost = intIn(r.cost, 1, 1e7, 50);
+  // Timer: tm minutes come with each redeem (0 = no timer); tb = time left as of tt, below zero once it runs over; tr = running.
+  r.tm = intIn(r.tm, 0, 1440, 0); r.tb = Math.max(-1e11, Math.min(1e11, Math.round(+r.tb || 0)));
+  r.tt = Math.max(0, +r.tt || 0); r.tr = !!r.tr && r.tt > 0;
   return r;
 }
 function normState(o) {
@@ -1150,9 +1154,11 @@ function undo(token) {
    deadline, or ban treats for some hours. The result is picked with secure randomness and saved the moment you spin. */
 const defWheel = () => ({id: uid(), name: '', emoji: '🎡', kind: 'reward', cost: 0, lim: {t: 'per', n: 1, per: 'day'}, log: [], total: 0, slices: [], made: Date.now()});
 function normSlice(x, kind) {
-  const s = Object.assign({id: uid(), w: 10, type: 'pts', text: '', emoji: '', amt: 10, pm: 'fixed', mul: 1, eur: 0, h: 2, pts: 0}, x || {});
+  const s = Object.assign({id: uid(), w: 10, type: 'pts', text: '', emoji: '', amt: 10, pm: 'fixed', mul: 1, eur: 0, h: 2, pts: 0, tid: '', min: 30}, x || {});
   s.id = String(s.id); s.w = intIn(s.w, 1, 10000, 10);
-  if (!['pts', 'reward', 'task', 'ban'].includes(s.type)) s.type = 'pts';
+  if (!['pts', 'reward', 'task', 'ban', 'time'].includes(s.type)) s.type = 'pts';
+  if (s.type === 'time' && kind === 'penalty') Object.assign(s, {type: 'pts', pm: 'mul', mul: 1});   // treat time is a reward
+  s.tid = String(s.tid || ''); s.min = intIn(s.min, 1, 1440, 30);
   s.text = String(s.text || '').slice(0, 80); s.emoji = String(s.emoji || '').slice(0, 8);
   s.amt = Math.max(-1e6, Math.min(1e6, Math.trunc(+s.amt || 0)));
   s.pm = kind === 'penalty' && s.pm === 'mul' ? 'mul' : 'fixed';
@@ -1190,6 +1196,7 @@ const mulTxt = x => `${nfh.format(x)}×`;
 function sliceLabel(v) {
   if (v.type === 'pts') return v.pm === 'mul' ? (v.mul ? `${mulTxt(v.mul)} penalty` : 'Off the hook') : v.amt ? `${v.amt > 0 ? '+' : '−'}${num(Math.abs(v.amt))}` : 'Nothing';
   if (v.type === 'ban') return `🚫 ${v.h} h`;
+  if (v.type === 'time') { const r = treatById(v.tid); return `${r ? r.emoji : '⏱'} ${tdur(v.min * MIN)}`; }
   return `${v.emoji || (v.type === 'task' ? '📝' : '🎁')} ${v.text || (v.type === 'task' ? 'Task' : 'Reward')}`;
 }
 function sliceText(v, kind, base) {
@@ -1198,6 +1205,7 @@ function sliceText(v, kind, base) {
     return v.amt > 0 ? `+${num(v.amt)} points` : v.amt < 0 ? `−${num(-v.amt)} points` : 'Nothing this time';
   }
   if (v.type === 'reward') return `${v.emoji ? v.emoji + ' ' : ''}${v.text || 'A reward'}${v.eur ? `. A voucher worth ${eur(v.eur)} is in your inventory` : ''}`;
+  if (v.type === 'time') { const r = treatById(v.tid); return r ? `${r.emoji} ${tdur(v.min * MIN)} of ${r.name}, saved on its timer` : `${tdur(v.min * MIN)} for a treat that’s gone`; }
   if (v.type === 'task') return `${v.emoji ? v.emoji + ' ' : ''}${v.text || 'A task'}, within ${v.h} h${v.pts ? `. Done: +${num(v.pts)} points` : ''}${kind === 'penalty' ? `${v.pts ? '' : '. Done: nothing lost'}. Not done: ${base == null ? `${mulTxt(v.mul)} the penalty` : `−${num(Math.floor(base * v.mul))} points (${mulTxt(v.mul)} the penalty)`}` : ''}`;
   return `No treats for ${v.h} hours`;
 }
@@ -1206,7 +1214,7 @@ function wheelAvgText(w) {
   const W = wTotal(w); if (!W) return 'Add slices to see what a spin does on average.';
   if (w.kind === 'reward') {
     const avg = w.slices.reduce((a, v) => a + v.w * (v.type === 'pts' ? v.amt : v.type === 'task' ? v.pts : 0), 0) / W;
-    const extra = w.slices.some(v => v.type === 'reward' || v.type === 'ban') ? ', plus its rewards' : '';
+    const extra = w.slices.some(v => v.type === 'reward' || v.type === 'ban' || v.type === 'time') ? ', plus its rewards' : '';
     return `On average a spin gives ${avg >= 0 ? '+' : '−'}${num(Math.abs(Math.round(avg)))} points${extra}${w.slices.some(v => v.type === 'task') ? ' (tasks counted as done)' : ''}.${w.cost ? ` A spin costs ${num(w.cost)}.` : ''}`;
   }
   const P = 100, loss = done => w.slices.reduce((a, v) => a + v.w * (v.type === 'pts' ? (v.pm === 'mul' ? P * v.mul : -v.amt) : v.type === 'task' ? (done ? -v.pts : P * v.mul) : 0), 0) / W;
@@ -1217,13 +1225,14 @@ function wheelAvgText(w) {
   return `On average a spin ${say(ra)}${hasTask && rb !== ra ? `, or ${sayT(rb)} if you do the tasks` : ''}.${fixed ? ' Fixed points are compared with a 100-point penalty.' : ''}`;
 }
 function queueSpin(kind, w, m, base, why) { const id = uid(); S.spins.push({id, kind, wid: w.id, mid: m ? m.id : '', base, why, t: Date.now()}); return id; }
-// Carry out a slice: points, a voucher, a task or a treat ban. Returns the points it changed right away.
+// Carry out a slice: points, a voucher, a task, a treat ban or time for a treat. Returns the points it changed right away.
 function applySlice(v, kind, w, base, why, now) {
   let d = 0;
   if (v.type === 'pts') { d = (v.pm === 'mul' ? -Math.floor(base * v.mul) : v.amt) || 0; S.pts += d; }
   else if (v.type === 'reward' && v.eur) S.items.push(normItem({name: v.text || 'Voucher', emoji: v.emoji || '🎟️', qty: 1, eat: true, vou: v.eur}));
   else if (v.type === 'task') S.tasks.push({id: uid(), text: v.text || 'Task', emoji: v.emoji || '📝', until: now + v.h * HOUR, pts: v.pts, loss: kind === 'penalty' ? Math.floor(base * v.mul) : 0, wid: w.id, why, t: now});
   else if (v.type === 'ban') S.ban = Math.max(S.ban || 0, now) + v.h * HOUR;
+  else if (v.type === 'time') { const r = treatById(v.tid); if (r) timerAdd(r, v.min * MIN, now, false); }
   addLog({t: now, k: 'spin', n: w.name, e: w.emoji, p: d, x: sliceText(v, kind, base), why, ref: w.id});
   return d;
 }
@@ -1318,8 +1327,8 @@ function openSpin(ctx) {
       spun = true; go.disabled = true; go.textContent = 'Spinning…';
       const res = doSpin(Object.assign({kind}, ctx), now);
       spinTo(root, w, res.v, () => {
-        const good = res.v.type === 'reward' || (res.v.type === 'pts' && (res.v.pm === 'mul' ? res.v.mul === 0 : res.v.amt > 0)) || (res.v.type === 'task' && kind === 'reward');
-        $('#sp-res', root).innerHTML = `<b>${esc(sliceText(res.v, kind, ctx.base || 0))}</b>${ctx.test ? '<small>Test spin, nothing changed.</small>' : res.v.type === 'task' ? '<small>It’s in your missions with a countdown.</small>' : res.v.type === 'ban' ? `<small>Treats are off until ${esc(when(S.ban, Date.now()))}.</small>` : ''}`;
+        const good = res.v.type === 'reward' || res.v.type === 'time' || (res.v.type === 'pts' && (res.v.pm === 'mul' ? res.v.mul === 0 : res.v.amt > 0)) || (res.v.type === 'task' && kind === 'reward');
+        $('#sp-res', root).innerHTML = `<b>${esc(sliceText(res.v, kind, ctx.base || 0))}</b>${ctx.test ? '<small>Test spin, nothing changed.</small>' : res.v.type === 'task' ? '<small>It’s in your missions with a countdown.</small>' : res.v.type === 'ban' ? `<small>Treats are off until ${esc(when(S.ban, Date.now()))}.</small>` : res.v.type === 'time' && treatById(res.v.tid) ? '<small>Start it from the Hub whenever you like.</small>' : ''}`;
         if (good && !ctx.test) burst($('#sp-res', root).getBoundingClientRect());
         go.hidden = true;
         const next = S.spins[0], after = $('#sp-after', root);
@@ -1337,6 +1346,96 @@ function showPending() {
   if (!ready || !S.spins.length || !$('#sheet').hidden || !$('#dlg').hidden) return;
   const sp = S.spins.find(x => !shownSpins.has(x.id)); if (!sp) return;
   shownSpins.add(sp.id); openSpin(spinCtx(sp));
+}
+
+/* ---------- treat timers ----------
+   A treat can come with time, for example 60 minutes of gaming. Redeeming it adds that time and starts the countdown;
+   pausing keeps what's left for later. The countdown goes on below zero, so overtime shows, and it comes off the next
+   time you redeem the treat. While the app is open it rings once when the time is up. */
+const treatById = id => S.rewards.find(x => x.id === id) || null;
+const tLeft = (r, now) => r.tr ? r.tb - (now - r.tt) : r.tb;
+const TGRACE = 30000;   // under half a minute saved or over counts as none
+const timed = r => r.tr || Math.abs(r.tb) >= TGRACE;   // running, or time saved or owed
+// Timer minutes round to the nearest one, so overtime and the time left add up to the treat's time.
+const tdur = ms => { const m = Math.max(1, Math.round(Math.abs(ms) / MIN)), h = Math.floor(m / 60); return h ? `${h}h${m % 60 ? ' ' + m % 60 + 'm' : ''}` : `${m}m`; };
+function clock(ms) {
+  const s = ms >= 0 ? Math.ceil(ms / 1000) : Math.floor(-ms / 1000), p = n => String(n).padStart(2, '0');
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return h ? `${h}:${p(m)}:${p(s % 60)}` : `${m}:${p(s % 60)}`;
+}
+function timerTxt(r, now) {
+  const left = tLeft(r, now);
+  if (r.tr) return left > 0 ? `${clock(left)} left` : `${clock(left)} over`;
+  return left > 0 ? `${tdur(left)} saved` : `${tdur(left)} over, comes off the next one`;
+}
+// Adds time (or takes it away); with start, a paused timer that has time left starts running.
+function timerAdd(r, ms, now, start) {
+  r.tb += ms;
+  if (start && !r.tr && r.tb > 0) { r.tt = now; r.tr = true; }
+  if (!r.tr && Math.abs(r.tb) < TGRACE) r.tb = 0;
+}
+function timerStop(r, now) {
+  r.tb = tLeft(r, now); r.tt = now; r.tr = false;
+  if (Math.abs(r.tb) < TGRACE) r.tb = 0;
+}
+// Start or pause from the Hub or the treat's page.
+function timerGo(id) {
+  if (!ready) return loading();
+  const r = treatById(id); if (!r) return;
+  const now = Date.now();
+  if (r.tr) {
+    timerStop(r, now); commit();
+    return toast(r.tb > 0 ? `Paused. ${tdur(r.tb)} saved for later` : r.tb < 0 ? `Stopped at ${tdur(r.tb)} over. That comes off the next one` : 'Stopped right on time');
+  }
+  if (banned(now)) return toast(`No treats for ${dur(S.ban - now)} more. The wheel said so`);
+  if (r.tb <= 0) return toast('No time saved. Redeem it for more');
+  wakeAudio(); timerAdd(r, 0, now, true); commit();
+  toast(`${r.emoji} ${r.name}: ${tdur(r.tb)} running`);
+}
+function timerRow(r, now) {
+  const left = tLeft(r, now), btn = r.tr ? (left > 0 ? 'Pause' : 'Stop') : left > 0 ? 'Start' : '';
+  return `<div class="row-i"><span class="emo">${esc(r.emoji)}</span><span><b>${esc(r.name)}</b><small class="tclock${left <= 0 ? ' hot' : ''}" data-tleft="${esc(r.id)}">${esc(timerTxt(r, now))}</small></span>`
+    + (btn ? `<button class="btn sm${r.tr ? ' line' : ''}" type="button" data-tgo="${esc(r.id)}">${btn}</button>` : '<span class="amt" style="color:var(--mute)">⏱</span>') + '</div>';
+}
+// The ring: a toast, a buzz and three beeps. Sound needs a tap first, so starting a timer wakes it.
+let actx = null;
+function wakeAudio() {
+  try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; actx = actx || new A(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
+}
+function ring(r) {
+  toast(`⏰ Time’s up: ${r.emoji} ${r.name}`, {ms: 10000});
+  try { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 600]); } catch (e) { /* no buzz here */ }
+  try {
+    if (!actx || actx.state !== 'running') return;
+    const t0 = actx.currentTime;
+    for (const d of [0, 0.35, 0.7]) {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.3, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.25);
+      o.connect(g); g.connect(actx.destination); o.start(t0 + d); o.stop(t0 + d + 0.3);
+    }
+  } catch (e) { /* no sound here */ }
+}
+// Every second while a timer runs: update the countdowns on screen, and ring once when one reaches zero.
+// It only rings for a run this page saw with time left, so opening the app after the time ran out stays quiet.
+const tSeen = new Set(), tRung = new Set();
+let tLoop = 0;
+function timerTick() {
+  const now = Date.now();
+  $$('[data-tleft]').forEach(el => { const r = treatById(el.dataset.tleft); if (!r) return; el.textContent = timerTxt(r, now); el.classList.toggle('hot', tLeft(r, now) <= 0); });
+  let hit = false;
+  for (const r of S.rewards) {
+    if (!r.tr) continue;
+    const key = `${r.id}:${r.tt}:${r.tb}`, left = tLeft(r, now);
+    if (left > 0) tSeen.add(key);
+    else if (tSeen.has(key) && !tRung.has(key)) { tRung.add(key); hit = true; if (!document.hidden) ring(r); }
+  }
+  if (hit && !document.hidden) render();
+  if (!S.rewards.some(r => r.tr)) { clearInterval(tLoop); tLoop = 0; }
+}
+function timerLoop() {
+  if (S.rewards.some(r => r.tr)) { if (!tLoop) { tLoop = setInterval(timerTick, 1000); timerTick(); } }
+  else if (tLoop) { clearInterval(tLoop); tLoop = 0; }
 }
 
 /* ---------- inventory: using, throwing away, boosts ---------- */
@@ -1450,6 +1549,11 @@ function undoEntry(id) {
       dropStamp(r.log, e.t);
       r.total = Math.max(0, (r.total || 0) - 1);
       if (latest && 'rs0' in e) r.rs = e.rs0;
+      // Its time comes back off. If the timer is still on the run this redeem started, it goes back to how it was.
+      if (e.tm) {
+        if (r.tr && r.tt === e.t && 'tb0' in e) { r.tb = +e.tb0 || 0; r.tt = +e.tt0 || 0; r.tr = !!e.tr0; }
+        else { r.tb -= e.tm * MIN; if (!r.tr && Math.abs(r.tb) < TGRACE) r.tb = 0; }
+      }
     }
   }
   L[f.k].e.splice(f.i, 1); L[f.k].u = Date.now(); dirty.add('log-' + f.k);
@@ -1466,7 +1570,7 @@ async function askUndo(id) {
   const text = isM ? `Done ${esc(on)}. This takes back the <b>${esc(num(e.p))} points</b> it gave you.`
       + (miss ? ` Its time is already over, so it then counts as missed: <b class="minus">−${esc(num(miss))} points</b>.` : '')
     : e.k === 'use' ? `Used ${esc(on)}.${e.p ? ` This takes back the <b>${esc(num(e.p))} points</b> it gave you.` : ''}${e.eat ? ' It goes back into your inventory.' : ''}`
-    : `Redeemed ${esc(on)}. You get the <b>${esc(num(-e.p))} points</b> back.`;
+    : `Redeemed ${esc(on)}. You get the <b>${esc(num(-e.p))} points</b> back.${e.tm ? ` It also takes ${esc(tdur(e.tm * MIN))} off the timer.` : ''}`;
   if (!(await ask({title: `Undo ${e.e ? e.e + ' ' : ''}${e.n}?`, text, ok: 'Undo', cancel: 'Keep it'}))) return false;
   const cur = findEntry(id); if (!cur) return false;
   const m = isM && S.missions.find(x => x.id === e.ref), o = m ? occOf(m, e) : null;
@@ -1629,6 +1733,7 @@ function render() {
   if (tab === 'hub') renderHub(); else if (tab === 'missions') renderMissions(); else if (tab === 'treats') renderTreats(); else if (tab === 'inventory') renderInventory(); else if (tab === 'wheels') renderWheels(); else renderExchange();
   renderBanner();
   $('#boot').hidden = ready || S.u > 0;
+  timerLoop();
 }
 function renderBanner() {
   const b = $('#banner'); if (!b) return;
@@ -1685,6 +1790,9 @@ function renderNext(now) {
   if (S.spins.length) h = waitRow() + h;
   const on = S.items.filter(it => boostOn(it, now));
   if (on.length) h = `<button class="row-i" type="button" data-go="inventory"><span class="emo">⚡</span><span><b>Boost on: ${on.map(it => esc(it.emoji + ' ' + it.name)).join(', ')}</b><small>${esc(dur(Math.min(...on.map(it => it.bu)) - now))} left${on.length > 1 ? ' on the first to end' : ''}</small></span><span class="amt" style="color:var(--mute)">${ic('chev')}</span></button>` + h;
+  // Treat timers on top: running ones first, then saved time, then overtime still to pay back.
+  const tms = S.rewards.filter(timed).sort((a, b) => b.tr - a.tr || (tLeft(b, now) > 0) - (tLeft(a, now) > 0));
+  if (tms.length) h = tms.map(r => timerRow(r, now)).join('') + h;
   $('#next').innerHTML = h || `<p class="emptyline">${S.missions.length ? 'Nothing due in the next two days.' : 'No missions yet.'}</p>`;
 }
 function renderWeek(now) {
@@ -1956,7 +2064,8 @@ function renderTreats() {
     const price = priceNow(r, now), ok = a.left > 0, afford = S.pts >= price, pct = Math.max(0, Math.min(100, Math.floor(S.pts / price * 100)));
     let meta = r.lim.t === 'once' ? 'Once only' : r.lim.t === 'per' ? `${a.left} of ${r.lim.n} left ${perWord[r.lim.per]}` : 'Any time';
     if (!ok) meta = r.lim.t === 'once' ? 'Redeemed' : `Back ${when(a.resets, now)}`;
-    return swWrap('t', r, `<article class="tr sw-row ${ok ? '' : 'used'}"><button class="open" type="button" data-topen="${esc(r.id)}"><span class="big">${esc(r.emoji)}</span><b class="tt">${esc(r.name)}</b><span class="cost">${num(price)} <small>pts</small></span>${price > r.cost ? `<span class="meta up">Normally ${num(r.cost)}</span>` : ''}<span class="meta">${esc(meta)}</span></button>
+    const tm = timed(r) ? `<span class="meta tclock${tLeft(r, now) <= 0 ? ' hot' : ''}" data-tleft="${esc(r.id)}">${esc(timerTxt(r, now))}</span>` : r.tm ? `<span class="meta">⏱ ${esc(tdur(r.tm * MIN))} timer</span>` : '';
+    return swWrap('t', r, `<article class="tr sw-row ${ok ? '' : 'used'}"><button class="open" type="button" data-topen="${esc(r.id)}"><span class="big">${esc(r.emoji)}</span><b class="tt">${esc(r.name)}</b><span class="cost">${num(price)} <small>pts</small></span>${price > r.cost ? `<span class="meta up">Normally ${num(r.cost)}</span>` : ''}<span class="meta">${esc(meta)}</span>${tm}</button>
       ${ok && !afford ? `<div class="bar"><i style="width:${pct}%"></i></div><span class="meta">${num(price - S.pts)} more to go</span>` : ''}
       <button class="btn sm" type="button" data-redeem="${esc(r.id)}"${ok && afford ? '' : ' disabled'}>Redeem</button></article>`);
   };
@@ -2045,8 +2154,12 @@ function sliceHtml(v, i, kind) {
   } else if (v.type === 'task') {
     body = txt(['📝', 'e.g. Clean the kitchen']) + `<div class="rowf"><span class="hint">within</span>${nIn('h', v.h, 72, 720)}<span class="hint">hours</span></div><div class="rowf"><span class="hint">Done:</span>${nIn('pts', v.pts, 96, 1000000)}<span class="hint">points</span></div>`
       + (kind === 'penalty' ? `<div class="rowf"><span class="hint">Not done: lose</span><select class="in" data-k="mul" aria-label="Multiple" style="flex:0 0 96px">${optsHtml(MULS_T.map(x => [x, mulTxt(x)]), v.mul)}</select><span class="hint">the penalty</span></div>` : '');
+  } else if (v.type === 'time') {
+    const tt = S.rewards.filter(r => r.tm || r.id === v.tid);
+    body = tt.length ? `<div class="rowf">${nIn('min', v.min, 84, 1440)}<span class="hint">min of</span><select class="in" data-k="tid" aria-label="Which treat">${optsHtml(tt.map(r => [r.id, `${r.emoji} ${r.name}`]), v.tid || tt[0].id)}</select></div><p class="hint">Added to the treat’s timer, to start whenever you like.</p>`
+      : '<p class="hint stwarn">Give a treat a timer first. Then you can win time for it here.</p>';
   } else body = `<div class="rowf"><span class="hint">No treats for</span>${nIn('h', v.h, 72, 720)}<span class="hint">hours</span></div>`;
-  return `<div class="slice" data-i="${i}"><div class="rowf"><select class="in" data-k="type" aria-label="What this slice does">${optsHtml([['pts', 'Points'], ['reward', 'Reward'], ['task', 'Task'], ['ban', 'Treat ban']], v.type)}</select><input class="in" data-k="w" type="number" inputmode="numeric" min="1" max="10000" value="${esc(v.w)}" aria-label="Weight" style="flex:0 0 66px"><span class="hint slpct"></span><button class="ibtn" type="button" data-slrm aria-label="Remove slice">${ic('trash')}</button></div>${body}</div>`;
+  return `<div class="slice" data-i="${i}"><div class="rowf"><select class="in" data-k="type" aria-label="What this slice does">${optsHtml([['pts', 'Points'], ['reward', 'Reward'], ['task', 'Task'], ['ban', 'Treat ban'], ...(kind === 'reward' ? [['time', 'Treat time']] : [])], v.type)}</select><input class="in" data-k="w" type="number" inputmode="numeric" min="1" max="10000" value="${esc(v.w)}" aria-label="Weight" style="flex:0 0 66px"><span class="hint slpct"></span><button class="ibtn" type="button" data-slrm aria-label="Remove slice">${ic('trash')}</button></div>${body}</div>`;
 }
 const WHEEL_EMO = ['🎡', '🍀', '🎲', '⭐', '🌸', '🎁', '⚡', '🔥', '💀', '😈', '🌈', '🍬'];
 function editWheel(id) {
@@ -2084,7 +2197,7 @@ function editWheel(id) {
         if (g('pm') != null) v.pm = g('pm');
         if (g('mul') != null) v.mul = +g('mul');
         if (g('abs') != null) v.amt = (+g('sign') || 1) * intIn(g('abs'), 0, 1e6, 0);
-        for (const k of ['text', 'emoji', 'h', 'pts']) if (g(k) != null) v[k] = g(k);
+        for (const k of ['text', 'emoji', 'h', 'pts', 'tid', 'min']) if (g(k) != null) v[k] = g(k);
         if (g('eur') != null) v.eur = parseMoney(g('eur')) || 0;
         return normSlice(v, F.kind);
       });
@@ -2110,6 +2223,7 @@ function editWheel(id) {
       upd();
       if (!F.name) { $('#f-err', root).textContent = 'Give the wheel a name.'; return; }
       if (!F.slices.length) { $('#f-err', root).textContent = 'Add at least one slice.'; return; }
+      if (F.slices.some(v => v.type === 'time' && !treatById(v.tid))) { $('#f-err', root).textContent = 'Each treat time slice needs a treat with a timer.'; return; }
       let w = src ? wheelById(src.id) : null;
       if (src && !w) { closeSheet(); return toast('This wheel was deleted on another device'); }
       if (!w) { w = normWheel({}); S.wheels.push(w); }
@@ -2238,7 +2352,14 @@ async function doRedeem(id, btn) {
   if (S.pts < price) return toast(`You need ${num(price - S.pts)} more points`);
   const rect = btn && btn.getBoundingClientRect();
   const nextTxt = r.rep && r.rep.on ? ` Another one right after would cost ${esc(num(priceAt(r, repLevel(r, t0) + 1)))}.` : '';
-  const ok = await ask({title: `Redeem ${r.emoji} ${r.name}?`, text: `It costs <b>${esc(num(price))} points</b>${price > r.cost ? ` (normally ${esc(num(r.cost))})` : ''}. You’ll have ${esc(numS(S.pts - price))} left.${nextTxt}`, ok: 'Redeem'});
+  let timeTxt = '';
+  if (r.tm) {
+    const add = r.tm * MIN, before = tLeft(r, t0), after = before + add;
+    timeTxt = r.tr && before > -TGRACE ? ` It adds ${esc(tdur(add))} to the running timer.`
+      : before <= -TGRACE ? ` Your ${esc(tdur(before))} of overtime comes off, so ${after > 0 ? `the timer ${r.tr ? 'goes on' : 'starts'} with ${esc(tdur(after))}` : `you’re still ${esc(tdur(after))} over`}.`
+      : ` The timer starts with ${esc(tdur(after))}.`;
+  }
+  const ok = await ask({title: `Redeem ${r.emoji} ${r.name}?`, text: `It costs <b>${esc(num(price))} points</b>${price > r.cost ? ` (normally ${esc(num(r.cost))})` : ''}. You’ll have ${esc(numS(S.pts - price))} left.${timeTxt}${nextTxt}`, ok: 'Redeem'});
   if (!ok) return;
   const cur = S.rewards.find(x => x.id === id), now = Date.now();
   if (!cur || limInfo(cur.lim, cur.log, cur.total, now).left <= 0) return toast('That can’t be redeemed right now');
@@ -2248,9 +2369,11 @@ async function doRedeem(id, btn) {
   const en = {t: now, k: 'redeem', n: cur.name, e: cur.emoji, p: -cost, x: lvl ? `${lvl} step${lvl === 1 ? '' : 's'} up` : '', ref: cur.id};
   S.pts -= cost; cur.log.push(now); cur.total = (cur.total || 0) + 1;
   if (cur.rep && cur.rep.on) { en.rs0 = cur.rs ? Object.assign({}, cur.rs) : null; cur.rs = {lvl, at: now}; }
+  if (cur.tm) { Object.assign(en, {tm: cur.tm, tb0: cur.tb, tt0: cur.tt, tr0: cur.tr}); wakeAudio(); timerAdd(cur, cur.tm * MIN, now, true); }
   addLog(en);
   commit(); burst(rect);
-  toast(`${cur.name} redeemed. Enjoy!`, {undo: true});
+  const left = tLeft(cur, now);
+  toast(!cur.tm ? `${cur.name} redeemed. Enjoy!` : left > 0 ? `${cur.name} redeemed. Timer running: ${tdur(left)}` : `${cur.name} redeemed. Still ${tdur(left)} over`, {undo: true});
 }
 async function doExchange() {
   if (!ready) return loading();
@@ -2810,17 +2933,29 @@ function openTreat(id) {
   const facts = [[r.rep.on ? 'Costs now' : 'Costs', `${num(price)} points`]];
   if (r.rep.on) facts.push(['Normal price', `${num(r.cost)} points`], ['Repeat penalty', `${multTxt(r.rep.imp)} each time (strength ${r.rep.imp})`], ['Penalty goes away', repText(r.rep)], ['Next prices', [0, 1, 2].map(i => num(priceAt(r, lvl + i))).join(' → ')]);
   if (r.calc) facts.push(['Worth', calcText(r.calc)]);
+  if (r.tm) facts.push(['Timer', `${tdur(r.tm * MIN)} each time`]);
   facts.push(['Can be redeemed', r.lim.t === 'once' ? 'Once only' : r.lim.t === 'per' ? `Up to ${r.lim.n}× a ${r.lim.per}` : 'Any time'], ['Redeemed so far', `${r.total || 0}×`]);
   const lastRed = UI.editor ? lastEntry('redeem', r.id) : null;
+  const left = tLeft(r, now), tBtn = r.tr ? (left > 0 ? 'Pause the timer' : 'Stop the timer') : left > 0 ? `Start the timer (${tdur(left)})` : '';
   openSheet(`<div class="grab"></div>
   <div class="dh"><span class="emo">${esc(r.emoji)}</span><h2>${esc(r.name)}</h2></div>
   <p class="status">${esc(status)}</p>
+  ${timed(r) ? `<p class="status">⏱ <span class="tclock${left <= 0 ? ' hot' : ''}" data-tleft="${esc(r.id)}">${esc(timerTxt(r, now))}</span></p>` : ''}
   <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
   ${r.note ? `<p class="note">${esc(r.note)}</p>` : ''}
   ${ok && afford ? `<button class="btn wide" type="button" id="d-red" style="margin-top:18px">Redeem for ${num(price)} points</button>` : ''}
+  ${tBtn ? `<button class="btn line wide" type="button" id="d-tgo" style="margin-top:10px">${esc(tBtn)}</button>` : ''}
+  ${UI.editor && timed(r) ? `<button class="btn line wide" type="button" id="d-treset" style="margin-top:10px">Reset the timer</button>` : ''}
   ${lastRed ? `<button class="btn line wide" type="button" id="d-undo" style="margin-top:10px">${ic('undo')} Undo the last redeem (${esc(dayLabel(lastRed.t) === 'Today' ? fTime(lastRed.t) : fDate(lastRed.t))})</button>` : ''}
   <div class="sh-actions">${UI.editor ? `<button class="btn ghost" type="button" id="d-edit">${ic('pencil')} Edit</button>` : ''}<button class="btn line" type="button" data-close>Close</button></div>`, root => {
     const red = $('#d-red', root); if (red) red.onclick = () => { const rect = red.getBoundingClientRect(); closeSheet(); doRedeem(id, {getBoundingClientRect: () => rect}); };
+    const tg = $('#d-tgo', root); if (tg) tg.onclick = () => { timerGo(id); if (!$('#sheet').hidden) openTreat(id); };
+    const rs = $('#d-treset', root); if (rs) rs.onclick = async () => {
+      if (!(await ask({title: 'Reset the timer?', text: 'Saved time and overtime both go back to zero.', ok: 'Reset'}))) return;
+      const cur = treatById(id); if (!cur) return;
+      Object.assign(cur, {tb: 0, tt: 0, tr: false}); commit(); toast('Timer reset');
+      if (!$('#sheet').hidden) openTreat(id);
+    };
     const un = $('#d-undo', root); if (un) un.onclick = async () => { if (await askUndo(lastRed.id) && !$('#sheet').hidden) openTreat(id); };
     const ed = $('#d-edit', root); if (ed) ed.onclick = () => editTreat(id);
   });
@@ -2930,6 +3065,8 @@ function editTreat(id) {
   <div class="namerow"><button class="emo-btn" type="button" id="f-emo" aria-label="Choose an icon">${esc(F.emoji)}</button><input class="in" id="f-name" maxlength="60" placeholder="e.g. Bubble tea" value="${esc(F.name)}" aria-label="Treat name"></div>
   <div id="f-emos" hidden></div>
   <div class="f"><span class="lab">Cost in points</span>${stepper('f-cost', F.cost, 10)}${calcHtml(F.calc, !src || !!F.calc, true)}</div>
+  <div class="f"><label for="f-tm">Timer <span class="hint">(optional)</span></label><div class="rowf"><input class="in" id="f-tm" type="number" inputmode="numeric" min="0" max="1440" value="${F.tm || ''}" placeholder="0" style="flex:0 0 96px"><span class="hint">minutes each time you redeem it</span></div>
+    <p class="hint">For time treats like gaming. Redeeming starts a countdown, pausing saves the rest, and overtime comes off the next one.</p></div>
   <div class="f"><label for="f-grp">Group</label><select class="in" id="f-grp">${groupOptions('t', F.grp)}</select></div>
   <div class="f"><span class="lab">How often can you redeem it?</span>${segHtml('f-limt', [['none', 'No limit'], ['once', 'Once ever'], ['per', 'Limited']], F.lim.t)}
     <div class="rowf" id="g-per"><input class="in" id="f-limn" type="number" inputmode="numeric" min="1" max="99" value="${esc(F.lim.n)}" aria-label="How many times"><span class="hint">times a</span><select class="in" id="f-limp" aria-label="Period">${optsHtml([['day', 'day'], ['week', 'week'], ['month', 'month']], F.lim.per)}</select></div></div>
@@ -2961,7 +3098,7 @@ function editTreat(id) {
       return `It can be redeemed only once a ${F.lim.per}, so it steps down before you can redeem it again and never costs more. Let it step down after ${need} ${uw(per, need)} or more.`;
     };
     const upd = () => {
-      F.name = $('#f-name', root).value.trim(); F.cost = intIn($('#f-cost', root).value, 1, 1e7, 1);
+      F.name = $('#f-name', root).value.trim(); F.cost = intIn($('#f-cost', root).value, 1, 1e7, 1); F.tm = intIn($('#f-tm', root).value, 0, 1440, 0);
       F.lim = {t: segVal(root, 'f-limt'), n: intIn($('#f-limn', root).value, 1, 99, 1), per: $('#f-limp', root).value};
       F.note = $('#f-note', root).value.trim();
       $('#g-per', root).hidden = F.lim.t !== 'per';
@@ -2991,7 +3128,7 @@ function editTreat(id) {
       if (src && !r) { closeSheet(); return toast('This treat was deleted on another device'); }
       if (!r) { r = normReward({}); S.rewards.push(r); }
       keepGroup();
-      Object.assign(r, {name: F.name, emoji: F.emoji, cost: F.cost, lim: F.lim, rep: F.rep, note: F.note, grp: F.grp || null, calc: calcOf()});
+      Object.assign(r, {name: F.name, emoji: F.emoji, cost: F.cost, tm: F.tm, lim: F.lim, rep: F.rep, note: F.note, grp: F.grp || null, calc: calcOf()});
       commit(); closeSheet(); toast(src ? 'Treat saved' : 'Treat created');
     };
     const del = $('#f-del', root);
@@ -3422,6 +3559,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest('.swipe')) closeSwipes();
   const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
   const td = e.target.closest('[data-tdone]'); if (td) { doTask(td.dataset.tdone); return; }
+  const tg = e.target.closest('[data-tgo]'); if (tg) { timerGo(tg.dataset.tgo); return; }
   if (e.target.closest('[data-spinq]')) { if (S.spins.length) openSpin(spinCtx(S.spins[0])); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const k = a.dataset.act;
@@ -3489,6 +3627,8 @@ $('#ex-in').addEventListener('input', exPreview);
 $('#ex-q').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; $('#ex-in').value = Math.max(0, Math.floor(S.pts * +b.dataset.q)); exPreview(); });
 $('#ex-go').onclick = doExchange;
 $('#sheet .scrim').addEventListener('click', closeSheet);
+// A tap lets the timer ring with sound later (browsers keep sound off until you've touched the page).
+document.addEventListener('pointerdown', () => { if (S.rewards.some(r => r.tr)) wakeAudio(); }, {passive: true});
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#dlg').hidden) closeSheet(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
@@ -3517,7 +3657,7 @@ function start(hot) {
   connect();
   setInterval(tick, 20000);
 }
-if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo, normCalc, calcText, processLocks, lockProgress, hiddenM, lockedM, replacedBy, streakBroken, dlAt, ulSummary, lockText, normItem, itemById, boostPct, withBoost, itemEffects, lowItem, mustDone, mustIds, processFails, normWheel, normSlice, pickSlice, wheelAvgText, sliceText, sliceLabel, wTotal, doSpin, processTasks, chargePenalty};
+if (location.protocol === 'file:') window.__pp = {get S() { return S; }, set S(v) { S = v; }, get L() { return L; }, processFails, schedInfo, endOf, nextStart, prevStart, mult, penalty, normMission, normReward, commit, render, limInfo, toCents, parseMoney, calInput, gcalLink, rrule, tick, go, setEditor, addExamples, priceNow, priceAt, repLevel, periodsBetween, streakLevel, streakNext, streakRun, streakNextUp, streakSummary, streakSoFar, skFrom, repText, rewardNow, streakPts, undoEntry, canUndo, normCalc, calcText, processLocks, lockProgress, hiddenM, lockedM, replacedBy, streakBroken, dlAt, ulSummary, lockText, normItem, itemById, boostPct, withBoost, itemEffects, lowItem, mustDone, mustIds, processFails, normWheel, normSlice, pickSlice, wheelAvgText, sliceText, sliceLabel, wTotal, doSpin, processTasks, chargePenalty, tLeft, timed, timerTxt, timerGo, timerTick, timerAdd, clock, treatById, applySlice};
 const H = window.claude && window.claude.hot;
 if (H && typeof H.ready === 'function') H.ready(start); else start((H && H.data) || {});
 }

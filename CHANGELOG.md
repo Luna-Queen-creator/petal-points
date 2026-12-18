@@ -2,7 +2,14 @@
 
 ## Next update (on the `next-update` branch, not live yet)
 
-Nothing yet.
+- New: treat timers. In a treat's editor, give it a timer in minutes, for example 60 for gaming. Redeeming it starts a countdown, shown on the Hub, on the treat's tile and on its page, so you don't have to track the time yourself.
+- New: Pause keeps what's left for later, and Start picks it up again. Saved time stays until you use it.
+- New: when time's up, the countdown keeps going into overtime. Stop it whenever you notice: the overtime comes off the next time you redeem the treat (owe 15 min, redeem an hour, get 45 min). Under half a minute either way counts as nothing.
+- New: while the app is open, it rings, buzzes and shows a toast once when a timer reaches zero. It can't ring while the app is closed, but the countdown stays right either way.
+- New: a treat ban also stops you from starting saved time. A timer that's already running keeps going.
+- New: undoing a redeem also takes its time back off the timer. In editor mode, a treat's page can reset its timer to zero.
+- New: reward wheels can give treat time. A "Treat time" slice adds minutes to a treat's timer, for example 30 min of gaming, to start whenever you like. If you owe overtime, the won time pays that back first.
+- Petal Lab: the wheels test is now version 5. It has a rule against anything on the Never suggest list, a real penalty slice on every penalty wheel, holiday weeks that make penalty tasks shorter but not nicer, a new TIME tag for treat time, and no notes. Instead it gets last week's two Idea lines.
 
 ## 18 December 2026
 

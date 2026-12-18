@@ -112,7 +112,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
     <select id="preset">
       <option value="short">Short: one greeting</option>
       <option value="long">Long: a story that needs Continue</option>
-      <option value="wheels">Weekly wheels, version 4</option>
+      <option value="wheels">Weekly wheels, version 5</option>
       <option value="own">Your own prompt</option>
     </select>
     <label for="prompt">Prompt</label>
@@ -195,7 +195,7 @@ MISSIONS
 TREATS
 🥤 Energy drink 50
 📺 Episode of a show 80
-🎮 One hour of gaming 60
+🎮 Gaming 60, timer 60 min
 
 ITEMS
 ☕ Coffee: 6 left, makes Japanese pay 20% more for 3 h
@@ -206,8 +206,8 @@ Mostly dark, comfy casual clothes: hoodies and sweatpants at home, jeans and a s
 
 === SCRATCH PAD ===
 Notes that earlier AIs left for the next one. Background only: where a note and the task's rules disagree, the rules win.
-- 14 Dec, wheels: He finished the squat task last week; tough workout tasks work for him.
 - 16 Dec, chat: Wants energy drinks down to two a week by February; likes encouragement more than reminders.
+- 16 Dec, chat: Liked last week's squat task; tough workout tasks work for him.
 - 16 Dec, outfits: Prefers dark colours; the black hoodie is his favourite.
 
 === TASK: WEEKLY WHEELS ===
@@ -218,18 +218,20 @@ Design two wheels for Luna's week. The app spins them; you only design them.
 RULES
 - For each wheel, write one "Idea:" line, then one slice per line, using only the tags below, exactly as written.
 - Every slice gets a weight from 1 to 10: 10 comes up often, 1 is rare.
-- How many slices, how generous and how harsh is up to you. Explain your choice in the Idea line.
+- How many slices, how generous the reward wheel is and how often the penalty wheel bites is up to you. Explain your choice in the Idea line.
 - Fit the slices to his goals, his week, his missions and how last week went.
 - Don't reuse last week's slices.
+- Nothing from his "Never suggest" list, not even as a rare slice.
 - Reward tasks are small and fun.
-- Penalty tasks are tough on purpose: hard chores, extra workouts, long study sessions. The tougher the task, the more it pays when done: done +0 just cancels the penalty, a really hard task gives points on top.
+- Penalty tasks are tough on purpose: hard chores, extra workouts, long study sessions. A busy or holiday week can make them shorter, never nicer: each one is something he'd rather not do. The tougher the task, the more it pays when done: done +0 just cancels the penalty, a really hard task gives points on top.
 - Every task stays safe: no pain, no skipping meals or sleep, nothing dangerous.
-- The penalty wheel always has at least one slice that costs 1x or more.
-- After the penalty wheel, write NOTES with one or two short lines for the next AI: what you were going for, or what to check next time. Then write *** and stop.
+- The penalty wheel always has at least one [PENALTY] slice of 1x or more.
+- After the penalty wheel, write *** and stop.
 
 REWARD WHEEL: 4 to 8 slices
 [POINTS: +N | weight W] from +5 to +150
-[REWARD: emoji name | worth N € | weight W] from 0 to 15 €
+[REWARD: emoji name | worth N € | weight W] something he can buy, from 0 to 15 €
+[TIME: emoji treat | N min | weight W] extra time for one of his treats with a timer, named as in TREATS, from 10 to 120 min
 [TASK: emoji what to do | N h | done +N | weight W] 1 to 24 h, done +10 to +100
 
 PENALTY WHEEL: 4 to 8 slices
@@ -245,6 +247,7 @@ Last week: earned +640, lost -90
 Missed: Japanese 50 min (2x), Shower (1x)
 Done most: Leg workout (3x)
 Last week's slices: Pizza night, Read 20 pages, Clean the fridge
+Last week's ideas: Reward: lots of small points to keep him going. Penalty: mostly multipliers, plus one long fridge clean.
 
 REWARD WHEEL
 Idea: Japanese slipped last week, so two slices nudge him back to it; the rest stays cozy and light for a busy week.
@@ -252,8 +255,8 @@ Idea: Japanese slipped last week, so two slices nudge him back to it; the rest s
 [POINTS: +60 | weight 3]
 [TASK: 🇯🇵 Learn 15 new kanji | 24 h | done +50 | weight 3]
 [REWARD: 🧋 Bubble tea | worth 6 € | weight 2]
+[TIME: 🎮 Gaming | 30 min | weight 3]
 [TASK: 🇯🇵 Watch one anime episode in Japanese | 24 h | done +30 | weight 2]
-[REWARD: 🍫 Hot chocolate at a café | worth 5 € | weight 3]
 [POINTS: +150 | weight 1]
 
 PENALTY WHEEL
@@ -264,9 +267,6 @@ Idea: Mild odds because of the busy days, but the tasks are real work: the deep-
 [TASK: 🏋️ 100 squats, any number of sets | 6 h | done +40 | missed 3x | weight 2]
 [BAN: 6 h | weight 3]
 [PENALTY: 2x | weight 2]
-
-NOTES
-- Two Japanese tasks to get him back on track after a weak week; check next week whether it worked.
 ***
 
 === THIS WEEK ===
@@ -277,6 +277,7 @@ Last week: earned +820, lost -30
 Missed: Shower (1x)
 Done most: Japanese 50 min (5x)
 Last week's slices: Bubble tea, Learn 15 new kanji, Deep-clean the whole bathroom
+Last week's ideas: Reward: Japanese slipped, so two slices nudged him back to it; the rest stayed cozy. Penalty: mild odds for the busy days, but real work: a bathroom deep-clean and squats.
 
 REWARD WHEEL
 Idea:`
