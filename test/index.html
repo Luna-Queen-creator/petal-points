@@ -4103,7 +4103,7 @@ function renderWardrobe() {
     : '<button class="wxline off" type="button" data-go="profile"><span class="wxi">☁️</span><span>Turn on the weather in your profile<small>It helps the outfits fit the day</small></span></button>';
   const byName = (a, b) => a.name.localeCompare(b.name);
   if (!cl.length) { el.innerHTML = wx + `<div class="empty">${FLOWER}<h2>Add your clothes</h2><p>Give each piece a type and a few tags. Later the outfit planner picks from them, and the laundry keeps track of what’s clean.</p><div class="rowf"><button class="btn" type="button" id="c-add">${ic('plus')} Add clothes</button></div></div>`; return; }
-  const acts = `<div class="rowf" style="margin-bottom:4px"><button class="btn sm" type="button" id="c-add">${ic('plus')} Add clothes</button>${clean.length ? '<button class="btn sm ghost" type="button" id="c-outfit">Wear an outfit</button>' : ''}<button class="btn sm ghost" type="button" id="c-set">Laundry and tags</button></div>`;
+  const acts = `<div class="rowf" style="margin-bottom:4px"><button class="btn sm" type="button" id="c-add">${ic('plus')} Add clothes</button>${clean.length ? '<button class="btn sm ghost" type="button" id="c-plan" data-ai>✨ Plan an outfit</button><button class="btn sm ghost" type="button" id="c-outfit">Wear an outfit</button>' : ''}<button class="btn sm ghost" type="button" id="c-set">Laundry and tags</button></div>`;
   const changed = S.wd.sum && S.wd.chAt > S.wd.sumAt;
   const sum = `<div class="pcard"><h2>Wardrobe summary<span class="rowf" style="gap:6px;flex-wrap:nowrap"><button class="btn sm ghost" type="button" id="c-sumai" data-ai>✨ Ask</button><button class="btn sm ghost" type="button" id="c-sum">${ic('pencil')} ${S.wd.sum ? 'Edit' : 'Write'}</button></span></h2><p class="${S.wd.sum ? '' : 'hint'}" style="white-space:pre-wrap;margin:4px 0 2px">${esc(S.wd.sum || 'Every AI gets this short summary of your style instead of the whole wardrobe. Write it yourself, or tap Ask and your AI writes it from your clothes.')}</p>${changed ? '<p class="stwarn">Your clothes changed since this was written.</p>' : ''}</div>`;
   const groups = CATS.map(k => { const list = clean.filter(c => c.cat === k[0]).sort(byName); return list.length ? `<div class="sec"><h2>${k[2]} ${esc(k[1])}</h2><span>${list.length}</span></div><div class="panel">${list.map(clothRow).join('')}</div>` : ''; }).join('');
@@ -4116,7 +4116,7 @@ $('#c-list').addEventListener('click', e => {
   const x = e.target.closest('[data-cwash]'); if (x) return washClothes([x.dataset.cwash]);
   const o = e.target.closest('[data-copen]'); if (o) return openCloth(o.dataset.copen);
   const b = e.target.closest('button'); if (!b || !b.id) return;
-  if (b.id === 'c-add') editCloth(); else if (b.id === 'c-outfit') wearOutfit(); else if (b.id === 'c-set') wardrobeSettings(); else if (b.id === 'c-sum') editSummary(); else if (b.id === 'c-wash') washAll(); else if (b.id === 'c-sumai') runSummary();
+  if (b.id === 'c-add') editCloth(); else if (b.id === 'c-outfit') wearOutfit(); else if (b.id === 'c-set') wardrobeSettings(); else if (b.id === 'c-sum') editSummary(); else if (b.id === 'c-wash') washAll(); else if (b.id === 'c-sumai') runSummary(); else if (b.id === 'c-plan') askOutfit();
 });
 function wearClothes(ids) {
   const done = []; let full = 0;
