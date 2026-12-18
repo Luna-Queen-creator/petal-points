@@ -236,6 +236,23 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 .limtab input{width:74px;min-height:42px;padding:0 8px}
 .tchips .chip{min-height:40px;padding:0 14px}
 .chip.gone{text-decoration:line-through;opacity:.55}
+.chat{display:flex;flex-direction:column;gap:8px}
+.bub{max-width:86%;padding:10px 14px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.bub.u{align-self:flex-end;background:var(--pink);color:#fff;border-bottom-right-radius:6px}
+.bub.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.composer{display:flex;gap:8px;align-items:flex-end;margin-top:14px}
+.composer textarea{flex:1;min-height:52px;resize:none}
+#ch-state .status{margin-top:12px}
+.aiwait{display:flex;flex-direction:column;align-items:center;text-align:center;padding:22px 0 8px}
+.aiwait p{margin:10px 0 0;font-weight:700}.aiwait .hint{font-weight:500;margin-top:4px}
+.dots{display:inline-flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--pink);animation:dot 1.2s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.dots i{animation:none;opacity:.8}}
+.aiout{background:var(--soft);border-radius:16px;padding:12px 14px;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.aiidea{font-style:italic;color:var(--mute);margin:6px 0 0}
+.popcard{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;margin-bottom:12px}
+.popcard .emo{font-size:26px;line-height:1}.popcard b{display:block}.popcard p{margin:2px 0 10px;color:var(--mute);font-size:14px}
 .amt{font-family:var(--disp);font-weight:600;font-size:17px;text-align:right;white-space:nowrap;line-height:1.3}
 .plus{color:var(--good)}.minus{color:var(--bad)}.hot{color:var(--bad)!important}.due{color:var(--warn)}
 .dayh{font-size:13px;font-weight:700;color:var(--mute);padding:14px 0 0}
@@ -274,6 +291,8 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
     <button class="btn sm" id="expense" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Log expense</button>
   </div>
   <div id="welcome"></div>
+  <div id="pops"></div>
+  <button class="wxline" type="button" data-go="chat" id="hub-chat"><span class="wxi">💬</span><span>Chat with <span id="hub-chat-n">Petal</span><small>Your goals, your week, anything</small></span></button>
   <div class="sec"><h2>Up next</h2><button class="link" type="button" data-go="missions">All missions</button></div>
   <div class="panel" id="next"></div>
   <div class="sec"><h2>This week</h2><span id="wk-range"></span></div>
@@ -346,6 +365,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 </style>
 <section class="tab" id="v-missions" hidden>
   <div class="ph"><h1>Missions</h1><p id="m-sub">Do them to earn points.</p><p class="hint ed" hidden>Editor mode: swipe a mission to the left to delete it.</p></div>
+  <button class="wxline ed" type="button" id="m-ai" hidden><span class="wxi">✨</span><span>Mission ideas<small>Your AI suggests missions for your goals</small></span></button>
   <div id="m-list"></div>
 </section>
 
@@ -366,6 +386,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 </style>
 <section class="tab" id="v-treats" hidden>
   <div class="ph"><h1>Treat shop</h1><p id="t-sub">Spend your points on things you love.</p><p class="hint ed" hidden>Editor mode: swipe a treat to the left to delete it.</p></div>
+  <button class="wxline ed" type="button" id="t-ai" hidden><span class="wxi">✨</span><span>Treat ideas<small>Your AI suggests treats that fit you</small></span></button>
   <div id="t-list"></div>
 </section>
 <section class="tab" id="v-inventory" hidden>
@@ -396,6 +417,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
 </style>
 <section class="tab" id="v-wheels" hidden>
   <div class="ph"><h1>Wheels</h1><p id="w-sub">A little luck for your days.</p><p class="hint ed" hidden>Editor mode: swipe a wheel to the left to delete it.</p></div>
+  <button class="wxline" type="button" id="w-ai"><span class="wxi">✨</span><span>This week’s AI wheels<small id="w-ai-s">Let your AI design a reward and a penalty wheel for the week</small></span></button>
   <div id="w-list"></div>
 </section>
 <section class="tab" id="v-exchange" hidden>
@@ -418,6 +440,14 @@ input[type=range]{width:100%;accent-color:var(--pink);height:36px;margin:4px 0 0
   </div>
   <div class="sec"><h2>Past exchanges</h2></div>
   <div class="panel" id="ex-hist"></div>
+</section>
+<section class="tab" id="v-chat" hidden>
+  <button class="link back" type="button" data-go="hub"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Hub</button>
+  <div class="ph"><h1 id="ch-title">Chat</h1><p id="ch-sub"></p></div>
+  <div class="chat" id="ch-list" aria-live="polite"></div>
+  <div id="ch-state"></div>
+  <div class="composer"><textarea class="in" id="ch-in" rows="2" maxlength="2000" placeholder="Write a message" aria-label="Your message"></textarea><button class="btn" type="button" id="ch-send">Send</button></div>
+  <div class="rowf" style="margin-top:12px"><button class="btn sm ghost" type="button" id="ch-end">End chat</button><button class="btn sm ghost" type="button" id="ch-old">Earlier chats</button></div>
 </section>
 <section class="tab" id="v-profile" hidden>
   <button class="link back" type="button" data-go="hub"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Hub</button>
@@ -501,11 +531,11 @@ const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 const KEY = 'petal-points';
 const TEST = KEY.endsWith('-test');
 const LS = KEY + ':v1', LS_SENT = KEY + ':sent', LS_UI = KEY + ':ui';
-const LS_NAI = KEY + ':novelai', LS_WX = KEY + ':weather', LS_DBG = KEY + ':debug';   // this device only: never synced, never in backups
+const LS_NAI = KEY + ':novelai', LS_WX = KEY + ':weather', LS_DBG = KEY + ':debug', LS_CHAT = KEY + ':chats';   // this device only: never synced, never in backups
 const BUILD = 'local'; // the installable phone app is built with 'local': data stays on the phone only
 const LOCAL = BUILD === 'local';
 const APP_URL = LOCAL ? location.origin + location.pathname : 'https://claude.ai/artifact/WrVtUysGaiV7Toxqv2hZPo';
-const TABS = ['hub', 'missions', 'treats', 'inventory', 'wheels', 'exchange', 'profile'];
+const TABS = ['hub', 'missions', 'treats', 'inventory', 'wheels', 'exchange', 'profile', 'chat'];
 
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -582,7 +612,7 @@ const penalty = m => Math.max(1, Math.floor(m.pts * mult(m.imp))); // whole poin
 const curveHtml = sel => Array.from({length: 10}, (_, i) => `<i class="${i + 1 === sel ? 'on' : ''}" style="height:${Math.round(mult(i + 1) / 5 * 100)}%"></i>`).join('');
 
 /* ---------- state ---------- */
-const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], items: [], groups: [], wheels: [], spins: [], tasks: [], ban: 0, set: {theme: 'auto', pin: '', week: 1, pwc: 5, rwc: 5}, prof: defProf(), ai: defAI(), clothes: [], wd: defWd()});
+const blank = () => ({v: 1, u: 0, pts: 0, cents: 0, rate: {pts: 100, cents: 100}, missions: [], rewards: [], items: [], groups: [], wheels: [], spins: [], tasks: [], ban: 0, set: {theme: 'auto', pin: '', week: 1, pwc: 5, rwc: 5}, prof: defProf(), ai: defAI(), clothes: [], wd: defWd(), pad: {lines: [], vers: []}, aiw: [], aiwid: {r: '', p: ''}, outfits: [], pops: [defPopWheels()]});
 const defMission = () => ({id: uid(), name: '', emoji: '⭐', pts: 10, note: '', mode: 'any', lim: {t: 'none', n: 1, per: 'day'}, sch: {rep: 'daily', date: ymd(Date.now()), time: '09:00', days: [1, 3, 5], mday: 1, win: {n: 2, u: 'h'}}, rem: 0, warn: 0, fail: false, imp: 5, must: {n: 1, per: 'day', pen: 10, each: false, tg: []}, mchk: 0, paused: false, from: Date.now(), log: [], occ: {}, total: 0, fails: 0, cal: null, grp: null, st: {on: false, imp: 3, u: 'day', q: 1, g: 1, w: 1, b: 1, brk: 'reset', k: 1, cap: 5}, sk: null, ul: defUL(), lk: defLK(), hid: false, hz: null, made: Date.now()});
 /* Follow-up missions: locked until other missions are done often enough. */
 const defUL = () => ({on: false, src: [], stk: false, mode: 'add', dl: {on: false, n: 5, per: 'day', pen: 0, lock: true}, own: false, old: false});
@@ -727,7 +757,7 @@ function normCloth(x) {
   c.id = String(c.id); c.name = String(c.name || '').trim().slice(0, 60) || 'Clothes';
   if (!CATS.some(k => k[0] === c.cat)) c.cat = 'under';
   c.desc = String(c.desc || '').slice(0, 300); c.wx = tagList(c.wx, 20); c.st = tagList(c.st, 20);
-  c.wears = intIn(c.wears, 0, 9999, 0); c.worn = intIn(c.worn, 0, 1e6, 0); c.dirty = !!c.dirty;
+  c.wears = intIn(c.wears, 0, 9999, 0); c.worn = intIn(c.worn, 0, 1e6, 0); c.dirty = !!c.dirty; c.lw = Math.max(0, +c.lw || 0);
   return c;
 }
 // Wardrobe settings: wears per type, the tag lists, and the summary every AI gets (sumAt: written, chAt: clothes last changed).
@@ -739,6 +769,17 @@ function normWd(x) {
   if (x.tags && typeof x.tags === 'object') { w.tags.wx = tagList(x.tags.wx, 40); w.tags.st = tagList(x.tags.st, 40); }
   w.sum = String(x.sum || '').slice(0, 2000); w.sumAt = +x.sumAt || 0; w.chAt = +x.chAt || 0;
   return w;
+}
+// Pop-up events: which AI, when it comes up and the question it asks. Nothing is sent until you tap.
+const POP_AI = [['outfit', 'Outfit planner', '👕'], ['wheels', 'Weekly wheels', '🎡'], ['missions', 'Mission ideas', '🎯'], ['treats', 'Treat ideas', '🍬'], ['summary', 'Wardrobe summary', '📝'], ['chat', 'Chat', '💬']];
+const POP_Q = {outfit: 'What are you up to?', wheels: 'What does the week hold for you?', missions: 'Anything you’d like to work on?', treats: 'What would feel like a treat right now?', summary: 'Anything to say about your style?', chat: 'How are you doing?'};
+const defPopWheels = () => ({id: 'pop-wheels', ai: 'wheels', on: true, q: POP_Q.wheels, when: {t: 'week', at: '08:00', days: [0, 1, 2, 3, 4, 5, 6], min: 30, mid: ''}});
+function normPop(x) {
+  if (!x || typeof x !== 'object') return null;
+  const w = x.when && typeof x.when === 'object' ? x.when : {};
+  return {id: String(x.id || uid()), ai: POP_AI.some(a => a[0] === x.ai) ? x.ai : 'outfit', on: x.on !== false, q: String(x.q || '').trim().slice(0, 200),
+    when: {t: ['time', 'before', 'week'].includes(w.t) ? w.t : 'time', at: /^\d{1,2}:\d{2}$/.test(w.at || '') ? w.at : '08:00',
+      days: (Array.isArray(w.days) ? w.days : [0, 1, 2, 3, 4, 5, 6]).map(Number).filter((d, i, a) => d >= 0 && d <= 6 && a.indexOf(d) === i), min: intIn(w.min, 1, 720, 30), mid: String(w.mid || '')}};
 }
 function normState(o) {
   o = o || {};
@@ -755,6 +796,12 @@ function normState(o) {
   s.items = (Array.isArray(o.items) ? o.items : []).map(normItem);
   s.prof = normProf(o.prof); s.ai = normAI(o.ai); s.wd = normWd(o.wd);
   s.clothes = (Array.isArray(o.clothes) ? o.clothes : []).map(normCloth);
+  const pd = o.pad && typeof o.pad === 'object' ? o.pad : {}, lines = v => (Array.isArray(v) ? v : []).map(l => String(l || '').trim().slice(0, 300)).filter(Boolean).slice(0, 60);
+  s.pad = {lines: lines(pd.lines), vers: (Array.isArray(pd.vers) ? pd.vers : []).filter(v => v && typeof v === 'object').slice(0, 10).map(v => ({t: +v.t || 0, why: String(v.why || ''), lines: lines(v.lines)}))};
+  s.aiw = (Array.isArray(o.aiw) ? o.aiw : []).filter(w => w && typeof w === 'object').slice(0, 60);
+  s.aiwid = {r: String(o.aiwid && o.aiwid.r || ''), p: String(o.aiwid && o.aiwid.p || '')};
+  s.outfits = (Array.isArray(o.outfits) ? o.outfits : []).filter(f => f && typeof f === 'object' && Array.isArray(f.items)).slice(0, 60);
+  s.pops = Array.isArray(o.pops) ? o.pops.map(normPop).filter(Boolean).slice(0, 30) : [defPopWheels()];
   s.groups = (Array.isArray(o.groups) ? o.groups : []).filter(g => g && g.id && (g.kind === 'm' || g.kind === 't' || g.kind === 'i'))
     .map(g => ({id: String(g.id), name: String(g.name || 'Group'), emoji: String(g.emoji || '📁'), kind: g.kind, made: +g.made || 0}));
   s.pts = Math.floor(+s.pts || 0); s.cents = Math.round(+s.cents || 0); s.u = +s.u || 0;
@@ -1844,7 +1891,7 @@ function render() {
   $('#fab').hidden = !(ed && ready && (tab === 'missions' || tab === 'treats' || (tab === 'inventory' && UI.inv !== 'clothes') || tab === 'wheels'));
   document.body.classList.toggle('fab-on', !$('#fab').hidden);
   $('#fab span').textContent = tab === 'treats' ? 'New treat' : tab === 'inventory' ? 'New item' : tab === 'wheels' ? 'New wheel' : 'New mission';
-  if (tab === 'hub') renderHub(); else if (tab === 'missions') renderMissions(); else if (tab === 'treats') renderTreats(); else if (tab === 'inventory') renderInventory(); else if (tab === 'wheels') renderWheels(); else if (tab === 'profile') renderProfile(); else renderExchange();
+  if (tab === 'hub') renderHub(); else if (tab === 'missions') renderMissions(); else if (tab === 'treats') renderTreats(); else if (tab === 'inventory') renderInventory(); else if (tab === 'wheels') renderWheels(); else if (tab === 'profile') renderProfile(); else if (tab === 'chat') renderChat(); else renderExchange();
   renderBanner();
   $('#boot').hidden = ready || S.u > 0;
   timerLoop();
@@ -1865,6 +1912,7 @@ function renderBanner() {
 }
 const greet = now => { const h = new Date(now).getHours(); return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 function renderHub() {
+  $('#hub-chat-n').textContent = S.ai.name; renderPops(Date.now());
   const now = Date.now();
   $('#greet').textContent = greet(now);
   $('#today').textContent = fLong(now);
@@ -2217,6 +2265,7 @@ function wRow(w, now) {
   return swWrap('w', w, `<article class="m sw-row"><button class="open" type="button" data-wopen="${esc(w.id)}"><span class="emo">${miniWheel(w)}</span><span><b class="mt">${esc(w.emoji)} ${esc(w.name)}</b><span class="meta">${esc(meta)}</span>${st ? `<span class="st">${st}</span>` : ''}</span></button><div class="side">${btn}</div></article>`);
 }
 function renderWheels() {
+  { const cur = S.aiw[0] && S.aiw[0].wk === periodStart('week', Date.now()); $('#w-ai-s').textContent = cur ? `This week’s are on. ${S.aiw[0].ideas.r || ''}`.trim() : `Let ${S.ai.name} design a reward and a penalty wheel for the week`; }
   const now = Date.now(), el = $('#w-list'), rw = S.wheels.filter(w => w.kind === 'reward'), pw = S.wheels.filter(w => w.kind === 'penalty');
   $('#w-sub').textContent = S.wheels.length ? `${rw.length} reward wheel${rw.length === 1 ? '' : 's'}, ${pw.length} penalty wheel${pw.length === 1 ? '' : 's'}.` : 'A little luck for your days.';
   let h = '';
@@ -2738,10 +2787,10 @@ function openMission(id) {
     const del = $('#c-del', root); if (del) del.onclick = async () => { del.disabled = true; const cur = S.missions.find(x => x.id === id); const t = await calRemove(cur && cur.cal); if (cur) { cur.cal = null; commit(); } toast(t); if ($('#sheet').hidden === false) openMission(id); };
   });
 }
-function editMission(id) {
+function editMission(id, draft) {
   const src = id ? S.missions.find(x => x.id === id) : null;
   if (!UI.editor) return toast('Turn on editor mode to change missions');
-  const F = JSON.parse(JSON.stringify(src || normMission({})));
+  const F = JSON.parse(JSON.stringify(src || normMission(draft || {})));
   if (!src) F.sch.date = ymd(Date.now());
   openSheet(`<div class="grab"></div>
   <h2 class="sh-t">${src ? 'Edit mission' : 'New mission'}</h2>
@@ -3174,10 +3223,10 @@ function editItem(id) {
     };
   });
 }
-function editTreat(id) {
+function editTreat(id, draft) {
   const src = id ? S.rewards.find(x => x.id === id) : null;
   if (!UI.editor) return toast('Turn on editor mode to change treats');
-  const F = JSON.parse(JSON.stringify(src || normReward({})));
+  const F = JSON.parse(JSON.stringify(src || normReward(draft || {})));
   openSheet(`<div class="grab"></div>
   <h2 class="sh-t">${src ? 'Edit treat' : 'New treat'}</h2>
   <div class="namerow"><button class="emo-btn" type="button" id="f-emo" aria-label="Choose an icon">${esc(F.emoji)}</button><input class="in" id="f-name" maxlength="60" placeholder="e.g. Bubble tea" value="${esc(F.name)}" aria-label="Treat name"></div>
@@ -3848,7 +3897,7 @@ function sharedStart() {
   out.push('', 'TREATS', ...(S.rewards.length ? S.rewards.map(r => `${r.emoji} ${r.name} ${r.cost}${r.tm ? `, timer ${r.tm} min` : ''}`) : ['(none yet)']));
   out.push('', 'ITEMS', ...(its.length ? its.map(itemLine) : ['(none yet)']));
   out.push('', 'WARDROBE SUMMARY', S.wd.sum.trim() || '(not written yet)');
-  out.push('', '=== SCRATCH PAD ===', 'Notes that earlier AIs left for the next one: what they decided and why. Background only: where a note and the task\'s rules disagree, the rules win.', '(empty)');
+  out.push('', '=== SCRATCH PAD ===', 'Notes that earlier AIs left for the next one: what they decided and why. Background only: where a note and the task\'s rules disagree, the rules win.', padBlock());
   return out.join('\n');
 }
 function openSharedStart() {
@@ -3933,7 +3982,9 @@ function renderProfile() {
     <div class="setrow"><span><b>Answers and memory</b><small class="hint">Up to ${a.len} tokens per answer. Keeps ${a.hist.wheels} weeks of wheels, ${a.hist.outfits} outfits and ${a.hist.chats} chats.</small></span><button class="btn sm ghost" type="button" id="p-mem">Change</button></div>
     <div class="setrow"><span><b>AI limits</b><small class="hint">Guard rails for the numbers the AI suggests.${UI.editor ? '' : ' Changing them needs editor mode.'}</small></span><button class="btn sm ghost" type="button" id="p-lim">${UI.editor ? 'Change' : 'See'}</button></div>
     <div class="setrow"><span><b>Shared start</b><small class="hint">What every prompt begins with, built from all of this</small></span><button class="btn sm ghost" type="button" id="p-pre">See</button></div>
+    ${UI.editor ? `<div class="setrow"><span><b>Scratch pad</b><small class="hint">${S.pad.lines.length} note${S.pad.lines.length === 1 ? '' : 's'} the AIs left for each other</small></span><button class="btn sm ghost" type="button" id="p-pad">Open</button></div>` : ''}
     <div class="setrow"><span><b>Debug log</b><small class="hint">${DBG.length ? `${DBG.length} entr${DBG.length === 1 ? 'y' : 'ies'}, the newest ${esc(when(DBG[0].t, now))}` : 'Every AI request will show up here'}</small></span><button class="btn sm ghost" type="button" id="p-dbg">See</button></div></div>`;
+  h += popsHtml();
   h += `<div class="pcard"><h2>Weather</h2>${wxHtml()}</div>`;
   h += `<div class="pcard"><h2>The app</h2>
     <div class="setrow"><span><b>Settings</b><small class="hint">Look, editor mode, PIN, weeks, wheel chances and your data</small></span><button class="btn sm ghost" type="button" id="p-set">Open</button></div>
@@ -3941,11 +3992,12 @@ function renderProfile() {
   $('#p-body').innerHTML = h;
 }
 $('#p-body').addEventListener('click', e => {
+  const pe = e.target.closest('[data-popedit]'); if (pe) return editPop(pe.dataset.popedit);
   const b = e.target.closest('button'); if (!b || !b.id) return;
   const k = b.id;
   if (k === 'p-edit') editProfile(); else if (k === 'p-ai') editAI(); else if (k === 'p-nai') openNovelAI(); else if (k === 'p-mem') editMemory();
   else if (k === 'p-lim') openLimits(); else if (k === 'p-pre') openSharedStart(); else if (k === 'p-dbg') openDebug(); else if (k === 'p-set') openSettings();
-  else if (k === 'p-bak') openBackup(); else if (k === 'p-copy') copyRealData();
+  else if (k === 'p-bak') openBackup(); else if (k === 'p-copy') copyRealData(); else if (k === 'p-pad') openPad(); else if (k === 'p-popadd') editPop();
   else if (k === 'wx-on' || k === 'wx-loc') turnOnWeather();
   else if (k === 'wx-now') wxFetch(true).then(() => { render(); if (WX.err) toast(WX.err); });
   else if (k === 'wx-off') { WX.on = false; devSet(LS_WX, WX); render(); toast('Weather off'); }
@@ -4052,7 +4104,7 @@ function renderWardrobe() {
   if (!cl.length) { el.innerHTML = wx + `<div class="empty">${FLOWER}<h2>Add your clothes</h2><p>Give each piece a type and a few tags. Later the outfit planner picks from them, and the laundry keeps track of what’s clean.</p><div class="rowf"><button class="btn" type="button" id="c-add">${ic('plus')} Add clothes</button></div></div>`; return; }
   const acts = `<div class="rowf" style="margin-bottom:4px"><button class="btn sm" type="button" id="c-add">${ic('plus')} Add clothes</button>${clean.length ? '<button class="btn sm ghost" type="button" id="c-outfit">Wear an outfit</button>' : ''}<button class="btn sm ghost" type="button" id="c-set">Laundry and tags</button></div>`;
   const changed = S.wd.sum && S.wd.chAt > S.wd.sumAt;
-  const sum = `<div class="pcard"><h2>Wardrobe summary<button class="btn sm ghost" type="button" id="c-sum">${ic('pencil')} ${S.wd.sum ? 'Edit' : 'Write'}</button></h2><p class="${S.wd.sum ? '' : 'hint'}" style="white-space:pre-wrap;margin:4px 0 2px">${esc(S.wd.sum || 'Every AI gets this short summary of your style instead of the whole wardrobe. Write it yourself for now. Once the AI features are in, the AI can write it for you.')}</p>${changed ? '<p class="stwarn">Your clothes changed since this was written.</p>' : ''}</div>`;
+  const sum = `<div class="pcard"><h2>Wardrobe summary<span class="rowf" style="gap:6px;flex-wrap:nowrap"><button class="btn sm ghost" type="button" id="c-sumai" data-ai>✨ Ask</button><button class="btn sm ghost" type="button" id="c-sum">${ic('pencil')} ${S.wd.sum ? 'Edit' : 'Write'}</button></span></h2><p class="${S.wd.sum ? '' : 'hint'}" style="white-space:pre-wrap;margin:4px 0 2px">${esc(S.wd.sum || 'Every AI gets this short summary of your style instead of the whole wardrobe. Write it yourself, or tap Ask and your AI writes it from your clothes.')}</p>${changed ? '<p class="stwarn">Your clothes changed since this was written.</p>' : ''}</div>`;
   const groups = CATS.map(k => { const list = clean.filter(c => c.cat === k[0]).sort(byName); return list.length ? `<div class="sec"><h2>${k[2]} ${esc(k[1])}</h2><span>${list.length}</span></div><div class="panel">${list.map(clothRow).join('')}</div>` : ''; }).join('');
   const basket = dirty.length ? `<div class="sec"><h2>🧺 Laundry basket</h2><button class="link" type="button" id="c-wash">Wash all ${dirty.length}</button></div><div class="panel">${dirty.sort(byName).map(clothRow).join('')}</div>` : '';
   el.innerHTML = wx + acts + sum + groups + basket;
@@ -4063,14 +4115,14 @@ $('#c-list').addEventListener('click', e => {
   const x = e.target.closest('[data-cwash]'); if (x) return washClothes([x.dataset.cwash]);
   const o = e.target.closest('[data-copen]'); if (o) return openCloth(o.dataset.copen);
   const b = e.target.closest('button'); if (!b || !b.id) return;
-  if (b.id === 'c-add') editCloth(); else if (b.id === 'c-outfit') wearOutfit(); else if (b.id === 'c-set') wardrobeSettings(); else if (b.id === 'c-sum') editSummary(); else if (b.id === 'c-wash') washAll();
+  if (b.id === 'c-add') editCloth(); else if (b.id === 'c-outfit') wearOutfit(); else if (b.id === 'c-set') wardrobeSettings(); else if (b.id === 'c-sum') editSummary(); else if (b.id === 'c-wash') washAll(); else if (b.id === 'c-sumai') runSummary();
 });
 function wearClothes(ids) {
   const done = []; let full = 0;
   snap();
   for (const id of ids) {
     const c = S.clothes.find(x => x.id === id); if (!c || c.dirty) continue;
-    c.wears += 1; c.worn += 1;
+    c.wears += 1; c.worn += 1; c.lw = Date.now();
     const lim = wearLim(c); if (lim && c.wears >= lim) { c.dirty = true; full++; }
     done.push(c);
   }
@@ -4180,6 +4232,691 @@ function editSummary() {
     $('#sm-save', root).onclick = () => { S.wd.sum = $('#sm-txt', root).value.trim().slice(0, 2000); S.wd.sumAt = Date.now(); commit(); closeSheet(); toast('Summary saved'); };
   });
 }
+
+/* ---------- the request engine ----------
+   Every request starts with a tap, and only one runs at a time. An answer counts as finished at *** (NovelAI stops there,
+   or the app finds it). Until then it stays hidden: if it gets cut off, a Continue button asks for the next part, and
+   that's a new tap. Everything that's sent and comes back goes into the debug log. */
+const AI = {busy: false};
+const FEAT = {chat: 'Chat', chatnotes: 'Notes after a chat', tidy: 'Scratch pad tidy-up', wheels: 'Weekly wheels', outfit: 'Outfit', summary: 'Wardrobe summary', missions: 'Mission ideas', treats: 'Treat ideas'};
+const clip = (t, n) => t.length > n ? t.slice(0, n) + `\n… (${t.length - n} more characters)` : t;
+function aiErr(status, json) {
+  const m = json && (json.message || (json.error && (json.error.message || json.error))) || '';
+  if (status === 401) return 'NovelAI didn’t accept the token. Check it on the Profile page.';
+  if (status === 403) return 'Your NovelAI plan doesn’t allow this model. Pick another one on the Profile page.';
+  if (status === 429) return 'NovelAI is busy right now. Wait a moment, then try again.';
+  if (status === 400) return `NovelAI didn’t accept the request${m ? `: ${String(m).slice(0, 160)}` : '.'}`;
+  return `NovelAI had a problem (${status}). Try again in a moment.`;
+}
+// One part of an answer: job.prompt plus what's come back so far. Returns false if it went wrong (job.err says what).
+async function aiPart(job) {
+  if (AI.busy) { job.err = 'Another answer is still on its way.'; job.state = 'error'; aiPaint(job); return false; }
+  job.setup = false;
+  if (!NAI.tok) { job.err = 'Add your NovelAI token on the Profile page first.'; job.setup = true; job.state = 'error'; aiPaint(job); return false; }
+  AI.busy = true; job.err = ''; job.state = 'busy'; aiPaint(job); syncBusy();
+  const prompt = job.prompt + job.text, first = !job.parts.length;
+  const body = {model: S.ai.model || 'xialong-v1', prompt, max_tokens: job.max || S.ai.len, temperature: job.temp != null ? job.temp : 0.8, stop: job.stop || ['***']};
+  const t0 = performance.now(), ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 120000);
+  let res = null, json = null;
+  try {
+    res = await fetch(NAI_API + '/completions', {method: 'POST', headers: {Authorization: 'Bearer ' + NAI.tok, 'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: ctl.signal});
+    try { json = await res.json(); } catch (e) { json = null; }
+  } catch (e) {
+    job.err = navigator.onLine === false ? 'You’re offline right now.' : e.name === 'AbortError' ? 'NovelAI didn’t answer within 2 minutes.' : 'The browser couldn’t reach NovelAI.';
+  }
+  clearTimeout(to); AI.busy = false; syncBusy();
+  const ms = Math.round(performance.now() - t0);
+  if (!job.err && !res.ok) job.err = aiErr(res.status, json);
+  const ch = !job.err && json && Array.isArray(json.choices) ? json.choices[0] : null;
+  if (!job.err && (!ch || typeof ch.text !== 'string')) job.err = 'NovelAI sent an answer the app couldn’t read.';
+  if (job.err) {
+    job.state = 'error';
+    dbgAdd({kind: FEAT[job.feat] || job.feat, ok: false, ms, note: job.err, prompt: first ? clip(prompt, 12000) : ''});
+    aiPaint(job); return false;
+  }
+  const piece = ch.text, fin = String(ch.finish_reason || ''), tok = json.usage && json.usage.completion_tokens;
+  job.text += piece; job.parts.push({ms, fin, tok});
+  const star = job.text.indexOf('***');
+  if (star >= 0) { job.text = job.text.slice(0, star); job.state = 'done'; }
+  else if (/^(stop|eos|stop_sequence|end_turn)$/.test(fin)) job.state = job.onStop ? job.onStop(job) : 'done';
+  else if (/^(length|max_tokens)$/.test(fin)) job.state = 'cut';
+  else job.state = 'unsure';
+  dbgAdd({kind: FEAT[job.feat] || job.feat, ok: true, ms, note: `Part ${job.parts.length}: ${tok != null ? tok + ' tokens, ' : ''}stopped by ${fin || 'nothing reported'}.`, prompt: first ? clip(prompt, 12000) : '', answer: clip(piece, 6000)});
+  if (job.state === 'done' && job.onDone) job.onDone(job);
+  aiPaint(job);
+  return true;
+}
+const aiPaint = job => { if (job.paint) job.paint(job); };
+// While a request runs, buttons that would start another one wait.
+function syncBusy() { $$('[data-ai]').forEach(b => { b.disabled = AI.busy; }); }
+const aiName = () => esc(S.ai.name);
+const dotsHtml = '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+// A sheet that runs one AI request: a waiting state, Continue when it's cut off, then the feature's own result (job.view).
+function aiSheet(job) {
+  Object.assign(job, {parts: [], text: '', state: 'busy', err: ''});
+  openSheet(`<div class="grab"></div><h2 class="sh-t">${esc(job.title)}</h2><div id="aj"></div>`, root => {
+    job.root = root; job.paint = paintJob; paintJob(job);
+    root.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || job.root !== root) return;
+      if (b.hasAttribute('data-close')) return closeSheet();   // these buttons arrive with the answer, after the sheet opened
+      if (b.id === 'aj-retry' || b.id === 'aj-cont') aiPart(job);
+      else if (b.id === 'aj-show') { job.state = 'done'; if (job.onDone) job.onDone(job); paintJob(job); }
+      else if (b.id === 'aj-prof') { closeSheet(); go('profile'); }
+      else if (job.click) job.click(job, b, root);
+    });
+  });
+  aiPart(job);
+}
+function paintJob(job) {
+  const el = job.root && $('#aj', job.root); if (!el || !el.isConnected) return;
+  const st = job.state;
+  if (st === 'busy') el.innerHTML = `<div class="aiwait" role="status">${dotsHtml}<p>${esc(job.busyText || `${S.ai.name} is thinking…`)}</p><p class="hint">${job.parts.length ? `Part ${job.parts.length + 1}` : 'This can take up to a minute.'}</p></div>`;
+  else if (st === 'error') el.innerHTML = `<p class="status">${esc(job.err)}</p><div class="sh-actions">${job.setup ? '<button class="btn ghost" type="button" id="aj-prof">Open Profile</button>' : (job.errExtra || '<button class="btn ghost" type="button" data-close>Close</button>')}${job.setup ? '' : '<button class="btn" type="button" id="aj-retry" data-ai>Try again</button>'}</div>`;
+  else if (st === 'cut' || st === 'unsure') el.innerHTML = `<p class="status">${st === 'cut' ? `${aiName()}’s answer isn’t finished yet.` : `The app can’t tell whether ${aiName()} has finished.`} Tap Continue for the rest.</p><div class="sh-actions">${st === 'unsure' ? '<button class="btn ghost" type="button" id="aj-show">Show it anyway</button>' : '<button class="btn ghost" type="button" data-close>Close</button>'}<button class="btn" type="button" id="aj-cont" data-ai>Continue</button></div>`;
+  else job.view(job, el);
+  syncBusy();
+}
+
+/* ---------- the scratch pad ----------
+   Notes the AIs leave for each other: what they decided and why. Each is "date, feature: note". The AIs get it in
+   every prompt; you see it in editor mode, where you can fix it or go back to an earlier version. */
+const fDay = t => new Date(t).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'});
+const padBlock = () => S.pad.lines.length ? S.pad.lines.map(l => '- ' + l).join('\n') : '(empty)';
+// The "- " lines under NOTES in an answer.
+function notesOf(text, max) {
+  const m = /(^|\n)[ \t]*NOTES[ \t]*:?[ \t]*(\n|$)/.exec(text); if (!m) return [];
+  return text.slice(m.index + m[0].length).split('\n').map(l => l.trim()).filter(l => /^[-•*]\s*\S/.test(l))
+    .map(l => l.replace(/^[-•*]\s*/, '').slice(0, 300)).slice(0, max);
+}
+function padAdd(feat, lines) { const d = fDay(Date.now()); for (const x of lines) S.pad.lines.push(`${d}, ${feat}: ${x}`.slice(0, 300)); S.pad.lines = S.pad.lines.slice(-60); }
+function padSet(lines, why) {
+  S.pad.vers.unshift({t: Date.now(), why, lines: S.pad.lines.slice()}); S.pad.vers = S.pad.vers.slice(0, 10);
+  S.pad.lines = lines.map(l => String(l).trim().slice(0, 300)).filter(Boolean).slice(0, 40);
+  dbgAdd({kind: 'Scratch pad', ok: true, note: `${why}: ${S.pad.vers[0].lines.length} lines before, ${S.pad.lines.length} now.`, answer: S.pad.lines.join('\n')});
+}
+const PAD_FULL = 30;
+function tidyPad() {
+  aiSheet({feat: 'tidy', title: 'Tidying the notes', temp: 0.5,
+    prompt: sharedStart() + `\n\n=== TASK: TIDY THE SCRATCH PAD ===\nThe scratch pad above is full. Rewrite it for the next AI.\n- Keep what still matters: decisions and the reasons for them, wishes, plans and facts.\n- Merge lines that say the same thing, and drop what's outdated.\n- At most 20 lines, one short line each. Keep each line's date and where it came from, like "17 Dec, chat:".\n- No tags.\n- Write the whole new scratch pad under NOTES, then write *** and stop.\n\nNOTES\n-`,
+    onDone: job => { const l = notesOf('NOTES\n-' + job.text, 20); if (l.length) { job.n0 = S.pad.lines.length; padSet(l, 'Tidied up'); commit(); } else job.empty = true; },
+    view: (job, el) => { el.innerHTML = job.empty ? `<p class="status">${aiName()} didn’t write any notes, so the scratch pad stays as it was.</p><div class="sh-actions"><button class="btn" type="button" data-close>Close</button></div>`
+      : `<p class="status">Done: the notes went from ${job.n0} lines to ${S.pad.lines.length}.${UI.editor ? ' You can read them under Scratch pad on the Profile page.' : ''}</p><div class="sh-actions"><button class="btn" type="button" data-close>Close</button></div>`; }});
+}
+function openPad() {
+  if (!UI.editor) return toast('The notes open in editor mode');
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Scratch pad</h2>
+  <p class="hint">What the AIs noted for each other, one note per line. Fix a wrong note here, or go back to an earlier version. Every AI reads this, but only as background: the rules win.</p>
+  <div class="f"><textarea class="in mono" id="pad-txt" rows="12">${esc(S.pad.lines.join('\n'))}</textarea></div>
+  ${S.pad.vers.length ? `<h3 class="sub-h">Earlier versions</h3><div class="panel">${S.pad.vers.map((v, i) => `<div class="setrow"><span><b>${esc(v.why || 'Changed')}</b><small class="hint">${esc(when(v.t))}, ${v.lines.length} line${v.lines.length === 1 ? '' : 's'}</small></span><button class="btn sm ghost" type="button" data-padv="${i}">Go back</button></div>`).join('')}</div>` : ''}
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="pad-save">Save</button></div>`, root => {
+    $('#pad-save', root).onclick = () => { padSet($('#pad-txt', root).value.split('\n'), 'Edited by hand'); commit(); closeSheet(); toast('Notes saved'); };
+    root.addEventListener('click', e => { const b = e.target.closest('[data-padv]'); if (!b) return; const v = S.pad.vers[+b.dataset.padv]; if (!v) return; padSet(v.lines, 'Went back to an earlier version'); commit(); closeSheet(); toast('Earlier notes are back'); });
+  });
+}
+
+/* ---------- chat ----------
+   Talk only: it can't change points or anything else. Each message is one request; the next one waits for the answer.
+   Chats stay on this phone (the newest ones, as many as the setting says); only the scratch pad carries over. */
+let CHATS = devGet(LS_CHAT, []);
+const saveChats = () => { CHATS = CHATS.slice(0, S.ai.hist.chats); devSet(LS_CHAT, CHATS); };
+const curChat = () => CHATS.find(c => !c.end) || null;
+let CJ = null;   // the reply on its way (or cut off, or failed) in the current chat
+const meName = () => S.prof.name || 'Me';
+function prn(p) { const r = PRON[(p.call || '').trim().toLowerCase()]; return r ? {he: r[0], him: r[1], his: r[2]} : {he: p.name || 'they', him: p.name || 'them', his: p.name ? p.name + '’s' : 'their'}; }
+const CHAT_BUDGET = 24000;   // characters of conversation in one prompt; older messages drop out of the prompt (not off the screen)
+function chatPrompt(c) {
+  const a = S.ai, me = meName(), r = prn(S.prof);
+  const head = sharedStart() + `\n\n=== TASK: CHAT ===\nYou are ${a.name}, the coach inside ${me}'s Petal Points app, and ${r.he} is chatting with you.\n- Talk the way your personality above says. Keep replies short: 2 to 4 sentences.\n- Use what you know from above: ${r.his} goals, missions, treats, wardrobe and the scratch pad.\n- You can't change points, missions, treats or wheels. If ${r.he} wants a change, tell ${r.him} where to make it in the app.\n- Never suggest anything on ${r.his} never-suggest list.\n- Write only ${a.name}'s next reply, then stop.\n\n=== CHAT ===\n`;
+  const lines = c.msgs.map(m => `${m.r === 'u' ? me : a.name}: ${m.x.replace(/\s*\n+\s*/g, ' ')}`);
+  let body = '', dropped = 0;
+  for (let i = lines.length - 1; i >= 0; i--) { if (body && body.length + lines[i].length > CHAT_BUDGET) { dropped = i + 1; break; } body = lines[i] + '\n' + body; }
+  return {prompt: head + body + `${a.name}:`, dropped};
+}
+function cleanReply(t) {
+  let x = t.replace(/^\s+/, '');
+  const nm = S.ai.name + ':'; if (x.startsWith(nm)) x = x.slice(nm.length);
+  const me = '\n' + meName() + ':', i = x.indexOf(me); if (i >= 0) x = x.slice(0, i);
+  return x.trim();
+}
+function chatAsk(c) {
+  const {prompt, dropped} = chatPrompt(c);
+  CJ = {feat: 'chat', prompt, text: '', parts: [], cid: c.id, dropped, stop: ['\n' + meName() + ':', '***'], max: Math.min(S.ai.len, 600),
+    paint: () => { if (tab === 'chat') renderChat(); },
+    onDone: j => { const x = cleanReply(j.text); const cc = CHATS.find(k => k.id === j.cid); if (cc) { cc.msgs.push({r: 'a', x: x || '…', t: Date.now()}); saveChats(); } CJ = null; }};
+  renderChat(); aiPart(CJ);
+}
+function chatSend() {
+  if (AI.busy || CJ) return;
+  const inp = $('#ch-in'), x = inp.value.trim(); if (!x) return inp.focus();
+  if (!NAI.tok) return toast('Add your NovelAI token on the Profile page first');
+  let c = curChat(); if (!c) { c = {id: uid(), t: Date.now(), msgs: [], end: false}; CHATS.unshift(c); }
+  c.msgs.push({r: 'u', x: x.slice(0, 2000), t: Date.now()}); inp.value = ''; saveChats();
+  chatAsk(c);
+}
+function renderChat() {
+  const c = curChat(), a = S.ai, msgs = c ? c.msgs : [];
+  $('#ch-title').textContent = `Chat with ${a.name}`;
+  $('#ch-sub').textContent = NAI.tok ? `Talk only: ${a.name} can’t change your points or lists, but tells you where to.` : 'Add your NovelAI token on the Profile page to start chatting.';
+  $('#ch-list').innerHTML = msgs.length ? msgs.map(m => `<div class="bub ${m.r}">${esc(m.x)}</div>`).join('')
+    : `<div class="empty" style="padding:24px 8px">${FLOWER}<h2>Say hi to ${esc(a.name)}</h2><p>Talk about your goals, your week or anything else. When you’re done, End chat lets ${esc(a.name)} keep notes for next time.</p></div>`;
+  let st = '';
+  if (CJ && CJ.state === 'busy') st = `<div class="chat"><div class="bub a" aria-label="${esc(a.name)} is writing">${dotsHtml}</div></div>`;
+  else if (CJ && (CJ.state === 'cut' || CJ.state === 'unsure')) st = `<p class="status">${esc(a.name)}’s reply isn’t finished yet.</p><div class="rowf" style="margin-top:8px"><button class="btn sm" type="button" id="ch-cont" data-ai>Continue</button><button class="btn sm ghost" type="button" id="ch-drop">Skip it</button></div>`;
+  else if (CJ && CJ.state === 'error') st = `<p class="status">${esc(CJ.err)}</p><div class="rowf" style="margin-top:8px"><button class="btn sm" type="button" id="ch-retry" data-ai>Try again</button><button class="btn sm ghost" type="button" id="ch-drop">Skip it</button></div>`;
+  const drop = c ? chatPrompt(c).dropped : 0;
+  if (drop && !CJ) st += `<p class="hint" style="margin-top:10px">This chat is getting long, so the oldest ${drop} message${drop === 1 ? ' no longer goes' : 's no longer go'} to ${esc(a.name)}. Ending the chat keeps what matters in the notes.</p>`;
+  $('#ch-state').innerHTML = st;
+  $('#ch-send').disabled = AI.busy || !!CJ;
+  $('#ch-end').hidden = !c || !c.msgs.length;
+  $('#ch-old').hidden = !CHATS.some(k => k.end);
+  syncBusy();
+}
+$('#v-chat').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'ch-send') chatSend();
+  else if ((b.id === 'ch-cont' || b.id === 'ch-retry') && CJ) aiPart(CJ);
+  else if (b.id === 'ch-drop') { CJ = null; renderChat(); }
+  else if (b.id === 'ch-end') chatEnd();
+  else if (b.id === 'ch-old') oldChats();
+});
+$('#ch-in').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); chatSend(); } });
+function chatEnd() {
+  const c = curChat(); if (!c || !c.msgs.length || AI.busy) return;
+  const me = meName(), a = S.ai, now = Date.now();
+  const talk = c.msgs.map(m => `${m.r === 'u' ? me : a.name}: ${m.x.replace(/\s*\n+\s*/g, ' ')}`).join('\n');
+  CJ = null;
+  aiSheet({feat: 'chatnotes', title: 'Ending the chat', busyText: 'Updating notes…', temp: 0.5,
+    prompt: sharedStart() + `\n\n=== TASK: UPDATE THE SCRATCH PAD ===\nA chat with ${me} just ended. Rewrite the scratch pad above for the next AI.\n- Keep what still matters, add what's new from the chat, and drop what's outdated.\n- Note what was decided and why, so the next AI can carry it on.\n- At most 20 lines, one short line each.\n- Start each line with its date and where it came from, like "${fDay(now)}, chat:".\n- Facts, wishes, plans and decisions only. No tags.\n- Write the whole new scratch pad under NOTES, then write *** and stop.\n\n=== THE CHAT THAT JUST ENDED (${new Date(now).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'})}) ===\n${clip(talk, CHAT_BUDGET)}\n\nNOTES\n-`,
+    errExtra: '<button class="btn ghost" type="button" id="aj-skip">End without notes</button>',
+    click: (job, b) => { if (b.id === 'aj-skip') { finish(); closeSheet(); toast('Chat ended'); } },
+    onDone: job => { const l = notesOf('NOTES\n-' + job.text, 20); if (l.length) padSet(l, 'After a chat'); finish(); },
+    view: (job, el) => { el.innerHTML = `<p class="status">Chat ended. ${aiName()} updated the notes for next time.</p><div class="sh-actions"><button class="btn" type="button" data-close>Done</button></div>`; }});
+  function finish() { const cc = CHATS.find(k => k.id === c.id); if (cc) { cc.end = true; cc.endAt = Date.now(); saveChats(); } commit(); }
+}
+function oldChats() {
+  const old = CHATS.filter(c => c.end);
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Earlier chats</h2><p class="hint">The newest ${S.ai.hist.chats} stay on this phone.</p>
+  <div class="panel" style="margin-top:12px">${old.map(c => `<div class="setrow"><span><b>${esc(when(c.t))}</b><small class="hint">${esc((c.msgs[0] ? c.msgs[0].x : '').slice(0, 80))}</small></span><button class="btn sm ghost" type="button" data-chat="${esc(c.id)}">Read</button></div>`).join('')}</div>
+  <div class="sh-actions"><button class="btn" type="button" data-close>Done</button></div>`, root => {
+    root.addEventListener('click', e => { const b = e.target.closest('[data-chat]'); if (!b) return; const c = CHATS.find(k => k.id === b.dataset.chat); if (!c) return;
+      openSheet(`<div class="grab"></div><h2 class="sh-t">${esc(when(c.t))}</h2><div class="chat" style="margin-top:12px">${c.msgs.map(m => `<div class="bub ${m.r}">${esc(m.x)}</div>`).join('')}</div><div class="sh-actions"><button class="btn" type="button" data-close>Done</button></div>`); });
+  });
+}
+
+/* ---------- weekly wheels by the AI ----------
+   The AI designs a reward and a penalty wheel for the week from your profile, your week and how last week went. Every
+   number it writes is pulled inside the AI limits. Taking them updates the two AI wheels in the Wheels tab. */
+const nfx = n => nfh.format(n);
+const longDay = t => new Date(t).toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+function weekFacts(now) {
+  const ws = periodStart('week', now), lw = addDays(ws, -7), ents = [];
+  for (const k of new Set([monthKey(lw), monthKey(ws - 1)])) for (const e of (L[k] ? L[k].e : [])) if (e.t >= lw && e.t < ws) ents.push(e);
+  const earned = ents.filter(e => e.p > 0 && !['adjust', 'exchange'].includes(e.k)).reduce((a, e) => a + e.p, 0);
+  const lost = ents.filter(e => e.p < 0 && !['redeem', 'exchange', 'adjust', 'expense'].includes(e.k)).reduce((a, e) => a + e.p, 0);
+  const count = list => { const c = {}; for (const e of list) c[e.n] = (c[e.n] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1]); };
+  const missed = count(ents.filter(e => ['fail', 'late'].includes(e.k))), done = count(ents.filter(e => e.k === 'done'));
+  return {ws, earned, lost, missed: missed.map(([n, c]) => `${n} (${c}x)`).join(', ') || 'nothing', most: done.length ? `${done[0][0]} (${done[0][1]}x)` : 'nothing yet'};
+}
+function wheelsPrompt(note, now) {
+  const p = S.prof, r = prn(p), nm = p.name || r.him, Lm = S.ai.lim, f = (k, a = '', b = '') => `${a}${nfx(Lm[k][0])}${b} to ${a}${nfx(Lm[k][1])}${b}`;
+  const timed = S.rewards.filter(t => t.tm), wk = weekFacts(now), last = S.aiw[0];
+  const task = `=== TASK: WEEKLY WHEELS ===
+Design two wheels for ${nm}'s week. The app spins them; you only design them.
+- Reward wheel: a bonus spin ${r.he} can win by finishing missions.
+- Penalty wheel: when ${r.he} misses a mission, it can replace the normal penalty.
+
+RULES
+- For each wheel, write one "Idea:" line, then one slice per line, using only the tags below, exactly as written.
+- Every slice gets a weight from 1 to 10: 10 comes up often, 1 is rare.
+- How many slices, how generous the reward wheel is and how often the penalty wheel bites is up to you. Explain your choice in the Idea line.
+- Fit the slices to ${r.his} goals, ${r.his} week, ${r.his} missions and how last week went.
+- Don't reuse last week's slices.
+- Nothing from ${r.his} "Never suggest" list, not even as a rare slice.
+- Reward tasks are small and fun.
+- Penalty tasks are tough on purpose: hard chores, extra workouts, long study sessions. A busy or holiday week can make them shorter, never nicer: each one is something ${r.he}'d rather not do. The tougher the task, the more it pays when done: done +0 just cancels the penalty, a really hard task gives points on top.
+- Every task stays safe: no pain, no skipping meals or sleep, nothing dangerous.
+- The penalty wheel always has at least one [PENALTY] slice of 1x or more.
+- After the penalty wheel, write *** and stop.
+
+REWARD WHEEL: ${f('slices')} slices
+[POINTS: +N | weight W] from ${f('pts', '+')}
+[REWARD: emoji name | worth N € | weight W] something ${r.he} can buy, from ${f('eur', '', ' €')}
+${timed.length ? `[TIME: emoji treat | N min | weight W] extra time for one of ${r.his} treats with a timer, named as in TREATS, from ${f('time', '', ' min')}\n` : ''}[TASK: emoji what to do | N h | done +N | weight W] ${f('th', '', ' h')}, done ${f('rtask', '+')}
+
+PENALTY WHEEL: ${f('slices')} slices
+[PENALTY: Nx | weight W] ${f('mul', '', 'x')} the normal penalty${Lm.mul[0] === 0 ? ', 0x means off the hook' : ''}
+[TASK: emoji what to do | N h | done +N | missed Nx | weight W] ${f('th', '', ' h')}, done ${f('ptask', '+')}, missed ${f('miss', '', 'x')}
+[BAN: N h | weight W] no treats at all for ${f('ban', '', ' h')}`;
+  const ex = `=== EXAMPLE ===
+WEEK
+Starts: Monday, 7 December 2026
+Note: busy at work on Wednesday and Thursday
+Last week: earned +640, lost -90
+Missed: Reading (2x), Stretching (1x)
+Done most: Workout (3x)
+Last week's slices: Pizza night, Read 20 pages, Clean the fridge
+Last week's ideas: Reward: lots of small points to keep the momentum. Penalty: mostly multipliers, plus one long fridge clean.
+
+REWARD WHEEL
+Idea: Reading slipped last week, so two slices nudge back to it; the rest stays cozy and light for a busy week.
+[POINTS: +20 | weight 6]
+[POINTS: +60 | weight 3]
+[TASK: 📚 Read one chapter | 24 h | done +50 | weight 3]
+[REWARD: 🧋 Bubble tea | worth 6 € | weight 2]
+${timed.length ? `[TIME: ${timed[0].emoji} ${timed[0].name} | 30 min | weight 3]\n` : ''}[TASK: 🧘 10 minutes of stretching | 24 h | done +30 | weight 2]
+[POINTS: +150 | weight 1]
+
+PENALTY WHEEL
+Idea: Mild odds because of the busy days, but the tasks are real work: the deep-clean only cancels the penalty, the squats pay if they get done.
+[PENALTY: 0x | weight 2]
+[PENALTY: 1x | weight 6]
+[TASK: 🧽 Deep-clean the whole bathroom | 4 h | done +0 | missed 2x | weight 4]
+[TASK: 🏋️ 100 squats, any number of sets | 6 h | done +40 | missed 3x | weight 2]
+[BAN: 6 h | weight 3]
+[PENALTY: 2x | weight 2]
+***`;
+  const week = `=== THIS WEEK ===
+WEEK
+Starts: ${longDay(wk.ws)}
+Note: ${String(note || '').trim().replace(/\s*\n+\s*/g, '; ') || 'nothing special'}
+Last week: earned +${wk.earned}, lost ${wk.lost}
+Missed: ${wk.missed}
+Done most: ${wk.most}
+Last week's slices: ${last && (last.names.r.length || last.names.p.length) ? [...last.names.r, ...last.names.p].join(', ') : 'none yet, these are the first AI wheels'}
+Last week's ideas: ${last ? `Reward: ${last.ideas.r} Penalty: ${last.ideas.p}` : 'none yet'}
+
+REWARD WHEEL
+Idea:`;
+  return sharedStart() + '\n\n' + task + '\n\n' + ex + '\n\n' + week;
+}
+const tagNum = x => { const n = parseFloat(String(x || '').replace(',', '.').replace(/[^\d.\-]/g, '')); return Number.isFinite(n) ? n : NaN; };
+const clampL = (k, v) => Math.min(S.ai.lim[k][1], Math.max(S.ai.lim[k][0], v));
+function emoSplit(x) { const parts = String(x || '').trim().split(/\s+/); return parts.length > 1 && !/[\p{L}\p{N}]/u.test(parts[0]) ? {emoji: parts[0].slice(0, 8), text: parts.slice(1).join(' ').slice(0, 80)} : {emoji: '', text: String(x || '').trim().slice(0, 80)}; }
+const findTreat = name => { const n = emoSplit(name).text.toLowerCase(); return S.rewards.find(t => t.tm && t.name.toLowerCase() === n) || S.rewards.find(t => t.tm && n && (t.name.toLowerCase().includes(n) || n.includes(t.name.toLowerCase()))) || null; };
+// One [TAG: a | b | c] line into a slice, inside the limits. Returns {s} or {why} for lines it can't use.
+function tagSlice(tag, f, kind) {
+  const wf = f.find(x => /^weight\b/i.test(x)), w = Math.min(10, Math.max(1, Math.round(tagNum(wf)) || 5));
+  const fx = f.filter(x => !/^weight\b/i.test(x)), n = i => tagNum(fx[i]);
+  if (kind === 'reward' && tag === 'POINTS' && n(0) > 0) return {s: {type: 'pts', w, amt: Math.round(clampL('pts', n(0)))}};
+  if (kind === 'reward' && tag === 'REWARD' && fx[0]) { const e = emoSplit(fx[0]); return {s: {type: 'reward', w, emoji: e.emoji, text: e.text, eur: Math.round(clampL('eur', n(1) || 0) * 100)}}; }
+  if (kind === 'reward' && tag === 'TIME') { const t = findTreat(fx[0]); return t ? {s: {type: 'time', w, tid: t.id, min: Math.round(clampL('time', n(1) || 30))}} : {why: 'no treat with a timer by that name'}; }
+  if (tag === 'TASK' && fx[0]) {
+    const e = emoSplit(fx[0]), v = {type: 'task', w, emoji: e.emoji, text: e.text, h: Math.round(clampL('th', n(1) || 24)), pts: Math.round(clampL(kind === 'reward' ? 'rtask' : 'ptask', n(2) || 0))};
+    if (kind === 'penalty') v.mul = clampL('miss', n(3) || 1);
+    return {s: v};
+  }
+  if (kind === 'penalty' && tag === 'PENALTY' && !isNaN(n(0))) return {s: {type: 'pts', w, pm: 'mul', mul: clampL('mul', n(0))}};
+  if (kind === 'penalty' && tag === 'BAN') return {s: {type: 'ban', w, h: Math.round(clampL('ban', n(0) || 2))}};
+  return {why: `not a ${kind} wheel tag`};
+}
+function parseWheels(text) {
+  const full = 'REWARD WHEEL\nIdea:' + text, i = full.search(/\n[ \t]*PENALTY WHEEL/);
+  const parts = {r: i >= 0 ? full.slice(0, i) : full, p: i >= 0 ? full.slice(i) : ''}, out = {};
+  for (const [k, kind] of [['r', 'reward'], ['p', 'penalty']]) {
+    const m = /Idea:[ \t]*(.+)/.exec(parts[k]), o = out[k] = {idea: m ? m[1].trim().slice(0, 300) : '', slices: [], skip: []};
+    for (const t of parts[k].matchAll(/\[([A-Za-z]+):\s*([^\]\n]*)\]/g)) {
+      const v = tagSlice(t[1].toUpperCase(), t[2].split('|').map(x => x.trim()), kind);
+      if (v.s && o.slices.length < S.ai.lim.slices[1]) o.slices.push(normSlice(v.s, kind)); else o.skip.push(t[0] + (v.why ? ` (${v.why})` : ' (one slice too many)'));
+    }
+  }
+  return out;
+}
+const sliceName = v => v.type === 'time' ? (treatById(v.tid) ? `${tdur(v.min * MIN)} of ${treatById(v.tid).name}` : '') : v.text;
+function askWheels(q) {
+  openSheet(`<div class="grab"></div><h2 class="sh-t">This week’s AI wheels</h2>
+  <p class="hint">${aiName()} designs a reward and a penalty wheel for your week. Nothing changes until you take them.</p>
+  <div class="f"><label for="aw-note">${esc(q || POP_Q.wheels)}</label><textarea class="in" id="aw-note" rows="3" maxlength="300" placeholder="e.g. Christmas week, off work from Thursday"></textarea></div>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Not now</button><button class="btn" type="button" id="aw-go" data-ai>Design my wheels</button></div>`, root => {
+    $('#aw-go', root).onclick = () => runWheels($('#aw-note', root).value.trim());
+    syncBusy();
+  });
+}
+function runWheels(note) {
+  aiSheet({feat: 'wheels', title: 'This week’s AI wheels', note, prompt: wheelsPrompt(note, Date.now()),
+    onDone: job => { job.res = parseWheels(job.text); },
+    view: (job, el) => {
+      const res = job.res, ok = res.r.slices.length && res.p.slices.length, bite = res.p.slices.some(v => v.type === 'pts' && v.pm === 'mul' && v.mul >= 1);
+      const few = res.r.slices.length < S.ai.lim.slices[0] || res.p.slices.length < S.ai.lim.slices[0];
+      const linked = S.missions.some(m => (m.rw && m.rw === S.aiwid.r) || (m.pw && m.pw === S.aiwid.p));
+      const one = (k, kind, title) => { const o = res[k], w = normWheel({kind, slices: o.slices}), W = wTotal(w) || 1;
+        return `<h3 class="sub-h">${title}</h3>${o.idea ? `<p class="aiidea">${esc(o.idea)}</p>` : ''}${o.slices.length ? `<div class="wheelbox" style="width:min(180px,48vw);margin:10px auto">${wheelSvg(w)}</div>
+        <div class="panel">${o.slices.map(v => `<div class="setrow"><span>${esc(sliceText(v, kind))}</span><b>${pctTxt(v.w / W * 100)}</b></div>`).join('')}</div><p class="pen">${esc(wheelAvgText(w))}</p>` : '<p class="status">No usable slices.</p>'}
+        ${o.skip.length ? `<p class="hint">Left out: ${esc(o.skip.join('; '))}</p>` : ''}`; };
+      el.innerHTML = one('r', 'reward', 'Reward wheel') + one('p', 'penalty', 'Penalty wheel')
+        + (ok && !bite ? '<p class="hint stwarn">The penalty wheel has no penalty slice of 1x or more.</p>' : '') + (ok && few ? `<p class="hint stwarn">A wheel has fewer than ${S.ai.lim.slices[0]} slices.</p>` : '')
+        + (ok ? `<label class="rowf" style="margin-top:14px"><input type="checkbox" id="aw-link"${linked ? '' : ' checked'}><span>Also use them for missions that have no wheels yet</span></label>` : '')
+        + `<div class="sh-actions" style="flex-wrap:wrap"><button class="btn ghost" type="button" id="aw-keep">Keep last week’s</button><button class="btn ghost" type="button" id="aw-again" data-ai>Ask again</button>${ok ? '<button class="btn" type="button" id="aw-take">Take these wheels</button>' : ''}</div>`;
+    },
+    click: (job, b, root) => {
+      if (b.id === 'aw-take') { takeWheels(job.res, job.note, !!($('#aw-link', root) || {}).checked); closeSheet(); toast('This week’s AI wheels are on'); }
+      else if (b.id === 'aw-again') runWheels(job.note);
+      else if (b.id === 'aw-keep') { closeSheet(); toast('Last week’s wheels stay'); }
+    }});
+}
+function takeWheels(res, note, link) {
+  const now = Date.now();
+  for (const [k, kind, nm, emo] of [['r', 'reward', 'AI reward wheel', '🌸'], ['p', 'penalty', 'AI penalty wheel', '😈']]) {
+    let w = wheelById(S.aiwid[k]);
+    if (!w || w.kind !== kind) { w = normWheel({name: nm, emoji: emo, kind, cost: kind === 'reward' ? 50 : 0, lim: {t: 'per', n: 1, per: 'day'}}); w.ai = true; S.wheels.push(w); S.aiwid[k] = w.id; }
+    w.slices = res[k].slices.map(v => normSlice(Object.assign({}, v, {id: uid()}), kind));
+  }
+  if (link) for (const m of S.missions) { if (!m.rw && m.mode !== 'must') m.rw = S.aiwid.r; if (!m.pw && (m.mode === 'must' || m.fail)) m.pw = S.aiwid.p; }
+  S.aiw.unshift({wk: periodStart('week', now), at: now, note: note || '', ideas: {r: res.r.idea, p: res.p.idea}, names: {r: res.r.slices.map(sliceName).filter(Boolean), p: res.p.slices.map(sliceName).filter(Boolean)}});
+  S.aiw = S.aiw.slice(0, S.ai.hist.wheels);
+  commit();
+}
+$('#w-ai').addEventListener('click', () => askWheels());
+
+/* ---------- pop-up events ----------
+   Each one comes up at its time and stays until it would come up again, then the new one replaces it. The app can't
+   pop up while it's closed, so it shows the next time you open it. Nothing is sent until you tap. */
+const popAI = k => POP_AI.find(a => a[0] === k) || POP_AI[0];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// The latest time this event came up: {key, at}, or null if it hasn't yet.
+function popOcc(ev, now) {
+  const w = ev.when;
+  if (w.t === 'week') { const k = periodStart('week', now); return {key: `${ev.id}:${k}`, at: k}; }
+  if (w.t === 'time') {
+    for (let i = 0; i < 8; i++) { const day = addDays(dayStart(now), -i), t = at(day, w.at); if (w.days.includes(new Date(day).getDay()) && t <= now) return {key: `${ev.id}:${ymd(day)}`, at: t}; }
+    return null;
+  }
+  let best = null;
+  for (const m of S.missions) {
+    if (m.mode !== 'sched' || m.paused || hiddenM(m) || (w.mid && m.id !== w.mid)) continue;
+    const st = prevStart(m, now + w.min * MIN); if (st != null && (!best || st > best.st)) best = {st, m};
+  }
+  return best ? {key: `${ev.id}:${best.m.id}:${best.st}`, at: best.st - w.min * MIN, m: best.m} : null;
+}
+const popsDone = () => (UI.popDone = UI.popDone || {});
+function popsDue(now) { return S.pops.filter(ev => ev.on).map(ev => ({ev, o: popOcc(ev, now)})).filter(x => x.o && popsDone()[x.ev.id] !== x.o.key); }
+function popWhenText(ev) {
+  const w = ev.when;
+  if (w.t === 'week') return 'When a new week starts';
+  if (w.t === 'time') return `${w.days.length === 7 ? 'Every day' : w.days.length ? w.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(d => DAYS[d]).join(', ') : 'No days picked'} at ${w.at}`;
+  const m = w.mid ? mById(w.mid) : null;
+  return `${w.min} min before ${m ? m.name : 'any scheduled mission'}`;
+}
+function renderPops(now) {
+  const due = popsDue(now), full = S.pad.lines.length >= PAD_FULL && (UI.padLater || 0) < now;
+  $('#pops').innerHTML = due.map(({ev, o}) => { const a = popAI(ev.ai); return `<div class="popcard"><span class="emo">${a[2]}</span><div style="flex:1;min-width:0"><b>${esc(a[1])}${o.m ? `: ${esc(o.m.name)}` : ''}</b><p>${esc(ev.q || POP_Q[ev.ai])}</p><div class="rowf"><button class="btn sm" type="button" data-pop="${esc(ev.id)}">Ask ${aiName()}</button><button class="btn sm ghost" type="button" data-popx="${esc(ev.id)}">Not now</button></div></div></div>`; }).join('')
+    + (full ? `<div class="popcard"><span class="emo">🗒️</span><div style="flex:1"><b>The notes are full</b><p>${aiName()} can tidy them down to 20 lines, so there’s room for new ones.</p><div class="rowf"><button class="btn sm" type="button" id="pad-tidy" data-ai>Tidy up</button><button class="btn sm ghost" type="button" id="pad-later">Not now</button></div></div></div>` : '');
+}
+$('#pops').addEventListener('click', e => {
+  const now = Date.now(), b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'pad-tidy') return tidyPad();
+  if (b.id === 'pad-later') { UI.padLater = now + DAY; saveUI(); return render(); }
+  const id = b.dataset.pop || b.dataset.popx, ev = S.pops.find(x => x.id === id); if (!ev) return;
+  const o = popOcc(ev, now); if (o) { popsDone()[ev.id] = o.key; saveUI(); }
+  render();
+  if (b.dataset.pop) popAsk(ev);
+});
+function popAsk(ev) {
+  const q = ev.q || POP_Q[ev.ai];
+  if (ev.ai === 'wheels') askWheels(q); else if (ev.ai === 'outfit') askOutfit(q); else if (ev.ai === 'missions') askIdeas('missions', q);
+  else if (ev.ai === 'treats') askIdeas('treats', q); else if (ev.ai === 'summary') runSummary(); else go('chat');
+}
+function popsHtml() {
+  return `<div class="pcard"><h2>Pop-up events<button class="btn sm ghost" type="button" id="p-popadd">${ic('plus')} Add</button></h2>
+    <p class="hint" style="margin:4px 0 6px">Each one comes up at its time with a question for your AI. Nothing is sent until you tap.</p>
+    ${S.pops.length ? S.pops.map(ev => { const a = popAI(ev.ai); return `<div class="setrow"><span><b>${a[2]} ${esc(a[1])}${ev.on ? '' : ' (off)'}</b><small class="hint">${esc(popWhenText(ev))}. “${esc(ev.q || POP_Q[ev.ai])}”</small></span><button class="btn sm ghost" type="button" data-popedit="${esc(ev.id)}">Edit</button></div>`; }).join('') : '<p class="emptyline">No pop-up events yet.</p>'}</div>`;
+}
+function editPop(id) {
+  const src = id ? S.pops.find(x => x.id === id) : null, F = JSON.parse(JSON.stringify(src || normPop({ai: 'outfit', when: {t: 'time', at: '07:30', days: [1, 2, 3, 4, 5]}})));
+  const sched = S.missions.filter(m => m.mode === 'sched' && !hiddenM(m));
+  openSheet(`<div class="grab"></div><h2 class="sh-t">${src ? 'Edit pop-up event' : 'New pop-up event'}</h2>
+  <div class="f"><label for="pe-ai">Which AI</label><select class="in" id="pe-ai">${optsHtml(POP_AI.map(a => [a[0], `${a[2]} ${a[1]}`]), F.ai)}</select></div>
+  <div class="f"><span class="lab">When</span>${segHtml('pe-t', [['time', 'At a time'], ['before', 'Before a mission'], ['week', 'New week']], F.when.t)}</div>
+  <div id="pe-g-time"><div class="f"><label for="pe-at">Time</label><input class="in" id="pe-at" type="time" value="${esc(F.when.at)}" style="max-width:160px"></div>
+    <div class="f"><span class="lab">Days</span><div class="chips tchips">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="chip" type="button" data-day="${d}" aria-pressed="${F.when.days.includes(d)}">${DAYS[d]}</button>`).join('')}</div></div></div>
+  <div id="pe-g-before"><div class="f"><div class="rowf"><input class="in" id="pe-min" type="number" inputmode="numeric" min="1" max="720" value="${F.when.min}" style="flex:0 0 96px"><span class="hint">minutes before</span></div>
+    <select class="in" id="pe-mid" style="margin-top:8px">${optsHtml([['', 'Any scheduled mission'], ...sched.map(m => [m.id, `${m.emoji} ${m.name}`])], F.when.mid)}</select>${sched.length ? '' : '<p class="hint stwarn">You have no scheduled missions yet.</p>'}</div></div>
+  <div class="f"><label for="pe-q">The question it asks</label><input class="in" id="pe-q" maxlength="200" value="${esc(F.q)}" placeholder="${esc(POP_Q[F.ai])}"></div>
+  <label class="rowf" style="margin-top:6px"><input type="checkbox" id="pe-on"${F.on ? ' checked' : ''}><span>On</span></label>
+  <p class="err" id="pe-err" role="alert"></p>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="pe-save">Save</button></div>
+  ${src ? `<button class="btn line wide dtext" type="button" id="pe-del" style="margin-top:10px">${ic('trash')} Delete</button>` : ''}`, root => {
+    const vis = () => { const t = segVal(root, 'pe-t'); $('#pe-g-time', root).hidden = t !== 'time'; $('#pe-g-before', root).hidden = t !== 'before'; };
+    bindSegs(root, vis); vis();
+    $('#pe-ai', root).onchange = e => { $('#pe-q', root).placeholder = POP_Q[e.target.value]; };
+    root.addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); });
+    $('#pe-save', root).onclick = () => {
+      const t = segVal(root, 'pe-t'), days = $$('[data-day][aria-pressed="true"]', root).map(b => +b.dataset.day);
+      if (t === 'time' && !days.length) { $('#pe-err', root).textContent = 'Pick at least one day.'; return; }
+      const ev = normPop({id: src ? src.id : uid(), ai: $('#pe-ai', root).value, on: $('#pe-on', root).checked, q: $('#pe-q', root).value,
+        when: {t, at: $('#pe-at', root).value || '08:00', days, min: $('#pe-min', root).value, mid: $('#pe-mid', root).value}});
+      if (src) S.pops[S.pops.findIndex(x => x.id === src.id)] = ev; else S.pops.push(ev);
+      // A new or changed event starts with its next time, not one that's already past.
+      const o = popOcc(ev, Date.now()); if (o && !(ev.when.t === 'week' && !src)) { popsDone()[ev.id] = o.key; saveUI(); }
+      commit(); closeSheet(); toast('Saved');
+    };
+    const del = $('#pe-del', root); if (del) del.onclick = () => { S.pops = S.pops.filter(x => x.id !== src.id); commit(); closeSheet(); toast('Deleted'); };
+  });
+}
+
+/* ---------- the outfit planner ----------
+   The AI only sees the tag lists at first and asks for clothes with [FIND: tag | tag]. The app answers with the matching
+   clean clothes under FOUND, and after your Continue tap the AI picks from them with [WEAR: item | item]. Clothes without
+   weather tags fit any weather, so they always show up, listed with the rest by type. The app never picks anything itself. */
+function nextMission(now) {
+  let nx = null;
+  for (const m of S.missions) { if (m.mode !== 'sched' || m.paused || hiddenM(m)) continue; const t = nextStart(m, now - 1); if (t != null && t - now < 18 * HOUR && (!nx || t < nx.t)) nx = {t, m}; }
+  return nx;
+}
+// Clean clothes with any of the asked weather tags, or with no weather tags at all; listed by type, best style matches first.
+function outfitFind(tags) {
+  const tg = tags.map(t => t.trim().toLowerCase()).filter(Boolean), wx = tg.filter(t => S.wd.tags.wx.includes(t)), st = tg.filter(t => !S.wd.tags.wx.includes(t));
+  const score = c => c.st.filter(t => st.includes(t)).length * 2 + c.wx.filter(t => wx.includes(t)).length, ci = c => CATS.findIndex(k => k[0] === c.cat);
+  return S.clothes.filter(c => !c.dirty && (!wx.length || !c.wx.length || c.wx.some(t => wx.includes(t)))).sort((a, b) => ci(a) - ci(b) || score(b) - score(a) || a.name.localeCompare(b.name)).slice(0, 60);
+}
+const clothLine = c => `${catOf(c.cat)[1]}: ${c.name}.${c.desc ? ' ' + c.desc.replace(/\s+/g, ' ').trim().replace(/([^.!?])$/, '$1.') : ''} Tags: ${[...c.wx, ...c.st].join(', ') || 'none'}`;
+function outfitPrompt(wish, now) {
+  const p = S.prof, r = prn(p), nm = p.name || r.him, tg = S.wd.tags, nx = nextMission(now);
+  const recent = S.outfits.slice(0, S.ai.hist.outfits).map(o => `${new Date(o.t).toLocaleDateString('en-GB', {weekday: 'short'})}: ${o.items.join(' | ')}`).join('; ');
+  return sharedStart() + `\n\n=== TASK: OUTFIT PLANNER ===
+Pick ${nm}'s outfit for right now from ${r.his} clean clothes. You don't see them yet, so search first.
+- Write one "Thinking:" line about what the moment calls for: the weather, ${r.his} next mission and ${r.his} wish.
+- Then search with one FIND line, using only tags from the list below: [FIND: tag | tag]
+- The app answers with the matching clean clothes under FOUND. If nothing fits, you may search once more.
+- Then write the outfit as [WEAR: item | item | item], with names exactly as in FOUND: a top and a bottom, or one full-body piece, plus shoes. Add socks, a jacket, a hat or accessories when they fit. At bedtime, pick sleepwear.
+- Write one short line for the scratch pad under NOTES: what you decided and why, so the next outfit can carry it on or change it on purpose. Then write *** and stop.
+
+TAGS
+Weather: ${tg.wx.join(', ') || 'none'}
+Style: ${tg.st.join(', ') || 'none'}
+
+=== EXAMPLE ===
+NOW
+Saturday, 12 December 2026, 9:30
+Weather: 3 °C, cold, rainy
+Next mission: Grocery shopping at 10:00
+Wish: something comfy
+Recent outfits: Fri: white t-shirt | blue jeans | white sneakers
+
+Thinking: A cold, wet errand outside, so warm layers and shoes that can take the rain, and comfy as wished.
+[FIND: cold | rainy | casual]
+FOUND
+Over-top: navy sweater. Thick wool. Tags: cold, casual
+Legwear: blue jeans. Slim, for going out. Tags: cold, chilly, casual
+Shoes: winter boots. Waterproof. Tags: cold, rainy
+Jacket: rain jacket. Light, with a hood. Tags: chilly, rainy
+[WEAR: navy sweater | blue jeans | winter boots | rain jacket]
+NOTES
+- Rainy errand: warm layers and boots over style, because comfort was the wish.
+***
+
+=== NOW ===
+NOW
+${new Date(now).toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})}, ${new Date(now).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}
+Weather: ${WX.on && WX.d ? wxWords(WX.d) : 'unknown'}
+Next mission: ${nx ? `${nx.m.name} at ${new Date(nx.t).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}` : 'none soon'}
+Wish: ${String(wish || '').trim().replace(/\s*\n+\s*/g, '; ') || 'none'}
+Recent outfits: ${recent || 'none yet'}
+
+Thinking:`;
+}
+function matchCloth(name) {
+  const n = name.trim().toLowerCase(), clean = S.clothes.filter(c => !c.dirty);
+  return clean.find(c => c.name.toLowerCase() === n) || clean.find(c => n && (c.name.toLowerCase().includes(n) || n.includes(c.name.toLowerCase()))) || null;
+}
+function askOutfit(q) {
+  openSheet(`<div class="grab"></div><h2 class="sh-t">Outfit</h2>
+  <p class="hint">${aiName()} picks from your clean clothes${WX.on && WX.d ? `, for ${esc(wxWords(WX.d))}` : ''}${S.clothes.some(c => !c.dirty) ? '' : '. Add some clothes in the Wardrobe first'}.</p>
+  <div class="f"><label for="ao-wish">${esc(q || POP_Q.outfit)}</label><textarea class="in" id="ao-wish" rows="2" maxlength="300" placeholder="e.g. Something cozy for an evening in"></textarea></div>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Not now</button><button class="btn" type="button" id="ao-go" data-ai>Plan my outfit</button></div>`, root => {
+    $('#ao-go', root).onclick = () => runOutfit($('#ao-wish', root).value.trim());
+    syncBusy();
+  });
+}
+function runOutfit(wish) {
+  aiSheet({feat: 'outfit', title: 'Your outfit', wish, prompt: outfitPrompt(wish, Date.now()), stop: ['***', 'FOUND'],
+    onStop: job => {
+      const t = job.text, at0 = t.lastIndexOf('FOUND'), seg = t.slice(at0 < 0 ? 0 : at0), f = [...seg.matchAll(/\[FIND:\s*([^\]\n]*)\]/gi)].pop();
+      if (!f || /\[WEAR:/i.test(seg)) return 'done';
+      const list = outfitFind(f[1].split('|'));
+      job.found = {tags: f[1].trim(), n: list.length};
+      job.text = t.replace(/\s*$/, '') + '\nFOUND\n' + (list.length ? list.map(clothLine).join('\n') : '(no clean clothes with those tags)') + '\n';
+      job.finds = (job.finds || 0) + 1; if (job.finds >= 2) job.stop = ['***'];
+      return 'found';
+    },
+    onDone: job => {
+      const w = [...job.text.matchAll(/\[WEAR:\s*([^\]\n]*)\]/gi)].pop(), th = /Thinking:[ \t]*(.+)/.exec(job.text);
+      const names = w ? w[1].split('|').map(x => x.trim()).filter(Boolean) : [], pieces = [], miss = [];
+      for (const n of names) { const c = matchCloth(n); if (c && !pieces.includes(c)) pieces.push(c); else if (!c) miss.push(n); }
+      job.fit = {pieces, miss, why: th ? th[1].trim() : '', notes: notesOf(job.text, 2)};
+    },
+    view: (job, el) => {
+      if (job.state === 'found') { el.innerHTML = `<p class="status">${aiName()} searched for <b>${esc(job.found.tags)}</b>, and ${job.found.n ? `${job.found.n} clean piece${job.found.n === 1 ? '' : 's'} fit` : 'nothing clean fits'}. Tap Continue so ${aiName()} can pick.</p><div class="sh-actions"><button class="btn ghost" type="button" data-close>Close</button><button class="btn" type="button" id="aj-cont" data-ai>Continue</button></div>`; return; }
+      const o = job.fit;
+      el.innerHTML = (o.why ? `<p class="aiidea">${esc(o.why)}</p>` : '')
+        + (o.pieces.length ? `<div class="panel" style="margin-top:12px">${o.pieces.map(c => `<div class="row-i"><span class="emo">${catOf(c.cat)[2]}</span><span><b>${esc(c.name)}</b><small>${esc(catOf(c.cat)[1])}</small></span></div>`).join('')}</div>` : `<p class="status">${aiName()} didn’t pick anything from your clean clothes.</p>`)
+        + (o.miss.length ? `<p class="hint">Not in your clean clothes, so left out: ${esc(o.miss.join(', '))}</p>` : '')
+        + `<div class="sh-actions" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-close>Not now</button><button class="btn ghost" type="button" id="ao-again" data-ai>Ask again</button>${o.pieces.length ? '<button class="btn" type="button" id="ao-take">Take this outfit</button>' : ''}</div>`;
+    },
+    click: (job, b) => {
+      if (b.id === 'ao-again') runOutfit(job.wish);
+      else if (b.id === 'ao-take') {
+        const o = job.fit; closeSheet();
+        wearClothes(o.pieces.map(c => c.id));
+        S.outfits.unshift({t: Date.now(), items: o.pieces.map(c => c.name), why: o.why}); S.outfits = S.outfits.slice(0, 60);
+        if (o.notes.length) padAdd('outfits', o.notes.slice(0, 1));
+        commit();
+      }
+    }});
+}
+
+/* ---------- the wardrobe summary by the AI ---------- */
+function runSummary() {
+  const p = S.prof, r = prn(p), nm = p.name || r.him;
+  if (!S.clothes.length) return toast('Add some clothes to the Wardrobe first');
+  const list = CATS.flatMap(k => S.clothes.filter(c => c.cat === k[0]).map(clothLine)).join('\n');
+  aiSheet({feat: 'summary', title: 'Wardrobe summary',
+    prompt: sharedStart() + `\n\n=== TASK: WARDROBE SUMMARY ===\nWrite a new short summary of ${nm}'s wardrobe for the other AIs: ${r.his} style, the kinds of clothes ${r.he} has, and a few favourites or standouts. 3 to 5 sentences of plain text, no tags. Then write *** and stop.\n\nWARDROBE\n${clip(list, 12000)}\n\nSUMMARY\n`,
+    view: (job, el) => { const t = job.text.trim(); el.innerHTML = `<div class="aiout">${esc(t || '(empty)')}</div><div class="sh-actions" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-close>Not now</button><button class="btn ghost" type="button" id="su-again" data-ai>Ask again</button>${t ? '<button class="btn" type="button" id="su-use">Use it</button>' : ''}</div>`; },
+    click: (job, b) => {
+      if (b.id === 'su-again') runSummary();
+      else if (b.id === 'su-use') { S.wd.sum = job.text.trim().slice(0, 2000); S.wd.sumAt = Date.now(); commit(); closeSheet(); toast('Summary saved'); }
+    }});
+}
+
+/* ---------- mission and treat ideas ----------
+   The AI describes each idea; the app works out the numbers (points from time × effort, a treat's price from its size ×
+   temptation) and opens it in the usual editor, where you change it or save it like any other. */
+const EFF = {easy: 1, normal: 2, hard: 3, 'very hard': 5}, TEMPT = {harmless: 1, tempting: 2, naughty: 3, forbidden: 5}, SIZE = {small: 15, medium: 30, big: 60};
+const DAYN = {sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6};
+function ideaPrompt(kind, wish) {
+  const p = S.prof, r = prn(p), nm = p.name || r.him, w = `\n\n=== NOW ===\nWish: ${String(wish || '').trim().replace(/\s*\n+\s*/g, '; ') || 'none'}\n\n`;
+  if (kind === 'missions') return sharedStart() + `\n\n=== TASK: MISSION IDEAS ===
+Suggest 3 new missions that help ${nm} reach ${r.his} goals. They should fit ${r.his} life and not repeat ${r.his} missions above.
+- For each, write one tag line: [MISSION: emoji name | when | time to do it | minutes | effort | missing costs points | streak]
+- when: anytime, daily at HH:MM, or weekly on Mon, Thu at HH:MM
+- time to do it: how many hours ${r.he} has once it starts, like 2 h (for anytime missions, write -)
+- minutes: how long it takes, ${nfx(S.ai.lim.mins[0])} to ${nfx(S.ai.lim.mins[1])}
+- effort: easy, normal, hard or very hard
+- missing costs points: yes or no (only for daily or weekly missions)
+- streak: yes if doing it often in a row should pay more, otherwise no
+- After each tag, write one "Why:" line in your own voice.
+- Nothing from ${r.his} "Never suggest" list, and every mission stays safe.
+- After the last one, write one short line under NOTES: what you went for and why. Then write *** and stop.
+
+=== EXAMPLE ===
+[MISSION: 📚 Read 20 pages | daily at 20:00 | 3 h | 30 | normal | no | yes]
+Why: A calm evening habit that builds up, so a streak makes it pay more.
+[MISSION: 🧹 Tidy the desk | anytime | - | 15 | easy | no | no]
+Why: Quick and easy, for days when everything else feels like too much.
+NOTES
+- Went for one steady habit and one easy win, because the goals need consistency.
+***` + w + '[MISSION:';
+  return sharedStart() + `\n\n=== TASK: TREAT IDEAS ===
+Suggest 3 new treats ${nm} can buy with points. They should fit what ${r.he} likes and the missions ${r.he} does, and not repeat ${r.his} treats above.
+- For each, write one tag line: [TREAT: emoji name | size | temptation | timer]
+- size: minutes for a treat that takes time (like 60 min of gaming), otherwise small, medium or big
+- temptation: harmless, tempting, naughty or forbidden. Anything that works against ${r.his} goals is naughty or forbidden.
+- timer: the minutes for a time treat, otherwise none
+- After each tag, write one "Why:" line in your own voice.
+- Nothing from ${r.his} "Never suggest" list.
+- After the last one, write one short line under NOTES: what you went for and why. Then write *** and stop.
+
+=== EXAMPLE ===
+[TREAT: 🎮 An hour of gaming | 60 min | tempting | 60]
+Why: A favourite way to unwind, so it costs a little more.
+[TREAT: 🍫 A chocolate bar | small | naughty | none]
+Why: Small, but sweets work against the goals, so it's priced up.
+NOTES
+- Mixed one time treat with one small snack, so there's something for every budget.
+***` + w + '[TREAT:';
+}
+function missionDraft(f, why) {
+  const e = emoSplit(f[0]), when = String(f[1] || '').toLowerCase(), tm = /(\d{1,2})[:.](\d{2})/.exec(when);
+  const time = tm ? `${pad(Math.min(23, +tm[1]))}:${tm[2]}` : '09:00', mins = Math.round(clampL('mins', tagNum(f[3]) || 30)), eff = EFF[String(f[4] || '').trim().toLowerCase()] || 2;
+  const d = {name: e.text, emoji: e.emoji || '⭐', note: why ? why.slice(0, 300) : '', calc: {min: mins, eff}, pts: mins * eff, mode: 'any'};
+  const win = {n: Math.min(72, Math.max(1, Math.round(tagNum(f[2])) || 2)), u: 'h'};
+  if (when.startsWith('daily')) Object.assign(d, {mode: 'sched', sch: {rep: 'daily', time, date: ymd(Date.now()), win}});
+  else if (when.startsWith('weekly')) { const days = Object.entries(DAYN).filter(([k]) => when.includes(k)).map(([, v]) => v); Object.assign(d, {mode: 'sched', sch: {rep: 'weekly', days: days.length ? days : [new Date().getDay()], time, date: ymd(Date.now()), win}}); }
+  d.fail = d.mode === 'sched' && /^y/i.test(String(f[5] || '').trim());
+  if (/^y/i.test(String(f[6] || '').trim())) d.st = {on: true};
+  if (wheelById(S.aiwid.r) && d.mode !== 'must') d.rw = S.aiwid.r;
+  if (wheelById(S.aiwid.p) && d.fail) d.pw = S.aiwid.p;
+  return d;
+}
+function treatDraft(f, why) {
+  const e = emoSplit(f[0]), sz = String(f[1] || '').trim().toLowerCase(), t = TEMPT[String(f[2] || '').trim().toLowerCase()] || 2;
+  const base = Math.round(clampL('mins', SIZE[sz] || tagNum(sz) || 30)), tmr = Math.round(tagNum(f[3]));
+  return {name: e.text, emoji: e.emoji || '🍬', note: why ? why.slice(0, 300) : '', cost: base * t, calc: {min: base, eff: t}, tm: tmr > 0 ? Math.min(1440, tmr) : 0};
+}
+function askIdeas(kind, q) {
+  const mi = kind === 'missions';
+  openSheet(`<div class="grab"></div><h2 class="sh-t">${mi ? 'Mission ideas' : 'Treat ideas'}</h2>
+  <p class="hint">${aiName()} suggests three. Each one opens in the editor, so nothing is added until you save it.</p>
+  <div class="f"><label for="ai-wish">${esc(q || POP_Q[kind])}</label><textarea class="in" id="ai-wish" rows="2" maxlength="300" placeholder="${mi ? 'e.g. More movement on workdays' : 'e.g. Something cozy for the weekend'}"></textarea></div>
+  <div class="sh-actions"><button class="btn ghost" type="button" data-close>Not now</button><button class="btn" type="button" id="ai-go" data-ai>Get ideas</button></div>`, root => {
+    $('#ai-go', root).onclick = () => runIdeas(kind, $('#ai-wish', root).value.trim());
+    syncBusy();
+  });
+}
+function runIdeas(kind, wish) {
+  const mi = kind === 'missions', tag = mi ? 'MISSION' : 'TREAT';
+  aiSheet({feat: kind, title: mi ? 'Mission ideas' : 'Treat ideas', prompt: ideaPrompt(kind, wish),
+    onDone: job => {
+      const full = `[${tag}:` + job.text, re = new RegExp(`\\[${tag}:\\s*([^\\]\\n]*)\\][^\\n]*(?:\\n\\s*Why:[ \\t]*(.+))?`, 'gi');
+      job.ideas = [...full.matchAll(re)].map(m => { const f = m[1].split('|').map(x => x.trim()), why = (m[2] || '').trim(); return mi ? missionDraft(f, why) : treatDraft(f, why); }).filter(d => d.name).slice(0, 5);
+      const n = notesOf(job.text, 1); if (n.length) { padAdd(mi ? 'mission ideas' : 'treat ideas', n); commit(); }
+    },
+    view: (job, el) => {
+      const row = (d, i) => { const facts = mi ? [d.mode === 'any' ? 'Anytime' : d.sch.rep === 'daily' ? `Daily at ${d.sch.time}` : `${d.sch.days.map(x => DAYS[x]).join(', ')} at ${d.sch.time}`, `${d.calc.min} min × ${d.calc.eff} = ${d.pts} points`, d.fail ? 'missing it costs points' : '', d.st ? 'streak bonus' : ''].filter(Boolean)
+        : [`${d.cost} points (${d.calc.min} × ${d.calc.eff})`, d.tm ? `${tdur(d.tm * MIN)} timer` : ''].filter(Boolean);
+        return `<div class="pcard" style="margin-top:12px"><h2 style="font-size:19px">${esc(d.emoji)} ${esc(d.name)}</h2><p class="hint" style="margin:2px 0 6px">${esc(facts.join(' · '))}</p>${d.note ? `<p class="aiidea" style="margin-bottom:10px">${esc(d.note)}</p>` : ''}<button class="btn sm" type="button" data-idea="${i}">Open in the editor</button></div>`; };
+      el.innerHTML = (job.ideas.length ? job.ideas.map(row).join('') : `<p class="status">${aiName()} didn’t write any ideas the app could read.</p>`)
+        + `<div class="sh-actions"><button class="btn ghost" type="button" data-close>Close</button><button class="btn ghost" type="button" id="id-again" data-ai>Ask again</button></div>`;
+    },
+    click: (job, b) => {
+      if (b.id === 'id-again') return runIdeas(kind, wish);
+      const i = b.dataset.idea; if (i == null) return;
+      if (!UI.editor) return toast('Turn on editor mode to add it');
+      const d = job.ideas[+i]; closeSheet(); if (mi) editMission(null, d); else editTreat(null, d);
+    }});
+}
+$('#m-ai').addEventListener('click', () => askIdeas('missions'));
+$('#t-ai').addEventListener('click', () => askIdeas('treats'));
 
 /* ---------- start ---------- */
 function start(hot) {
